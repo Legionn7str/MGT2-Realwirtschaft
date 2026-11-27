@@ -1,0 +1,261 @@
+using System;
+using HarmonyLib;
+using UnityEngine;
+
+namespace Realwirtschaft
+{
+    // ======================================================================= Zeit
+    [HarmonyPatch(typeof(mainScript), "WochenUpdates")]
+    static class P_Weekly
+    {
+        static void Postfix()
+        {
+            if (!G.Ready || G.M.multiplayer) return;
+            try { State.Ensure(); Sim.Weekly(); } catch (Exception e) { Plugin.Err("Weekly", e); }
+        }
+    }
+
+    [HarmonyPatch(typeof(mainScript), "MonatlicheUpdates")]
+    static class P_Monthly
+    {
+        static void Prefix()
+        {
+            if (!G.Ready || G.M.multiplayer) return;
+            try { State.Ensure(); Sim.MonthPre(); } catch (Exception e) { Plugin.Err("MonthPre", e); }
+        }
+        static void Postfix()
+        {
+            if (!G.Ready || G.M.multiplayer) return;
+            try { Sim.MonthPost(); } catch (Exception e) { Plugin.Err("MonthPost", e); }
+        }
+    }
+
+    // ======================================================================= Speichern
+    [HarmonyPatch(typeof(savegameScript), "Save")]
+    static class P_Save
+    {
+        static void Postfix(int i) { State.Save(i); }
+    }
+
+    [HarmonyPatch(typeof(savegameScript), "Load")]
+    static class P_Load
+    {
+        static void Postfix(int i)
+        {
+            G.TryFind();
+            State.Load(i);
+        }
+    }
+
+    [HarmonyPatch(typeof(mainScript), "InitNewGame")]
+    static class P_NewGame
+    {
+        static void Postfix()
+        {
+            G.TryFind();
+            if (G.Ready && !G.M.multiplayer) State.NewGame();
+        }
+    }
+
+    // ======================================================================= Tochterfirmen / NPC-Spiele
+    [HarmonyPatch(typeof(publisherScript), "CreateNewGame2")]
+    static class P_CreateNewGame
+    {
+        static bool Prefix(publisherScript __instance, bool forceContractGame, ref gameScript __result)
+        {
+            if (!State.Active) return true;
+            try { return Subsidiaries.InterceptCreate(__instance, forceContractGame, ref __result); }
+            catch (Exception e) { Plugin.Err("CreateNewGame2", e); return true; }
+        }
+        static void Postfix(publisherScript __instance, gameScript __result)
+        {
+            if (!State.Active || !__result) return;
+            try { Ceos.OnNpcGameCreated(__instance, __result); } catch (Exception e) { Plugin.Err("NpcGameCreated", e); }
+        }
+    }
+
+    [HarmonyPatch(typeof(publisherScript), "SetAsTochterfirma")]
+    static class P_SetSub
+    {
+        static void Postfix(publisherScript __instance)
+        {
+            if (!State.Active) return;
+            try { Market.OnOwnerChanged(__instance); } catch (Exception e) { Plugin.Err("SetAsTochterfirma", e); }
+        }
+    }
+
+    [HarmonyPatch(typeof(publisherScript), "RemoveTochterfirma")]
+    static class P_RemoveSub
+    {
+        static void Postfix(publisherScript __instance)
+        {
+            if (!State.Active) return;
+            try { Market.OnOwnerChanged(__instance); } catch (Exception e) { Plugin.Err("RemoveTochterfirma", e); }
+        }
+    }
+
+    [HarmonyPatch(typeof(Menu_W_FirmaKaufen), "BUTTON_Yes")]
+    static class P_BuyCompany
+    {
+        static bool Prefix(Menu_W_FirmaKaufen __instance)
+        {
+            if (!State.Active || !Cfg.StockMarket.Value) return true;
+            try
+            {
+                var pS = Traverse.Create(__instance).Field("pS_").GetValue<publisherScript>();
+                if (pS && Market.Get(pS.myID) is Company c && c.Listed && !c.Delisted)
+                {
+                    // Börsennotierte Firmen werden über ein Übernahmeangebot gekauft.
+                    __instance.gameObject.SetActive(false);
+                    UI.Windows.Company.Show(pS.myID);
+                    return false;
+                }
+            }
+            catch (Exception e) { Plugin.Err("BuyCompany", e); }
+            return true;
+        }
+    }
+
+    // ======================================================================= Katalog
+    [HarmonyPatch(typeof(gameScript), "SellGame")]
+    static class P_SellGame
+    {
+        static void Prefix() { Catalog.InSellGame = true; }
+        static void Finalizer() { Catalog.InSellGame = false; }
+    }
+
+    [HarmonyPatch(typeof(gameScript), "RemoveFromMarket")]
+    static class P_RemoveFromMarket
+    {
+        static void Prefix(gameScript __instance)
+        {
+            if (!State.Active) return;
+            try { Catalog.OnRemoveFromMarket(__instance); } catch (Exception e) { Plugin.Err("RemoveFromMarket", e); }
+        }
+    }
+
+    // ======================================================================= Gamepass
+    [HarmonyPatch(typeof(gameScript), "CanBeInGamePass")]
+    static class P_CanBeInGamePass
+    {
+        static void Postfix(gameScript __instance, ref bool __result)
+        {
+            if (__result || !State.Active) return;
+            try { if (PassDeals.HasActiveDeal(__instance.myID)) __result = true; } catch { }
+        }
+    }
+
+    [HarmonyPatch(typeof(gamepassScript), "VerteileAbosAufServer")]
+    static class P_PassSubs
+    {
+        static void Prefix()
+        {
+            if (!State.Active) return;
+            try { PassDeals.WeeklySubscriberEffect(); } catch (Exception e) { Plugin.Err("PassSubs", e); }
+        }
+    }
+
+    // ======================================================================= Personal
+    [HarmonyPatch(typeof(characterScript), "CalcGehalt")]
+    static class P_CalcGehalt
+    {
+        static void Postfix(characterScript __instance, ref int __result)
+        {
+            if (__result <= 0 || !G.Ready || G.M.multiplayer) return;
+            try { if (__instance.perks != null && __instance.perks.Length > 0 && __instance.perks[0]) return; } catch { }
+            __result = Mathf.Max(300, Mathf.RoundToInt((float)(__result * Econ.WageIndex())));
+        }
+    }
+
+    [HarmonyPatch(typeof(charArbeitsmarkt), "GetGehalt")]
+    static class P_MarketGehalt
+    {
+        static void Postfix(ref int __result)
+        {
+            if (__result <= 0 || !G.Ready || G.M.multiplayer) return;
+            __result = Mathf.Max(300, Mathf.RoundToInt((float)(__result * Econ.WageIndex())));
+        }
+    }
+
+    [HarmonyPatch(typeof(characterScript), "GetGehalt")]
+    static class P_GetGehalt
+    {
+        static void Postfix(characterScript __instance, ref int __result)
+        {
+            if (__result <= 0 || !State.Active || !Cfg.Personnel.Value) return;
+            try { __result = Staff.ModifySalary(__instance, __result); } catch { }
+        }
+    }
+
+    [HarmonyPatch(typeof(characterScript), "GetWorkSpeed")]
+    static class P_WorkSpeed
+    {
+        static void Postfix(ref float __result)
+        {
+            if (!State.Active || !Cfg.Personnel.Value) return;
+            __result *= Staff.WorkFactor;
+        }
+    }
+
+    // ======================================================================= Bilanzanzeige
+    /// <summary>
+    /// Die Finanzfenster des Spiels zeigen feste Zeilen. Mod-Buchungen (Indizes 40-49 / 90-99)
+    /// werden für die Anzeige in "Sonstiges" eingerechnet und danach zurückgelegt.
+    /// </summary>
+    static class FinanceFold
+    {
+        static long[][] _saved;
+        public static void Fold()
+        {
+            if (!G.Ready) return;
+            var arrays = new[] { G.M.finanzenMonat, G.M.finanzenMonatLast, G.M.finanzenJahr, G.M.finanzenJahrLast };
+            _saved = new long[arrays.Length][];
+            for (int a = 0; a < arrays.Length; a++)
+            {
+                var arr = arrays[a];
+                if (arr == null || arr.Length < 100) continue;
+                _saved[a] = (long[])arr.Clone();
+                long exp = 0, inc = 0;
+                for (int i = 40; i < 50; i++) { exp += arr[i]; arr[i] = 0; }
+                for (int i = 90; i < 100; i++) { inc += arr[i]; arr[i] = 0; }
+                arr[9] += exp; arr[56] += inc;
+            }
+        }
+        public static void Restore()
+        {
+            if (_saved == null || !G.Ready) return;
+            var arrays = new[] { G.M.finanzenMonat, G.M.finanzenMonatLast, G.M.finanzenJahr, G.M.finanzenJahrLast };
+            for (int a = 0; a < arrays.Length; a++)
+                if (_saved[a] != null && arrays[a] != null) Array.Copy(_saved[a], arrays[a], Math.Min(_saved[a].Length, arrays[a].Length));
+            _saved = null;
+        }
+    }
+
+    [HarmonyPatch(typeof(Menu_Stats_FinanzJahr), "SetData")]
+    static class P_FinJahr
+    {
+        static void Prefix() { FinanceFold.Fold(); }
+        static void Finalizer() { FinanceFold.Restore(); }
+    }
+
+    [HarmonyPatch(typeof(Menu_Stats_FinanzMonat), "SetData")]
+    static class P_FinMonat
+    {
+        static void Prefix() { FinanceFold.Fold(); }
+        static void Finalizer() { FinanceFold.Restore(); }
+    }
+
+    [HarmonyPatch(typeof(Menu_Jahresabschluss), "SetData")]
+    static class P_Jahresabschluss
+    {
+        static void Prefix() { FinanceFold.Fold(); }
+        static void Finalizer() { FinanceFold.Restore(); }
+    }
+
+    // ======================================================================= UI
+    [HarmonyPatch(typeof(GUI_MainButtons), "CloseAllDropdowns")]
+    static class P_CloseDropdowns
+    {
+        static void Postfix() { try { UI.MainBar.CloseDropdowns(); } catch { } }
+    }
+}

@@ -1,0 +1,101 @@
+using System;
+using System.Linq;
+using BepInEx;
+using BepInEx.Configuration;
+using HarmonyLib;
+using UnityEngine;
+
+namespace Realwirtschaft
+{
+    [BepInPlugin(GUID, NAME, VERSION)]
+    public class Plugin : BaseUnityPlugin
+    {
+        public const string GUID = "de.mgt2.realwirtschaft";
+        public const string NAME = "Realwirtschaft";
+        public const string VERSION = "1.0.0";
+
+        public static Plugin I;
+        public static BepInEx.Logging.ManualLogSource Log;
+        static int _errorCount;
+
+        void Awake()
+        {
+            I = this;
+            Log = Logger;
+            Cfg.Bind(Config);
+            var h = new Harmony(GUID);
+            int ok = 0, fail = 0;
+            foreach (var t in typeof(Plugin).Assembly.GetTypes())
+            {
+                if (!t.GetCustomAttributes(typeof(HarmonyPatch), false).Any()) continue;
+                try { h.CreateClassProcessor(t).Patch(); ok++; }
+                catch (Exception e) { fail++; Log.LogError("Patch fehlgeschlagen: " + t.Name + " -> " + e.Message); }
+            }
+            Log.LogInfo($"{NAME} {VERSION} geladen ({ok} Patches aktiv, {fail} fehlgeschlagen).");
+        }
+
+        void Update()
+        {
+            try { Runtime.Update(); }
+            catch (Exception e) { Err("Update", e); }
+        }
+
+        public static void Err(string where, Exception e)
+        {
+            _errorCount++;
+            if (_errorCount < 60) Log.LogError("[" + where + "] " + e);
+        }
+
+        public static void Dbg(string msg)
+        {
+            if (Cfg.Debug.Value) Log.LogInfo(msg);
+        }
+    }
+
+    /// <summary>Alle Einstellungen (BepInEx/config/de.mgt2.realwirtschaft.cfg).</summary>
+    public static class Cfg
+    {
+        public static ConfigEntry<string> Language;
+        public static ConfigEntry<bool> Debug;
+
+        public static ConfigEntry<bool> StockMarket;
+        public static ConfigEntry<bool> SubsidiaryControl;
+        public static ConfigEntry<bool> Funding;
+        public static ConfigEntry<bool> GamePassDeals;
+        public static ConfigEntry<bool> Catalog;
+        public static ConfigEntry<bool> CatalogNpc;
+        public static ConfigEntry<bool> Taxes;
+        public static ConfigEntry<bool> PayrollTaxes;
+        public static ConfigEntry<bool> Personnel;
+
+        public static ConfigEntry<bool> WageIndex;
+        public static ConfigEntry<float> WageIndexStrength;
+        public static ConfigEntry<float> BudgetScale;
+        public static ConfigEntry<float> DevTimeScale;
+        public static ConfigEntry<float> MarketVolatility;
+        public static ConfigEntry<float> CatalogSalesScale;
+
+        public static void Bind(ConfigFile c)
+        {
+            Language = c.Bind("Allgemein", "Sprache", "Deutsch", new ConfigDescription("Auto = Spielsprache (Deutsch wenn das Spiel auf Deutsch läuft, sonst Englisch), Deutsch, English", new AcceptableValueList<string>("Auto", "Deutsch", "English")));
+            Debug = c.Bind("Allgemein", "DebugLog", false, "Ausführliche Logausgaben in BepInEx/LogOutput.log");
+
+            StockMarket = c.Bind("Systeme", "Aktienmarkt", true, "Börse, Aktien, Beteiligungen, Übernahmen, CEOs");
+            SubsidiaryControl = c.Bind("Systeme", "TochterfirmenSteuerung", true, "Tochterfirmen entwickeln nur noch auf Auftrag");
+            Funding = c.Bind("Systeme", "Finanzierungsrunden", true, "Finanzierungsrunden für dich und andere Studios");
+            GamePassDeals = c.Bind("Systeme", "GamepassLizenzen", true, "Fremde Spiele für den eigenen Gamepass lizenzieren");
+            Catalog = c.Bind("Systeme", "Katalog", true, "Spiele wandern nach dem Kerngeschäft in den Katalog und verkaufen weiter");
+            CatalogNpc = c.Bind("Systeme", "KatalogAuchFuerNPC", true, "Auch NPC-Spiele verkaufen im Katalog weiter (beeinflusst NPC-Finanzen und Aktienkurse)");
+            Taxes = c.Bind("Systeme", "Steuern", true, "Unternehmenssteuern, Vorauszahlungen, Verlustvortrag, Betriebsprüfungen");
+            PayrollTaxes = c.Bind("Systeme", "Lohnnebenkosten", true, "Arbeitgeberanteile zur Sozialversicherung je nach Firmensitz");
+            Personnel = c.Bind("Systeme", "PersonalUndTarif", true, "Tarifverträge, Gehaltsverzicht, Boni, Streiks");
+
+            WageIndex = c.Bind("Realismus", "Lohnindex", true, "Gehälter entwickeln sich mit der Inflation (früher günstiger, später teurer)");
+            WageIndexStrength = c.Bind("Realismus", "LohnindexStaerke", 0.45f, new ConfigDescription("0 = kein Effekt, 1 = volle Inflation", new AcceptableValueRange<float>(0f, 1.5f)));
+            BudgetScale = c.Bind("Realismus", "BudgetSkalierung", 1f, new ConfigDescription("Skaliert alle Referenzbudgets (1 = realistisch)", new AcceptableValueRange<float>(0.1f, 10f)));
+            DevTimeScale = c.Bind("Realismus", "EntwicklungszeitSkalierung", 1f, new ConfigDescription("Skaliert die Referenz-Entwicklungszeiten", new AcceptableValueRange<float>(0.3f, 3f)));
+            MarketVolatility = c.Bind("Realismus", "Boersenvolatilitaet", 1f, new ConfigDescription("Schwankungsstärke der Aktienkurse", new AcceptableValueRange<float>(0.2f, 3f)));
+            CatalogSalesScale = c.Bind("Realismus", "KatalogVerkaufsSkalierung", 1f, new ConfigDescription("Skaliert die Verkäufe im Katalog", new AcceptableValueRange<float>(0.1f, 5f)));
+        }
+    }
+}

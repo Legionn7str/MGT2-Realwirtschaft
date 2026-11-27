@@ -1,0 +1,162 @@
+using System;
+using System.Collections.Generic;
+using System.Linq;
+using UnityEngine;
+using UnityEngine.UI;
+
+namespace Realwirtschaft.UI
+{
+    /// <summary>
+    /// Zwei neue Reiter in der unteren Leiste (rechts neben „Statistik“), geklont vom Statistik-Knopf
+    /// inklusive Dropdown – öffnen die Mod-Fenster wie die Originalmenüs.
+    /// </summary>
+    public static class MainBar
+    {
+        class BarButton
+        {
+            public GameObject Go, Dropdown, Pressed;
+        }
+
+        static readonly List<BarButton> _buttons = new List<BarButton>();
+        static Transform _bar;
+        static bool _injected;
+
+        public static void Reset() { _buttons.Clear(); _bar = null; _injected = false; }
+
+        public static void SetVisible(bool v)
+        {
+            foreach (var b in _buttons) if (b.Go) b.Go.SetActive(v);
+        }
+
+        public static void EnsureInjected()
+        {
+            if (_injected && _bar && _buttons.All(b => b.Go)) { UpdatePressed(); return; }
+            if (!G.Gui || !G.Gui.guiMainButtons_) return;
+            _bar = G.Gui.guiMainButtons_.transform;
+            var stat = _bar.Find("ButtonStatistics");
+            if (!stat) { Plugin.Log.LogWarning("ButtonStatistics nicht gefunden – keine Leisten-Reiter."); _injected = true; return; }
+            foreach (Transform ch in _bar.Cast<Transform>().ToList()) if (ch.name.StartsWith("RW_")) UnityEngine.Object.Destroy(ch.gameObject);
+            _buttons.Clear();
+
+            _buttons.Add(Create(stat, "RW_ButtonFinance", "iconAktien", Loc.T("Börse & Finanzen", "Stock market & finance"), new List<KeyValuePair<string, Action>>
+            {
+                new KeyValuePair<string, Action>(Loc.T("Aktienmarkt", "Stock market"), () => { Windows.Stock.SetTab(0); Windows.Stock.Open(); }),
+                new KeyValuePair<string, Action>(Loc.T("Mein Depot", "My portfolio"), () => { Windows.Stock.SetTab(1); Windows.Stock.Open(); }),
+                new KeyValuePair<string, Action>(Loc.T("Meine Firma an der Börse", "My company on the market"), () => { Windows.Stock.SetTab(2); Windows.Stock.Open(); }),
+                new KeyValuePair<string, Action>(Loc.T("CEOs & Vorstände", "CEOs & boards"), () => { Windows.Stock.SetTab(3); Windows.Stock.Open(); }),
+                new KeyValuePair<string, Action>(Loc.T("Finanzierungsrunden", "Funding rounds"), () => Windows.Funding.Open()),
+                new KeyValuePair<string, Action>(Loc.T("Steuern", "Taxes"), () => Windows.Tax.Open()),
+                new KeyValuePair<string, Action>(Loc.T("Wirtschaftsnachrichten", "Business news"), () => { Windows.Stock.SetTab(4); Windows.Stock.Open(); }),
+            }));
+            _buttons.Add(Create(stat, "RW_ButtonGroup", "iconTochterfirma", Loc.T("Konzern", "Group"), new List<KeyValuePair<string, Action>>
+            {
+                new KeyValuePair<string, Action>(Loc.T("Tochterfirmen-Aufträge", "Subsidiary orders"), () => Windows.Subs.Open()),
+                new KeyValuePair<string, Action>(Loc.T("Gamepass-Lizenzen", "Game pass licensing"), () => Windows.Pass.Open()),
+                new KeyValuePair<string, Action>(Loc.T("Katalog & Updates", "Back catalogue & updates"), () => Windows.Catalog.Open()),
+                new KeyValuePair<string, Action>(Loc.T("Personal & Tarif", "Staff & wages"), () => Windows.Staff.Open()),
+            }));
+
+            // Leiste verbreitern, linke Kante bleibt stehen
+            var rt = (RectTransform)_bar;
+            float spacing = 0;
+            var hl = _bar.GetComponent<HorizontalLayoutGroup>(); if (hl) spacing = hl.spacing;
+            float add = _buttons.Count * (((RectTransform)stat).sizeDelta.x + spacing);
+            rt.sizeDelta = new Vector2(rt.sizeDelta.x + add, rt.sizeDelta.y);
+            rt.anchoredPosition = new Vector2(rt.anchoredPosition.x + add * rt.pivot.x, rt.anchoredPosition.y);
+            // Trennlinie rechts nur am letzten Knopf
+            var lineR = stat.Find("LineR");
+            foreach (var b in _buttons) { var lr = b.Go.transform.Find("LineR"); if (lr) lr.gameObject.SetActive(false); }
+            if (lineR) { lineR.gameObject.SetActive(false); var last = _buttons.Last().Go.transform.Find("LineR"); if (last) last.gameObject.SetActive(true); }
+            _injected = true;
+            Plugin.Log.LogInfo("Neue Reiter in der unteren Leiste eingefügt.");
+        }
+
+        static BarButton Create(Transform stat, string name, string icon, string tip, List<KeyValuePair<string, Action>> options)
+        {
+            var go = UnityEngine.Object.Instantiate(stat.gameObject, _bar, false);
+            go.name = name;
+            UiKit.Strip(go);
+            var bb = new BarButton { Go = go };
+            var iconImg = go.transform.Find("IconStatictics")?.GetComponent<Image>();
+            var sp = UiKit.Sprite(icon);
+            if (iconImg && sp) iconImg.sprite = sp;
+            bb.Pressed = go.transform.Find("PressedStatistics")?.gameObject;
+            if (bb.Pressed) { bb.Pressed.SetActive(false); var pi = bb.Pressed.transform.Find("Icon")?.GetComponent<Image>(); if (pi && sp) pi.sprite = sp; }
+            UiKit.Tooltip(go, tip);
+            bb.Dropdown = go.transform.Find("DropdownStatistics")?.gameObject;
+            if (bb.Dropdown)
+            {
+                bb.Dropdown.name = name + "_Dropdown";
+                bb.Dropdown.SetActive(false);
+                var title = bb.Dropdown.transform.Find("Title/TextTitle")?.GetComponent<Text>();
+                if (title) title.text = tip;
+                var ddBtn = bb.Dropdown.GetComponent<Button>(); if (ddBtn) ddBtn.onClick = new Button.ButtonClickedEvent();
+                for (int i = 1; i <= 20; i++)
+                {
+                    var opt = bb.Dropdown.transform.Find("Option" + i);
+                    if (!opt) continue;
+                    var lockT = opt.Find("Lock"); if (lockT) lockT.gameObject.SetActive(false);
+                    if (i > options.Count) { opt.gameObject.SetActive(false); continue; }
+                    opt.gameObject.SetActive(true);
+                    var txt = opt.Find("Text")?.GetComponent<Text>(); if (txt) txt.text = options[i - 1].Key;
+                    var ob = opt.GetComponent<Button>();
+                    var action = options[i - 1].Value;
+                    if (ob)
+                    {
+                        ob.onClick = new Button.ButtonClickedEvent();
+                        ob.interactable = true;
+                        ob.onClick.AddListener(() => { G.Sound(3); CloseDropdowns(); try { action(); } catch (Exception e) { Plugin.Err("Menü", e); } });
+                    }
+                }
+            }
+            var btn = go.GetComponent<Button>();
+            btn.onClick = new Button.ButtonClickedEvent();
+            btn.onClick.AddListener(() => Toggle(bb));
+            return bb;
+        }
+
+        static void Toggle(BarButton bb)
+        {
+            if (!bb.Dropdown) return;
+            G.Sound(5);
+            bool wasOpen = bb.Dropdown.activeSelf;
+            try { G.Gui.guiMainButtons_.CloseAllDropdowns(); G.Gui.CloseAllRoomButtons(); } catch { }
+            CloseDropdowns();
+            bb.Dropdown.SetActive(!wasOpen);
+            try
+            {
+                if (!wasOpen) G.M.PauseGame(G.Settings.pauseUI);
+                else G.M.PauseGame(false);
+            }
+            catch { }
+            UpdatePressed();
+        }
+
+        public static void CloseDropdowns()
+        {
+            foreach (var b in _buttons) if (b.Dropdown && b.Dropdown.activeSelf) b.Dropdown.SetActive(false);
+            UpdatePressed();
+        }
+
+        static void UpdatePressed()
+        {
+            bool any = false;
+            foreach (var b in _buttons)
+            {
+                if (!b.Go) continue;
+                bool open = b.Dropdown && b.Dropdown.activeSelf;
+                any |= open;
+                if (b.Pressed && b.Pressed.activeSelf != open) b.Pressed.SetActive(open);
+            }
+            // Klick ins Leere schließt das Dropdown (wie im Spiel)
+            if (any && Input.GetMouseButtonDown(0))
+            {
+                try
+                {
+                    if (!G.Gui.IsMouseOverGUI()) { CloseDropdowns(); G.M.PauseGame(false); }
+                }
+                catch { }
+            }
+        }
+    }
+}

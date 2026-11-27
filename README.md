@@ -1,0 +1,128 @@
+# Realwirtschaft – Mod für Mad Games Tycoon 2
+
+Ein großer Wirtschafts-Mod (BepInEx 5), der die Sandbox näher an die Realität bringt. Er läuft mit dem Spiel **und** mit dem Realism Mod.
+Alle Fenster bestehen aus Original-Bauteilen des Spiels (geklonte Fensterrahmen, Tabs, Knöpfe, Listenzeilen, Dropdowns, Schieberegler). Geöffnet werden sie über **zwei neue Reiter in der unteren Leiste** rechts neben „Statistik“, nicht über F-Tasten.
+
+| Reiter | Inhalt |
+|---|---|
+| **Börse & Finanzen** (Aktien-Symbol) | Aktienmarkt · Mein Depot · Meine Firma an der Börse · CEOs & Vorstände · Finanzierungsrunden · Steuern · Wirtschaftsnachrichten |
+| **Konzern** (Tochterfirmen-Symbol) | Tochterfirmen-Aufträge · Gamepass-Lizenzen · Katalog & Updates · Personal & Tarif |
+
+Entscheidungen (Meilensteine, Shitstorms, Gewerkschaft, Betriebsprüfung …) erscheinen als Ereignisfenster im Spielstil.
+
+---
+
+## 1. Realistische Kosten über die Jahre
+- **Branchen-Richtwerte je Jahr und Spielgröße** (nominale US-Dollar), z. B. AAA: 1990 ≈ 0,8 Mio., 2000 ≈ 8 Mio., 2010 ≈ 45 Mio., 2020 ≈ 130 Mio., 2030 ≈ 300 Mio. Kleine Spiele sind früher relativ teurer, später relativ günstiger.
+- **Richtwerte für die Entwicklungszeit** (AAA: 1990 ≈ 40 Wochen, 2020 ≈ 100 Wochen).
+- **Lohnindex**: Gehaltsforderungen steigen mit der Inflation (gedämpft, einstellbar). Früher sind Mitarbeitende günstiger, später teurer.
+- **Lohnnebenkosten** je nach Firmensitz (z. B. Deutschland 21 %, USA 7,65 %, Frankreich 40 %).
+- Echte **Inflationskurve** (Verbraucherpreise), **Zinsniveau** und **Spielpreise** (20 $ 1976 → 70 $ 2022) für die Simulation.
+
+## 2. Börse
+- **Alle Firmen** (auch nicht börsennotierte) haben eine Schattenbilanz: Umsatz aus den echten Verkäufen ihrer Spiele (und Katalogspiele), Personalkosten nach Studiogröße und Jahr, Marketing, Schulden, Steuern, Dividenden.
+- **Bewertung**: Gewinn × Markt-KGV × Qualität (Studiostärke, CEO, Hits/Flops, Kundenvertrauen) × Wachstum, plus Barmittel, IP-Werte und Projekte in Entwicklung.
+- **Kursbildung jede Woche**: Marktbewegung (Beta), Rückkehr zum fairen Wert, Rauschen und Ereignisse:
+  - Releases: Wertung gegenüber der Erwartung bewegt den Kurs (Entwickler stärker als Publisher)
+  - Verkaufsstart: erster Monat gegenüber früheren Launches
+  - Quartalszahlen gegenüber dem Analystenkonsens
+  - CEO-Wechsel, Finanzprobleme, Übernahmen
+- **Echte Börsengeschichte**: Videospiel-Crash 1983, Schwarzer Montag 1987, Dotcom-Boom und -Crash, Finanzkrise 2008, Corona-Crash und Gaming-Boom 2020, Tech-Bärenmarkt 2022. Ab 2026 simulierte Bullen- und Bärenmärkte mit seltenen Crashs.
+- **Echte Börsengänge** (z. B. Activision 1983, EA 1989, Capcom 1990, Ubisoft 1996, Take-Two 1997, Tencent 2004, CD Projekt 2010, Paradox 2016 …) und **echte Übernahmen und Pleiten** (Maxis → EA 1997, Acclaim 2004, Midway 2009, THQ 2013, King → Activision 2016, Zynga → Take-Two 2022, Activision → Microsoft 2023 …). Hältst du über 50 %, verläuft die Geschichte anders.
+- **Handeln**: Kaufen und Verkaufen mit Kurseinfluss großer Orders und Gebühren. Kursgewinne sind steuerpflichtig.
+- **Mitspracherechte**: Stimmrechtsmitteilungen ab 3 %, Hauptversammlung ab 5 %, Sperrminorität ab 25 %, **Pflichtangebot ab 30 %** (außer bei US-Firmen), **Kontrolle ab 50 %** (die Firma wird deine Tochterfirma), Squeeze-out ab 90 %.
+- **Übernahmeangebote** an alle Aktionäre mit wählbarer Prämie und Mindestannahme von 50 %. Streubesitz, Fonds, Gründer und Firmen reagieren unterschiedlich.
+- Ein **Kauf börsennotierter Firmen über das Spielmenü** läuft automatisch über ein Übernahmeangebot.
+- **Depot** mit Einstandswert, Gewinn/Verlust und Dividenden.
+
+## 3. CEOs
+- **Echte Personen zu ihren echten Amtszeiten** bei über 90 Firmen des Realism Mods (z. B. Trip Hawkins → Larry Probst → John Riccitiello → Andrew Wilson bei EA, Yamauchi → Iwata → Kimishima → Furukawa bei Nintendo). Danach folgen erfundene Nachfolger.
+- Eigenschaften: **Vision** (Spielqualität), **Management** (Kosten, Bugs, Planbarkeit), **Finanzen** (Budgeteffizienz), **Charisma** (Hype, Investoren).
+- **Druck** steigt durch Flops und verfehlte Quartalszahlen. Hoher Druck kann zum Rauswurf durch den Aufsichtsrat führen.
+- **CEO abwählen**: Ab 5 % rufst du eine außerordentliche Hauptversammlung ein. Mit einem Budget für ein Aktionärsbündnis gewinnst du Unterstützer, ab 25 % schlägst du Nachfolger vor. Die erwartete Zustimmung wird vorher angezeigt.
+- Erfundene CEOs können zurücktreten. Negative Zufallsereignisse betreffen keine echten Personen.
+
+## 4. Die eigene Firma an der Börse
+- **Börsengang (IPO)** mit Voraussetzungen: Mindestwert, 3 Jahre Bestehen, Gewinn oder ein euphorischer Markt, Ruf. Dazu kommen Free Float (10–49 %), Preisspanne, 4 Wochen Bookbuilding und erster Kurs mit Zeichnungsgewinn oder -verlust.
+- **Quartalszahlen** gegenüber dem Konsens, **Aktionärszufriedenheit**, **Dividendenpolitik** (Ausschüttungsquote), **Aktienrückkauf**, **Kapitalerhöhung**, **Delisting**.
+- **Hauptversammlung**: Unzufriedene Aktionäre (mit über 50 % extern) verweigern die Entlastung und fordern Sonderdividende oder Sparprogramm. **Aktivistische Investoren** steigen ein und stellen Forderungen.
+
+## 5. Tochterfirmen nur noch auf Auftrag
+- Kontrollierte Tochterfirmen **starten keine eigenen Spiele mehr**. Das lässt sich pro Firma umschalten.
+- **Auftrag**: Art (Neue IP, Fortsetzung, Spin-off, Remaster), Basis-IP, Titel, Genre und Subgenre, Thema und Nebenthema, Zielgruppe, Größe, Plattformen, **kreative Ausrichtung**, **Entwicklungszeit**, **Entwicklungsbudget**, **Marketingbudget**, Auto-Release, Day-One im Gamepass.
+- Das **Budget wird wöchentlich gezahlt**, zusätzlich zu den Verwaltungskosten des Spiels. Das Marketing läuft in den letzten 40 % der Entwicklung und baut Hype auf.
+- **Qualitätsmodell**:
+  - Studiofähigkeit (Sterne, Studioleitung, Genre-Erfahrung, Moral)
+  - Budgetkurve mit abnehmendem Nutzen (ab ~2× Richtwert kaum Mehrwert, Feature-Creep)
+  - Zeitkurve (zu kurz = Crunch und Bugs, zu lang = Entwicklungshölle)
+  - Ineffizienz bei zu viel Geld für zu wenig Zeit
+  - **Größenobergrenze** je Studiostärke
+  - Ereignisse
+  - Die Endwertung berechnet das Spiel selbst (Genre/Thema/Designpassung).
+- **Prognose** schon im Auftragsformular (Spanne und Hinweise des Produzenten). An den Meilensteinen **Vertical Slice** und **Alpha** gibt es eine neue Prognose mit Entscheidung: weiter, Politur, mehr Budget, Umfang kürzen, Abbruch.
+- **Ereignisse**: Schlüsselentwickler will gehen, Engine-Probleme, Feature-Idee, Crunch droht, Fokustests, Hype-Chance, Konkurrenz kündigt Ähnliches an.
+- **Studioleitung austauschen** (Kandidaten mit Profil und Gehalt), Historie mit Kosten, Prognose, Wertung, Umsatz und ROI.
+
+## 6. Finanzierungsrunden
+- **Eigene Runde**: Zielsumme, Phase (Seed bis Pre-IPO, Projektfinanzierung), erlaubte Instrumente, optional projektbezogen.
+  - Angebote kommen von Fonds (VC, Private Equity, Staatsfonds, Business Angels, Pensionsfonds, Kreditgeber) und **großen NPC-Publishern**.
+  - Instrumente: **Eigenkapital** (Verwässerung, Aufsichtsratssitz), **Umsatzbeteiligung mit Deckel**, **Wandeldarlehen** (Wandlung beim Börsengang mit Rabatt), **Darlehen**.
+  - Du kannst annehmen, nachverhandeln oder ablehnen.
+- **Investoren wollen nach Jahren aussteigen**: Rückkauf, Börsengang versprechen oder Weiterverkauf.
+- **NPC-Studios suchen Geld**, besonders in Schwierigkeiten. Du bietest Eigenkapital (wird zur Beteiligung, bei Börsengang zu Aktien), Umsatzbeteiligung (wöchentliche Auszahlung aus deren Spielumsätzen), Wandeldarlehen oder Darlehen. Bei einer Pleite droht ein Ausfall.
+- **Spieleförderung** je Land und Jahr (z. B. Games-Förderung des Bundes ab 2019).
+
+## 7. Gamepass-Lizenzen
+- Spiele anderer Firmen **lizenzieren**: bereits veröffentlicht (im Handel oder im Katalog) oder **angekündigt als Day-One-Deal**.
+- Laufzeit 6, 12, 24 oder 36 Monate oder unbegrenzt. Abrechnung per **Einmalzahlung**, **pro Spieler** (monatlich nach Nutzung) oder als **monatliche Pauschale** bis zur Kündigung.
+- Die Forderung des Publishers richtet sich nach dem entgangenen Umsatz (Kannibalisierung), der Qualität, dem Alter und eurer Beziehung. Plattformhersteller lehnen ab. Mit dem Angebotsregler verhandelst du.
+- **Interesse**: Neuzugänge geben einen Abonnenten-Schub (Day-One am stärksten). Die **Attraktivität** der Bibliothek beeinflusst das Abo-Wachstum. Spiele im Pass verkaufen sich schlechter.
+
+## 8. Katalog (Backlist) und Comeback-Updates
+- Spiele fliegen nicht mehr einfach vom Markt: Sie **wechseln in den Katalog** und verkaufen langfristig weiter.
+  - Gute Spiele halten länger (Halbwertszeit bis 4 Jahre).
+  - Fortsetzungen beleben Vorgänger, im Juli und Dezember gibt es Sales-Effekte.
+  - Plattformen am Ende ihres Lebens bremsen den Verkauf.
+- **Preisstufen** (Vollpreis, Reduziert, Budget), **Sale-Aktionen**, zurückziehen und wieder anbieten.
+- Auch **NPC-Spiele** verkaufen weiter. Das finanziert NPC-Firmen realistisch.
+- **Große Updates** (Patch-Paket, Großes Update, Komplette Überarbeitung 2.0): Nutzerwertungen steigen, Bugs verschwinden, Hype und Verkäufe ziehen an, der Ruf erholt sich. Eine Überarbeitung kann eine Neubewertung bringen.
+
+## 9. Kundenvertrauen und Konsequenzen
+- Schwache oder verbuggte Releases lösen einen **Shitstorm** aus. Deine Reaktion entscheidet: Entschuldigung plus Update-Versprechen (wird in 24 Wochen geprüft), Rückerstattungen, Preissenkung oder Ignorieren.
+- Vertrauen sinkt durch Vollpreis für schwache Spiele, Mikrotransaktionen, gebrochene Versprechen, zurückgezogene Spiele, Streiks und Steuerskandale.
+- Wirkung: **Hype neuer Spiele**, Katalogverkäufe, Aktienbewertung, Förderchancen, Börsengang.
+
+## 10. Steuern
+- **Unternehmenssteuer je Firmensitz und Jahr** mit echten Reformen (USA 51 % → 39 % → 26 % ab 2018, Deutschland ≈ 60 % → 38,6 % (2001) → 29,8 % (2008), Großbritannien, Frankreich, Japan, Kanada, Irland …).
+- **Vorauszahlungen** im März, Juni, September und Dezember, **Jahresabrechnung** mit Nachzahlung oder Erstattung, **Verlustvortrag** (in Deutschland mit Mindestbesteuerung), **Forschungszulage**, Kursgewinne sind steuerpflichtig.
+- **Steuerberatung** (Kanzlei oder Big Four), **Lizenz-Holding** im Niedrigsteuerland (im Stil von „Double Irish“, ab 2020 schwächer, ab 2024 globale Mindeststeuer von 15 %), **Betriebsprüfungen** mit Nachforderung, Einspruch und Skandalrisiko.
+- Alle Mod-Buchungen stehen in einer eigenen Übersicht. In der Spielbilanz erscheinen sie unter „Sonstiges“.
+
+## 11. Personal und Tarif
+- **Gehaltsniveau** allgemein und je Beruf.
+- **Tarifverträge** mit der Gewerkschaft: jährliche Erhöhung, **Zuschlag je Dienstjahr** mit Obergrenze, Gewinnbeteiligung, Zusatzleistungen und Laufzeit. Die Einigungschance wird angezeigt. Bei schlechten Angeboten drohen **Warnstreik und Streik**.
+- **Gehaltsverzicht** in der Krise: Jede Person entscheidet selbst, je nach Motivation, Vertrauen, Dienstjahren und echter Krise. Ein **Besserungsschein** (Nachzahlungsversprechen) muss später eingelöst werden, sonst schwindet das Vertrauen.
+- **Boni**, **Kurzarbeit** (nur in der Krise), Gewerkschaftsdruck und Vertrauen der Belegschaft.
+
+---
+
+## Installation
+1. BepInEx 5 muss installiert sein (ist bei dir vorhanden).
+2. `MGT2Realwirtschaft.dll` nach `Mad Games Tycoon 2/BepInEx/plugins/` kopieren.
+3. Den alten „Tochterfirmen-Aufträge“-Mod (`MGT2Auftragsmod.dll`) entfernen. Er überschneidet sich mit diesem Mod.
+
+**Bestehende Spielstände** funktionieren. Beim ersten Laden baut der Mod die Börse, die CEOs und den Katalog aus dem aktuellen Spielstand auf.
+Die Mod-Daten liegen pro Speicherplatz neben den Spielständen in `…/Mad Games Tycoon 2/Realwirtschaft/savegameN.json` (unter Proton im Prefix unter `AppData/LocalLow`).
+Im **Mehrspielermodus** ist der Mod inaktiv.
+
+## Einstellungen
+`BepInEx/config/de.mgt2.realwirtschaft.cfg` (entsteht beim ersten Start):
+- Sprache (Auto/Deutsch/English). Auto richtet sich nach der Spielsprache.
+- Jedes System einzeln an- und ausschaltbar.
+- Lohnindex an/aus und Stärke, Budget- und Zeitskalierung, Börsenvolatilität, Katalogverkäufe.
+
+## Selbst bauen
+```bash
+dotnet build -c Release
+```
+Liegt das Spiel woanders: `dotnet build -c Release -p:GameDir="/pfad/zum/Spiel"`

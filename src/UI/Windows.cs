@@ -1,0 +1,256 @@
+using System;
+using System.Collections.Generic;
+using System.Linq;
+using UnityEngine;
+using UnityEngine.UI;
+
+namespace Realwirtschaft.UI
+{
+    /// <summary>Basisklasse: Fenster im Spielstil (geklonter Rahmen mit Titelleiste und Schließen-Knopf).</summary>
+    public abstract class ModWindow
+    {
+        public GameObject Root;
+        public RectTransform Main, Body;
+        Text _title; Image _icon;
+        protected int Tab;
+        protected virtual Vector2 Size => new Vector2(1080, 760);
+        protected abstract string Title { get; }
+        protected virtual string IconName => "iconStatistics2";
+        public virtual bool AutoRefresh => true;
+        public bool IsOpen => Root && Root.activeSelf;
+
+        public void Open()
+        {
+            if (!UiKit.Ready || !UiKit.TplWindow) return;
+            if (!Root) Create();
+            bool was = IsOpen;
+            Root.SetActive(true);
+            Root.transform.SetAsLastSibling();
+            if (!was) Windows.OnOpen(this);
+            Rebuild();
+        }
+
+        public void Close()
+        {
+            if (!IsOpen) return;
+            Root.SetActive(false);
+            Windows.OnClose(this);
+            OnClosed();
+        }
+
+        protected virtual void OnClosed() { }
+
+        void Create()
+        {
+            Root = UnityEngine.Object.Instantiate(UiKit.TplWindow, UiKit.Canvas, false);
+            Root.name = "RW_" + GetType().Name;
+            Main = (RectTransform)Root.transform.Find("WindowMain");
+            var canvasRt = (RectTransform)UiKit.Canvas;
+            float maxW = Math.Max(600, canvasRt.rect.width - 40), maxH = Math.Max(400, canvasRt.rect.height - 110);
+            Main.sizeDelta = new Vector2(Math.Min(Size.x, maxW), Math.Min(Size.y, maxH));
+            Main.anchoredPosition = new Vector2(0, 20);
+            Pin(Main.Find("Fill_Titleleiste"), 75.19f, -37.6f, 0);
+            Pin(Main.Find("Titelleiste"), 53.1f, -37.1f, -21.1f);
+            _title = Main.Find("Titelleiste/Title")?.GetComponent<Text>();
+            if (_title) { var trt = _title.rectTransform; trt.sizeDelta = new Vector2(Math.Max(300, Main.sizeDelta.x - 160), trt.sizeDelta.y); trt.anchoredPosition = new Vector2(trt.sizeDelta.x / 2 + 64, trt.anchoredPosition.y); }
+            _icon = Main.Find("Titelleiste/Icon")?.GetComponent<Image>();
+            var close = Main.Find("Titelleiste/Button_Close")?.GetComponent<Button>();
+            if (close) { close.onClick = new Button.ButtonClickedEvent(); close.onClick.AddListener(() => { G.Sound(3); Close(); }); }
+            Body = UiKit.Rect("Body", Main);
+            UiKit.Stretch(Body, 16, 82, 16, 16);
+            var v = Body.gameObject.AddComponent<VerticalLayoutGroup>();
+            v.spacing = 6; v.childControlWidth = true; v.childControlHeight = true; v.childForceExpandWidth = true; v.childForceExpandHeight = false;
+        }
+
+        static void Pin(Transform t, float height, float y, float widthDelta)
+        {
+            if (!t) return;
+            var rt = (RectTransform)t;
+            rt.anchorMin = new Vector2(0, 1); rt.anchorMax = new Vector2(1, 1); rt.pivot = new Vector2(0.5f, 0.5f);
+            rt.anchoredPosition = new Vector2(0, y); rt.sizeDelta = new Vector2(widthDelta, height);
+        }
+
+        public void Rebuild()
+        {
+            if (!IsOpen) return;
+            if (_title) _title.text = Title;
+            var sp = UiKit.Sprite(IconName); if (_icon && sp) _icon.sprite = sp;
+            float scroll = -1;
+            var sr = Body.GetComponentInChildren<ScrollRect>();
+            if (sr) scroll = sr.verticalNormalizedPosition;
+            UiKit.Clear(Body);
+            try { Build(Body); }
+            catch (Exception e) { Plugin.Err(GetType().Name + ".Build", e); UiKit.Label(Body, Loc.T("Fehler beim Aufbau: ", "Build error: ") + e.Message, 14); }
+            if (scroll >= 0) Windows.RestoreScroll(this, scroll);
+        }
+
+        protected abstract void Build(RectTransform body);
+        public virtual void Tick() { TickNotify(); }
+
+        // Kurze Rückmeldung unten im Fenster
+        Text _notify; float _notifyUntil;
+        public void Notify(string msg, bool good = false)
+        {
+            if (string.IsNullOrEmpty(msg) || !IsOpen) return;
+            if (!_notify)
+            {
+                var bg = UiKit.Box(Main, new Color(1f, 0.97f, 0.85f, 0.97f));
+                var brt = (RectTransform)bg.transform;
+                brt.anchorMin = new Vector2(0, 0); brt.anchorMax = new Vector2(1, 0); brt.pivot = new Vector2(0.5f, 0);
+                brt.anchoredPosition = new Vector2(0, 14); brt.sizeDelta = new Vector2(-40, 34);
+                _notify = UiKit.Label(bg.transform, "", 15, -1, TextAnchor.MiddleCenter);
+                UiKit.Stretch(_notify.rectTransform, 8, 2, 8, 2);
+            }
+            _notify.transform.parent.gameObject.SetActive(true);
+            _notify.transform.parent.SetAsLastSibling();
+            _notify.text = (good ? "<color=#1E7B1E>" : "<color=#7A2E00>") + msg + "</color>";
+            _notifyUntil = Time.unscaledTime + 5f;
+        }
+        void TickNotify()
+        {
+            if (_notify && _notify.transform.parent.gameObject.activeSelf && Time.unscaledTime > _notifyUntil) _notify.transform.parent.gameObject.SetActive(false);
+        }
+        /// <summary>Fehlertext (oder null = Erfolg) anzeigen und neu aufbauen.</summary>
+        protected void Result(string err, string okMsg = null)
+        {
+            Rebuild();
+            if (!string.IsNullOrEmpty(err)) Notify(err);
+            else if (!string.IsNullOrEmpty(okMsg)) Notify(okMsg, true);
+        }
+
+        protected void TabBar(Transform parent, string[] names, Action<int> onSelect = null)
+        {
+            var row = UiKit.HBox(parent, 36, 4);
+            float w = Math.Min(190, (Main.sizeDelta.x - 40) / names.Length - 4);
+            for (int i = 0; i < names.Length; i++)
+            {
+                int idx = i;
+                GameObject go;
+                if (UiKit.TplTab) go = UnityEngine.Object.Instantiate(UiKit.TplTab, row, false);
+                else go = UiKit.Button(row, names[i], null, w, 34).gameObject;
+                go.name = "Tab" + i;
+                var t = go.GetComponentInChildren<Text>(true); if (t) t.text = names[i];
+                var img = go.GetComponent<Image>(); if (img) img.color = i == Tab ? UiKit.TabActive : Color.white;
+                var b = go.GetComponent<Button>();
+                b.onClick = new Button.ButtonClickedEvent();
+                b.onClick.AddListener(() => { G.Sound(3); Tab = idx; onSelect?.Invoke(idx); Rebuild(); });
+                UiKit.LE(go.transform, w, 34, 0, 0);
+            }
+        }
+
+        // Hilfen für Formulare
+        protected Text SliderRow(Transform parent, string label, float min, float max, float value, bool whole, Func<float, string> fmt, Action<float> onChange, float labelWidth = 230, float sliderWidth = 280)
+        {
+            var row = UiKit.HBox(parent, 28, 8);
+            UiKit.Label(row, label, 14, labelWidth);
+            Text val = null;
+            UiKit.Slider(row, min, max, value, whole, v => { if (val) val.text = fmt(v); onChange?.Invoke(v); }, sliderWidth);
+            val = UiKit.Label(row, fmt(value), 14, -1);
+            return val;
+        }
+
+        protected Dropdown DropRow(Transform parent, string label, IList<string> opts, int value, Action<int> onChange, float labelWidth = 230, float width = 280)
+        {
+            var row = UiKit.HBox(parent, 30, 8);
+            UiKit.Label(row, label, 14, labelWidth);
+            return UiKit.Dropdown(row, opts, value, onChange, width);
+        }
+    }
+
+    /// <summary>Verwaltung aller Mod-Fenster.</summary>
+    public static class Windows
+    {
+        static readonly List<ModWindow> _open = new List<ModWindow>();
+        public static readonly StockWindow Stock = new StockWindow();
+        public static readonly CompanyDetail Company = new CompanyDetail();
+        public static readonly SubsWindow Subs = new SubsWindow();
+        public static readonly OrderWindow Order = new OrderWindow();
+        public static readonly FundingWindow Funding = new FundingWindow();
+        public static readonly PassWindow Pass = new PassWindow();
+        public static readonly CatalogWindow Catalog = new CatalogWindow();
+        public static readonly TaxWindow Tax = new TaxWindow();
+        public static readonly StaffWindow Staff = new StaffWindow();
+        public static readonly EventDialog Dialog = new EventDialog();
+
+        static ModWindow _scrollWin; static float _scrollPos = -1; static int _scrollFrames;
+        static float _tickTimer;
+
+        public static bool AnyOpen => _open.Count > 0;
+
+        public static void OnOpen(ModWindow w)
+        {
+            if (_open.Count == 0) { try { G.Gui.OpenMenu(false); } catch { } }
+            if (!_open.Contains(w)) _open.Add(w);
+            MainBar.CloseDropdowns();
+        }
+
+        public static void OnClose(ModWindow w)
+        {
+            _open.Remove(w);
+            if (_open.Count == 0) { try { G.Gui.CloseMenu(); } catch { } }
+        }
+
+        public static void CloseAll() { foreach (var w in _open.ToList()) w.Close(); }
+
+        public static void RestoreScroll(ModWindow w, float pos) { _scrollWin = w; _scrollPos = pos; _scrollFrames = 2; }
+
+        public static void Reset() { _open.Clear(); }
+
+        public static void Update()
+        {
+            if (_scrollFrames > 0 && _scrollWin != null && _scrollWin.IsOpen)
+            {
+                _scrollFrames--;
+                if (_scrollFrames == 0) { var sr = _scrollWin.Body.GetComponentInChildren<ScrollRect>(); if (sr) sr.verticalNormalizedPosition = _scrollPos; }
+            }
+            // Entscheidungen anzeigen, sobald kein Menü offen ist
+            if (!Dialog.IsOpen && G.Gui && !G.Gui.menuOpen && State.S != null && State.S.Decisions.Count > 0)
+            {
+                var d = Decisions.Next();
+                if (d != null) Dialog.Show(d);
+            }
+            _tickTimer += Time.unscaledDeltaTime;
+            if (_tickTimer > 0.5f)
+            {
+                _tickTimer = 0;
+                foreach (var w in _open.ToList()) { try { w.Tick(); } catch (Exception e) { Plugin.Err("Tick", e); } }
+            }
+        }
+
+        public static void RefreshOpen()
+        {
+            foreach (var w in _open.ToList()) if (w.AutoRefresh) w.Rebuild();
+        }
+    }
+
+    /// <summary>Ereignisfenster für Entscheidungen.</summary>
+    public class EventDialog : ModWindow
+    {
+        Decision _d;
+        protected override Vector2 Size => new Vector2(720, 520);
+        protected override string Title => _d != null ? _d.Title : "";
+        protected override string IconName => "iconAchtung";
+        public override bool AutoRefresh => false;
+
+        public void Show(Decision d) { _d = d; Open(); G.Sound(27); }
+
+        protected override void Build(RectTransform body)
+        {
+            if (_d == null) return;
+            var scroll = UiKit.Scroll(body, out var content, 6);
+            UiKit.Para(content, _d.Text, 16);
+            UiKit.Space(content, -1, 10);
+            for (int i = 0; i < _d.Options.Count; i++)
+            {
+                int idx = i;
+                var row = UiKit.HBox(content, 36, 6, TextAnchor.MiddleCenter);
+                UiKit.Button(row, _d.Options[i], () => { var d = _d; _d = null; Close(); Decisions.Resolve(d, idx); }, 560, 34);
+            }
+        }
+
+        protected override void OnClosed()
+        {
+            // Schließen ohne Wahl: Entscheidung bleibt bestehen und erscheint später erneut.
+        }
+    }
+}

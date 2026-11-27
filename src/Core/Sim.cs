@@ -1,0 +1,187 @@
+using System;
+using System.Linq;
+
+namespace Realwirtschaft
+{
+    /// <summary>Taktgeber: ruft alle Systeme wöchentlich, monatlich und jährlich auf.</summary>
+    public static class Sim
+    {
+        static ModState S => State.S;
+        static bool _handlers;
+
+        public static void RegisterHandlers()
+        {
+            if (_handlers) return;
+            _handlers = true;
+            OwnCorp.RegisterHandlers();
+            Subsidiaries.RegisterHandlers();
+            Funding.RegisterHandlers();
+            Catalog.RegisterHandlers();
+            Taxes.RegisterHandlers();
+            Staff.RegisterHandlers();
+            Decisions.Register("ceo_vacant", (d, o) => { });
+        }
+
+        static void Step(string name, Action a)
+        {
+            try { a(); } catch (Exception e) { Plugin.Err(name, e); }
+        }
+
+        /// <summary>Baut die Mod-Welt auf, sobald das Spiel vollständig geladen ist.</summary>
+        public static void EnsureInit()
+        {
+            if (S == null || S.Initialized) return;
+            S.Initialized = true;
+            S.CreatedWeek = G.Now;
+            S.Ledger.Year = G.Year;
+            try { InitWorld(); Plugin.Log.LogInfo($"Mod-Welt aufgebaut: {S.Companies.Count} Firmen, {S.Ceos.Count} CEOs, {S.Catalog.Count} Katalogspiele."); }
+            catch (Exception e) { Plugin.Err("InitWorld", e); }
+        }
+
+        public static void InitWorld()
+        {
+            RegisterHandlers();
+            G.InvalidateCaches();
+            Step("Funding.Init", Funding.Init);
+            Step("Market.Init", Market.Init);
+            Step("Tracks", () =>
+            {
+                foreach (var g in G.AllGames)
+                {
+                    if (S.Tracks.ContainsKey(g.myID)) continue;
+                    var t = new GameTrack { LastSells = g.sellsTotal };
+                    t.Released = !g.inDevelopment && (g.isOnMarket || g.sellsTotal > 0) && !g.schublade;
+                    if (t.Released) { t.ReleaseWeek = G.Now - Math.Max(0, g.weeksOnMarket); t.Review = g.reviewTotal; t.Judged = true; }
+                    S.Tracks[g.myID] = t;
+                }
+            });
+            Step("Subs", () => { foreach (var p in Subsidiaries.MySubs) Subsidiaries.EnsureSub(p.myID); });
+            Step("Catalog.Backfill", BackfillCatalog);
+            S.Market.IndexW.Add((float)S.Market.Index);
+            S.Market.PE = Econ.BasePE(G.YearF);
+            Step("Staff.Init", () => Staff.Weekly());
+        }
+
+        /// <summary>Bereits vom Markt genommene Spiele der letzten Jahre wandern rückwirkend in den Katalog.</summary>
+        static void BackfillCatalog()
+        {
+            if (!Cfg.Catalog.Value) return;
+            foreach (var g in G.AllGames)
+            {
+                if (g.isOnMarket || g.inDevelopment || g.schublade || g.sellsTotal <= 0) continue;
+                if (S.Catalog.ContainsKey(g.myID)) continue;
+                double years = G.YearF - (g.date_year + g.date_month / 12.0);
+                if (years > 12 || years < 0) continue;
+                bool mine = Catalog.IsMine(g);
+                if (!mine && !Cfg.CatalogNpc.Value) continue;
+                bool wasIn = Catalog.InSellGame;
+                Catalog.InSellGame = true;
+                try { Catalog.OnRemoveFromMarket(g); } finally { Catalog.InSellGame = wasIn; }
+                if (S.Catalog.TryGetValue(g.myID, out var e)) e.SinceWeek = G.Now - (int)(Math.Max(0, years - 2) * 48);
+            }
+        }
+
+        public static void AfterLoad()
+        {
+            RegisterHandlers();
+            G.InvalidateCaches();
+            if (S.Investors.Count == 0) Step("Funding.Init", Funding.Init);
+            Step("Sync", () => Market.SyncCompanies());
+            if (!S.Companies.ContainsKey(G.PlayerId)) Step("Player", () => Market.CreatePlayer());
+        }
+
+        public static void Weekly()
+        {
+            if (S == null) return;
+            int now = G.Now;
+            if (S.LastWeeklyTick == now) return;
+            EnsureInit();
+            S.LastWeeklyTick = now;
+            RegisterHandlers();
+            G.InvalidateCaches();
+            Loc.Detect();
+
+            if (Cfg.StockMarket.Value || Cfg.Funding.Value || Cfg.Catalog.Value)
+            {
+                Step("SyncCompanies", () => Market.SyncCompanies());
+                Step("ScanGames", Market.ScanGames);
+            }
+            Step("Catalog", Catalog.Weekly);
+            Step("Finance", Market.WeeklyFinance);
+            Step("Prices", Market.WeeklyPrices);
+            Step("OwnCorp", OwnCorp.Weekly);
+            if (Cfg.StockMarket.Value) Step("Ceos", Ceos.Weekly);
+            Step("Subsidiaries", Subsidiaries.Weekly);
+            Step("Funding", Funding.Weekly);
+            Step("PassDeals", PassDeals.Weekly);
+            Step("Staff", Staff.Weekly);
+            Step("Reputation", Reputation.Weekly);
+            Step("UI", () => UI.Windows.RefreshOpen());
+        }
+
+        /// <summary>Vor dem Monatswechsel des Spiels (Monat = alter Monat).</summary>
+        public static void MonthPre()
+        {
+            if (S == null) return;
+            int key = G.Year * 12 + G.Month;
+            if (S.LastMonthlyTick == key) return;
+            EnsureInit();
+            S.LastMonthlyTick = key;
+            if (G.Month % 3 == 0) Step("QuarterEnd", Market.QuarterEnd);
+        }
+
+        /// <summary>Nach dem Monatswechsel (Monat/Jahr bereits neu).</summary>
+        public static void MonthPost()
+        {
+            if (S == null) return;
+            // Das Spiel bucht Gehälter erst während des Monatswechsels – daher die abgeschlossenen Vormonatswerte nutzen.
+            Step("CaptureMonth", OwnCorp.CaptureMonth);
+            Step("Funding.MonthPost", Funding.MonthPost);
+            if (G.Month == 1)
+            {
+                S.Ledger.Roll(G.Year);
+                Step("Taxes.YearEnd", Taxes.YearEnd);
+                Step("Market.YearEnd", Market.YearEnd);
+                Step("OwnCorp.YearEnd", OwnCorp.YearEnd);
+                Step("Staff.YearEnd", Staff.YearEnd);
+            }
+            Step("Monthly.History", Market.MonthlyHistory);
+            Step("Monthly.Slow", () => { foreach (var c in S.Companies.Values) Market.RefreshSlowData(c); });
+            Step("Staff.MonthPost", Staff.MonthPost);
+            Step("Taxes.MonthPost", Taxes.MonthPost);
+            Step("PassDeals.Monthly", PassDeals.Monthly);
+            Step("Catalog.Monthly", Catalog.Monthly);
+            Step("Subs.Monthly", Subsidiaries.Monthly);
+            if (Cfg.StockMarket.Value) Step("Deals", Market.CheckHistoricalDeals);
+            if (G.Month == 1)
+            {
+                if (Cfg.StockMarket.Value)
+                {
+                    Step("Market.YearStart", Market.YearStart);
+                    Step("Ceos.YearStart", Ceos.YearStart);
+                }
+                Step("OwnCorp.YearStart", OwnCorp.YearStart);
+                Step("Taxes.YearStart", Taxes.YearStart);
+                Step("Staff.YearStart", Staff.YearStart);
+            }
+        }
+    }
+
+    /// <summary>Läuft jedes Frame (aus Plugin.Update).</summary>
+    public static class Runtime
+    {
+        public static void Update()
+        {
+            if (!G.TryFind()) { UI.UiKit.Reset(); return; }
+            if (G.M.multiplayer) { UI.MainBar.SetVisible(false); return; }
+            if (!G.InGame) return;
+            // Kein State.Ensure() hier: Im Lade- oder Neues-Spiel-Menü ist das Startmenü schon ausgeblendet,
+            // der Spielstand aber noch nicht da. Der Zustand entsteht über Load/InitNewGame (oder den ersten Wochentakt).
+            if (State.S == null) return;
+            Sim.EnsureInit();
+            UI.UiKit.EnsureInit();
+            UI.MainBar.EnsureInjected();
+            UI.Windows.Update();
+        }
+    }
+}
