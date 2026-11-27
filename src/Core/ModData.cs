@@ -55,6 +55,7 @@ namespace Realwirtschaft
         public List<NewsItem> News = new List<NewsItem>();
         public LedgerData Ledger = new LedgerData();
         public List<Decision> Decisions = new List<Decision>();
+        public ExtState X = new ExtState();
     }
 
     public class NewsItem
@@ -277,7 +278,7 @@ namespace Realwirtschaft
         public int Id;
         public int PubId;
         public int Status;              // 0 Warteschlange, 1 aktiv, 2 fertig, 3 abgebrochen
-        public int Kind;                // 0 Neue IP, 1 Fortsetzung, 2 Spin-off, 3 Remaster
+        public int Kind;                // 0 Neue IP, 1 Fortsetzung, 2 Spin-off, 3 Remaster, 4 Add-on, 5 Port, 6 GOTY-Edition, 7 Live-Service-Season, 8 Co-Dev-Unterstützung
         public int BaseGameId = -1;
         public string Name = "";
         public int Genre, SubGenre = -1, Theme, SubTheme = -1, Target = 4, Size = 2;
@@ -310,6 +311,10 @@ namespace Realwirtschaft
         public int DoneWeek = -1;
         public List<string> Log = new List<string>();
         public List<int> EventsSeen = new List<int>();
+        public List<int> Support = new List<int>();   // Co-Development: unterstützende Tochterstudios
+        public int MainOrderId = -1;    // Kind 8: Auftrag, den dieses Studio unterstützt
+        public int DelayWeeks;          // Verschiebungen über den Releasekalender
+        public int PortPlatform;        // Kind 5: 0 Konsole/PC, 1 Handy
 
         public int TotalWeeks => Weeks + ExtraWeeks;
         public double TotalBudget => Budget + ExtraBudget;

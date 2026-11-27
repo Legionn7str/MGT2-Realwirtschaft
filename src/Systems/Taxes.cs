@@ -38,7 +38,7 @@ namespace Realwirtschaft
 
         public static double AdvisorReduction => T.Advisor == 1 ? 0.015 : T.Advisor == 2 ? 0.03 : 0;
 
-        public static double EffectiveRate => Math.Max(0, StatutoryRate * HoldingFactor() - AdvisorReduction);
+        public static double EffectiveRate => Math.Max(0, StatutoryRate * HoldingFactor() - AdvisorReduction - Board.TaxBonus());
 
         public static double AdvisorFeeMonthly()
         {

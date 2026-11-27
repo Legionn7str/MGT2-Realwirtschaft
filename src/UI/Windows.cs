@@ -13,6 +13,7 @@ namespace Realwirtschaft.UI
         public RectTransform Main, Body;
         Text _title; Image _icon;
         protected int Tab;
+        public void SetTab(int t) { Tab = t; }
         protected virtual Vector2 Size => new Vector2(1080, 760);
         protected abstract string Title { get; }
         protected virtual string IconName => "iconStatistics2";
@@ -171,6 +172,16 @@ namespace Realwirtschaft.UI
         public static readonly TaxWindow Tax = new TaxWindow();
         public static readonly StaffWindow Staff = new StaffWindow();
         public static readonly EventDialog Dialog = new EventDialog();
+        public static readonly CapitalWindow Capital = new CapitalWindow();
+        public static readonly ProjectFinanceWindow ProjectFinance = new ProjectFinanceWindow();
+        public static readonly RankingWindow Ranking = new RankingWindow();
+        public static readonly BoardWindow Board = new BoardWindow();
+        public static readonly StudiosWindow Studios = new StudiosWindow();
+        public static readonly CalendarWindow Calendar = new CalendarWindow();
+        public static readonly PlatformWindow Platforms = new PlatformWindow();
+        public static readonly SeasonsWindow Seasons = new SeasonsWindow();
+        public static readonly WorkforceWindow Workforce = new WorkforceWindow();
+        public static readonly LegalWindow Legal = new LegalWindow();
 
         static ModWindow _scrollWin; static float _scrollPos = -1; static int _scrollFrames;
         static float _tickTimer;

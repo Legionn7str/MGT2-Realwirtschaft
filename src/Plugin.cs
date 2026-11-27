@@ -12,7 +12,7 @@ namespace Realwirtschaft
     {
         public const string GUID = "de.mgt2.realwirtschaft";
         public const string NAME = "Realwirtschaft";
-        public const string VERSION = "1.0.0";
+        public const string VERSION = "1.1.0";
 
         public static Plugin I;
         public static BepInEx.Logging.ManualLogSource Log;
@@ -67,6 +67,20 @@ namespace Realwirtschaft
         public static ConfigEntry<bool> Taxes;
         public static ConfigEntry<bool> PayrollTaxes;
         public static ConfigEntry<bool> Personnel;
+        public static ConfigEntry<bool> Macro;
+        public static ConfigEntry<float> MacroStrength;
+        public static ConfigEntry<bool> CapitalMarket;
+        public static ConfigEntry<bool> Board;
+        public static ConfigEntry<bool> Rivals;
+        public static ConfigEntry<bool> Studios;
+        public static ConfigEntry<bool> Calendar;
+        public static ConfigEntry<bool> ProjectFinance;
+        public static ConfigEntry<bool> PlatformDeals;
+        public static ConfigEntry<bool> Seasons;
+        public static ConfigEntry<bool> AgeRating;
+        public static ConfigEntry<bool> Workforce;
+        public static ConfigEntry<bool> Legal;
+        public static ConfigEntry<bool> Ranking;
 
         public static ConfigEntry<bool> WageIndex;
         public static ConfigEntry<float> WageIndexStrength;
@@ -89,6 +103,20 @@ namespace Realwirtschaft
             Taxes = c.Bind("Systeme", "Steuern", true, "Unternehmenssteuern, Vorauszahlungen, Verlustvortrag, Betriebsprüfungen");
             PayrollTaxes = c.Bind("Systeme", "Lohnnebenkosten", true, "Arbeitgeberanteile zur Sozialversicherung je nach Firmensitz");
             Personnel = c.Bind("Systeme", "PersonalUndTarif", true, "Tarifverträge, Gehaltsverzicht, Boni, Streiks");
+            Macro = c.Bind("Systeme", "Konjunktur", true, "Konjunktur wirkt auf Spieleverkäufe (Crash 1983, Finanzkrise, Pandemie-Boom …)");
+            CapitalMarket = c.Bind("Systeme", "PrognoseRatingAnleihen", true, "Jahresprognose, Kreditrating und Unternehmensanleihen");
+            Board = c.Bind("Systeme", "Vorstand", true, "Eigener Vorstand (CFO, CTO, CMO, COO) und Abwerben von Managern");
+            Rivals = c.Bind("Systeme", "AktivereRivalen", true, "NPC-Übernahmen, Konsolidierungswellen, Bietergefechte, Kaufangebote für deine Töchter");
+            Studios = c.Bind("Systeme", "StudioStandorte", true, "Studios an echten Standorten gründen (Lohnniveau, Förderungen)");
+            Calendar = c.Bind("Systeme", "Releasekalender", true, "Kannibalisierung zwischen eigenen Releases und großen Konkurrenztiteln");
+            ProjectFinance = c.Bind("Systeme", "CrowdfundingUndPublishing", true, "Crowdfunding (ab 2009) und Publishing-Vorschüsse gegen Lizenzgebühren");
+            PlatformDeals = c.Bind("Systeme", "PlattformUndAbodienste", true, "Plattform-Deals (Co-Marketing, Exklusivität) und konkurrierende Abodienste");
+            Seasons = c.Bind("Systeme", "Seasons", true, "Seasons und Live-Service für Spiele im Handel und im Katalog");
+            AgeRating = c.Bind("Systeme", "Jugendschutz", true, "Jugendschutz je Land (Indizierung, AO-Rating, Lootbox-Verbot …)");
+            Workforce = c.Bind("Systeme", "Belegschaft", true, "Entlassungen mit Abfindung je Land, Remote-Arbeit ab 2020, Mitarbeiteraktien");
+            Legal = c.Bind("Systeme", "Rechtsstreitigkeiten", true, "Klone, Markenstreit, Sammelklagen, Patente");
+            Ranking = c.Bind("Systeme", "RankingUndJahresbericht", true, "Branchenranking und Jahresbericht zum Jahreswechsel");
+            MacroStrength = c.Bind("Realismus", "KonjunkturStaerke", 1f, new ConfigDescription("Wie stark Konjunkturphasen die Verkäufe bewegen (0 = aus, 1 = historisch)", new AcceptableValueRange<float>(0f, 2f)));
 
             WageIndex = c.Bind("Realismus", "Lohnindex", true, "Gehälter entwickeln sich mit der Inflation (früher günstiger, später teurer)");
             WageIndexStrength = c.Bind("Realismus", "LohnindexStaerke", 0.45f, new ConfigDescription("0 = kein Effekt, 1 = volle Inflation", new AcceptableValueRange<float>(0f, 1.5f)));

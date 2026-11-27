@@ -19,6 +19,15 @@ namespace Realwirtschaft
             Catalog.RegisterHandlers();
             Taxes.RegisterHandlers();
             Staff.RegisterHandlers();
+            Guidance.RegisterHandlers();
+            Board.RegisterHandlers();
+            Calendar.RegisterHandlers();
+            ProjectFinance.RegisterHandlers();
+            PlatformDeals.RegisterHandlers();
+            AgeRating.RegisterHandlers();
+            Legal.RegisterHandlers();
+            Rivals.RegisterHandlers();
+            Ranking.RegisterHandlers();
             Decisions.Register("ceo_vacant", (d, o) => { });
         }
 
@@ -40,6 +49,7 @@ namespace Realwirtschaft
 
         public static void InitWorld()
         {
+            if (S.X == null) S.X = new ExtState();
             RegisterHandlers();
             G.InvalidateCaches();
             Step("Funding.Init", Funding.Init);
@@ -83,6 +93,7 @@ namespace Realwirtschaft
 
         public static void AfterLoad()
         {
+            if (S.X == null) S.X = new ExtState();
             RegisterHandlers();
             G.InvalidateCaches();
             if (S.Investors.Count == 0) Step("Funding.Init", Funding.Init);
@@ -106,6 +117,7 @@ namespace Realwirtschaft
                 Step("SyncCompanies", () => Market.SyncCompanies());
                 Step("ScanGames", Market.ScanGames);
             }
+            Step("Macro", Macro.Weekly);
             Step("Catalog", Catalog.Weekly);
             Step("Finance", Market.WeeklyFinance);
             Step("Prices", Market.WeeklyPrices);
@@ -115,7 +127,16 @@ namespace Realwirtschaft
             Step("Funding", Funding.Weekly);
             Step("PassDeals", PassDeals.Weekly);
             Step("Staff", Staff.Weekly);
+            Step("Board", Board.Weekly);
+            Step("Workforce", Workforce.Weekly);
+            Step("Seasons", Seasons.Weekly);
+            Step("ProjectFinance", ProjectFinance.Weekly);
+            Step("PlatformDeals", PlatformDeals.Weekly);
+            Step("AgeRating", AgeRating.Weekly);
+            Step("Legal", Legal.Weekly);
+            Step("Calendar", Calendar.Weekly);
             Step("Reputation", Reputation.Weekly);
+            Step("DemandMods", Macro.RebuildMods);
             Step("UI", () => UI.Windows.RefreshOpen());
         }
 
@@ -128,6 +149,7 @@ namespace Realwirtschaft
             EnsureInit();
             S.LastMonthlyTick = key;
             if (G.Month % 3 == 0) Step("QuarterEnd", Market.QuarterEnd);
+            if (G.Month % 3 == 0) Step("Credit.Quarter", Credit.Quarter);
         }
 
         /// <summary>Nach dem Monatswechsel (Monat/Jahr bereits neu).</summary>
@@ -152,6 +174,16 @@ namespace Realwirtschaft
             Step("PassDeals.Monthly", PassDeals.Monthly);
             Step("Catalog.Monthly", Catalog.Monthly);
             Step("Subs.Monthly", Subsidiaries.Monthly);
+            Step("Macro.Monthly", Macro.MonthPost);
+            Step("Credit.Monthly", Credit.Monthly);
+            Step("Board.Monthly", Board.Monthly);
+            Step("Workforce.Monthly", Workforce.Monthly);
+            Step("Studios.Monthly", Studios.Monthly);
+            Step("ProjectFinance.Monthly", ProjectFinance.Monthly);
+            Step("Services.Monthly", Services.Monthly);
+            Step("PlatformDeals.Monthly", PlatformDeals.Monthly);
+            Step("Legal.Monthly", Legal.Monthly);
+            Step("Rivals.Monthly", Rivals.Monthly);
             if (Cfg.StockMarket.Value) Step("Deals", Market.CheckHistoricalDeals);
             if (G.Month == 1)
             {
@@ -163,6 +195,11 @@ namespace Realwirtschaft
                 Step("OwnCorp.YearStart", OwnCorp.YearStart);
                 Step("Taxes.YearStart", Taxes.YearStart);
                 Step("Staff.YearStart", Staff.YearStart);
+                Step("Ranking.YearStart", Ranking.YearStart);
+                Step("Guidance.YearStart", Guidance.YearStart);
+                Step("Studios.YearStart", Studios.YearStart);
+                Step("Workforce.YearStart", Workforce.YearStart);
+                Step("ValuationCheck", Market.LogValuationCheck);
             }
         }
     }

@@ -192,8 +192,9 @@ namespace Realwirtschaft
     {
         static void Postfix(ref float __result)
         {
-            if (!State.Active || !Cfg.Personnel.Value) return;
-            __result *= Staff.WorkFactor;
+            if (!State.Active) return;
+            if (Cfg.Personnel.Value) __result *= Staff.WorkFactor;
+            __result *= Workforce.SpeedFactor;
         }
     }
 

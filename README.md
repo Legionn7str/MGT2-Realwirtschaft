@@ -5,8 +5,8 @@ Alle Fenster bestehen aus Original-Bauteilen des Spiels (geklonte Fensterrahmen,
 
 | Reiter | Inhalt |
 |---|---|
-| **Börse & Finanzen** (Aktien-Symbol) | Aktienmarkt · Mein Depot · Meine Firma an der Börse · CEOs & Vorstände · Finanzierungsrunden · Steuern · Wirtschaftsnachrichten |
-| **Konzern** (Tochterfirmen-Symbol) | Tochterfirmen-Aufträge · Gamepass-Lizenzen · Katalog & Updates · Personal & Tarif |
+| **Börse & Finanzen** (Aktien-Symbol) | Aktienmarkt · Mein Depot · Meine Firma an der Börse · CEOs & Vorstände · Prognose, Rating & Anleihen · Finanzierungsrunden · Crowdfunding & Publishing · Steuern · Branchenranking & Konjunktur · Wirtschaftsnachrichten |
+| **Konzern** (Tochterfirmen-Symbol) | Tochterfirmen-Aufträge · Studios gründen · Releasekalender · Vorstand & Führungskräfte · Gamepass-Lizenzen · Plattform-Deals & Abodienste · Katalog & Updates · Live-Service & Seasons · Personal & Tarif · Belegschaft · Recht & Jugendschutz |
 
 Entscheidungen (Meilensteine, Shitstorms, Gewerkschaft, Betriebsprüfung …) erscheinen als Ereignisfenster im Spielstil.
 
@@ -49,7 +49,7 @@ Entscheidungen (Meilensteine, Shitstorms, Gewerkschaft, Betriebsprüfung …) er
 
 ## 5. Tochterfirmen nur noch auf Auftrag
 - Kontrollierte Tochterfirmen **starten keine eigenen Spiele mehr**. Das lässt sich pro Firma umschalten.
-- **Auftrag**: Art (Neue IP, Fortsetzung, Spin-off, Remaster), Basis-IP, Titel, Genre und Subgenre, Thema und Nebenthema, Zielgruppe, Größe, Plattformen, **kreative Ausrichtung**, **Entwicklungszeit**, **Entwicklungsbudget**, **Marketingbudget**, Auto-Release, Day-One im Gamepass.
+- **Auftrag**: Art (Neue IP, Fortsetzung, Spin-off, Remaster, **Add-on**, **Port**, **GOTY-Edition**, **Season**), Basis-IP, Titel, Genre und Subgenre, Thema und Nebenthema, Zielgruppe, Größe, Plattformen, **kreative Ausrichtung**, **Entwicklungszeit**, **Entwicklungsbudget**, **Marketingbudget**, Auto-Release, Day-One im Gamepass.
 - Das **Budget wird wöchentlich gezahlt**, zusätzlich zu den Verwaltungskosten des Spiels. Das Marketing läuft in den letzten 40 % der Entwicklung und baut Hype auf.
 - **Qualitätsmodell**:
   - Studiofähigkeit (Sterne, Studioleitung, Genre-Erfahrung, Moral)
@@ -104,6 +104,58 @@ Entscheidungen (Meilensteine, Shitstorms, Gewerkschaft, Betriebsprüfung …) er
 - **Gehaltsverzicht** in der Krise: Jede Person entscheidet selbst, je nach Motivation, Vertrauen, Dienstjahren und echter Krise. Ein **Besserungsschein** (Nachzahlungsversprechen) muss später eingelöst werden, sonst schwindet das Vertrauen.
 - **Boni**, **Kurzarbeit** (nur in der Krise), Gewerkschaftsdruck und Vertrauen der Belegschaft.
 
+## 12. Bewertung mit Augenmaß
+- Die Bewertung rechnet mit einem **normalisierten Gewinn** (Mischung aus letzten 12 Monaten, Vorjahr und branchenüblicher Marge von 12 % auf den Umsatz). Ein einzelnes Hitjahr bläht den Wert nicht mehr auf.
+- **KGV zwischen 5 und 40**, Unternehmenswert zwischen dem 0,25- und 6-Fachen des Umsatzes. Verlustfirmen werden über den Umsatz bewertet.
+- Projekte in Entwicklung zählen nur zu 30 % (Barwert mit Risiko), IP-Werte höchstens bis zum 1,5-Fachen des Umsatzes. Anleihen zählen als Schulden.
+- Zum Jahreswechsel schreibt der Mod einen **Bewertungs-Check** der zwölf größten Firmen ins Log (Wert, Umsatz, Gewinn, KGV, EV/Umsatz).
+
+## 13. Konjunktur wirkt auf Spieleverkäufe
+- Ein Nachfragefaktor wirkt auf **alle Verkäufe** (deine und die der Konkurrenz): Boom 1980–83, Videospiel-Crash 1983–85 (bis −26 %), Golfkrise 1990/91, Dotcom-Crash, Finanzkrise 2008–10 (−8 %), Pandemie-Boom 2020 (+18 %), Normalisierung 2022.
+- Ab 2026 simulierte Aufschwünge und Rezessionen. Die Stärke ist einstellbar (`KonjunkturStaerke`).
+- Weitere Faktoren pro Spiel (Releasekalender, Plattform-Deals, Jugendschutz, Seasons, Klagen, CMO) erscheinen mit Begründung in den Fenstern.
+
+## 14. Jahresprognose, Kreditrating und Anleihen
+- **Guidance**: Zu Jahresbeginn gibst du als börsennotierte Firma eine Umsatzprognose aus (vorsichtig, realistisch, ehrgeizig). Ein Verfehlen kostet Kurs und Glaubwürdigkeit, eine rechtzeitige **Gewinnwarnung** mildert das. Läuft es besser, kannst du die Prognose anheben.
+- **Kreditrating** (AAA bis D) nach Verschuldung im Verhältnis zum EBITDA, Größe, Marge, Zinsdeckung, Flops und CFO. Quartalsweise Überprüfung mit Herauf- und Herabstufungen. Auch NPC-Firmen haben ein Rating.
+- **Unternehmensanleihen** mit 3 bis 10 Jahren Laufzeit. Der Kupon ergibt sich aus Leitzins plus Risikoaufschlag. Ab „CCC“ gibt es keinen Marktzugang. Kündigung zu 102 %, bei Fälligkeit Rückzahlung, Refinanzierung oder Zahlungsausfall.
+
+## 15. Vorstand und Manager
+- **Eigener Vorstand**: CFO (Steuern, Investor Relations, bessere Anleihekonditionen), CTO (Arbeitstempo, weniger Bugs), CMO (bis +5 % Nachfrage), COO (Bürokosten, Studiofähigkeit der Töchter).
+- Gehälter nach Firmengröße und Können, **Abfindung bei Entlassung** (in Deutschland höchstens 24 Monatsgehälter), Vertragsverlängerung als Entscheidung, Rivalen versuchen deine Leute abzuwerben.
+- **Manager abwerben**: erfundene CEOs anderer Firmen für deinen Vorstand oder als Leitung einer Tochter (mit Antrittsprämie). Echte Personen lassen sich nicht abwerben.
+
+## 16. Neue Auftragsarten und Co-Development
+- **Add-on** (nur für eigene, veröffentlichte Spiele), **Port** auf weitere Plattformen (Handy ab 2008), **GOTY-Edition** (ab Wertung 70 und 30 Wochen am Markt, einmal pro Spiel), **Season** für Live-Service.
+- Kosten und Dauer richten sich nach der Art: Add-on etwa 30 %, Port 12–20 %, GOTY 6 % des Richtwerts eines neuen Spiels.
+- **Co-Development**: Ein Hauptstudio und freie Support-Studios arbeiten gemeinsam an einem großen Spiel. Das bringt mehr Kapazität und etwas Zeitersparnis, aber Abstimmungsaufwand.
+
+## 17. Studios an echten Standorten
+- 38 Städte (u. a. Montréal, Toronto, Vancouver, Austin, Seattle, Los Angeles, London, Guildford, Dundee, Paris, Lyon, Berlin, Hamburg, München, Frankfurt, Stockholm, Helsinki, Warschau, Krakau, Tokio, Osaka, Seoul, Shanghai …) mit **Lohnniveau im Verhältnis zu den USA** im Wandel der Jahre.
+- **Echte Förderungen**: Québec ab 1996, Ontario ab 1998, British Columbia ab 2010, Texas ab 2007, Georgia ab 2008, Frankreich ab 2008, Großbritannien ab 2014, Deutschland ab 2019, Italien ab 2021, Irland ab 2022, Polen (GameINN 2016–2023).
+- Günstige Standorte holen mehr aus dem Budget heraus. Ein Studio ohne Auftrag kostet weiter etwa 70 % seiner Lohnkosten.
+
+## 18. Releasekalender, Crowdfunding und Publishing-Vorschuss
+- **Releasekalender**: Eigene Projekte und große Konkurrenztitel der nächsten Monate. Releases im gleichen Genre kannibalisieren sich (eigene −8 %, großer Rivale −6 %). Verschieben um 4 oder 8 Wochen kostet Budget, bringt aber etwas Politur.
+- **Crowdfunding** ab 2009 mit Boom 2012/13: Potenzial nach Bekanntheit, Hype und Projektgröße, typische Kampagnenkurve, Alles-oder-nichts, Plattformgebühr, Kosten für Belohnungen beim Release und Ruf bei gebrochenen Versprechen.
+- **Publishing-Vorschuss**: Publisher zahlen 15–30 % des erwarteten Umsatzes vorab und behalten danach einen Anteil, bis der Vorschuss wieder eingespielt ist (Recoup). Dazu kommt ein Marketingschub.
+
+## 19. Plattformen, Abodienste und Seasons
+- **Plattform-Deals**: Co-Marketing (ab 1985), Exklusivinhalte (ab 1995), PC-Store-Exklusivität (ab 2019, verkauft weniger, kostet Ansehen) und Day-One-Deals für fremde Abodienste.
+- **Konkurrierende Abodienste**: EA Play, PlayStation Now/Plus Extra, Xbox Game Pass (15 Mio. Abos 2020, 34 Mio. 2024), Ubisoft+, Apple Arcade, Stadia. Sie werben dir Abonnenten ab und bieten mit, wenn du Spiele lizenzierst.
+- **Seasons und Live-Service** ab 2010, Battle Pass ab 2017: Teamgröße und laufende Kosten wählen. Aktive Spieler, Kaufquote und Einnahmen hängen von Alter, Qualität und Spieltyp ab (MMO und Free-to-Play stärker). Seasons halten auch Katalogspiele am Leben.
+
+## 20. Jugendschutz, Recht und Belegschaft
+- **Jugendschutz je Land**: Indizierung in Deutschland (BPjS/BPjM/BzKJ), „Adults Only“ in den USA ab 1994, Verbote in Australien (bis 2013) und China, Lootbox-Verbote in Belgien und den Niederlanden ab 2018. Eine geschnittene Fassung kostet Geld, öffnet aber Märkte.
+- **Rechtsstreitigkeiten**: Klagen gegen Klone, Klon-Vorwürfe, Markenstreit, Sammelklagen, Patentklagen (2005–2018) und Kündigungsschutzklagen. Vergleich oder Prozess mit Anwaltskosten, einstweiliger Verfügung und Urteil.
+- **Entlassungen** mit Abfindung je Land: Deutschland (Kündigungsschutz, Sozialplan), Frankreich, Japan, Schweden … gegenüber den USA („at will“). Massenentlassungen kosten Ansehen, Moral, Vertrauen und bewegen den Kurs. In den Entlassungswellen 2023/24 fällt der Ansehensverlust geringer aus.
+- **Remote-Arbeit** ab 2020: Hybrid (−15 % Bürokosten) oder komplett remote (−35 %), mit Ausstattungskosten und leicht geringerem Tempo. Die Rückkehr ins Büro drückt die Moral.
+- **Mitarbeiteraktien und Optionen**: Beteiligungsprogramm mit 1 Jahr Cliff und 4 Jahren Vesting. Bei börsennotierten Firmen verwässern neue Aktien, sonst entsteht ein virtuelles Programm (VSOP), das beim Börsengang umgewandelt wird. Beteiligung senkt die Gehaltsforderungen und hebt die Motivation.
+
+## 21. Aktivere Rivalen, Branchenranking und Jahresbericht
+- Ab 2026 übernehmen NPC-Konzerne andere Firmen (abhängig von Börsenstimmung und Zinsen). Hältst du Anteile am Ziel, kannst du andienen, mit einem Gegenangebot kontern oder abwarten. Zweimal im Jahr kommen Kaufangebote für deine Töchter.
+- Zum Jahreswechsel erscheint das **Branchenranking** (Top 25 nach Umsatz, dein Konzern samt Töchtern) und dein **Jahresbericht**.
+
 ---
 
 ## Installation
@@ -120,6 +172,7 @@ Im **Mehrspielermodus** ist der Mod inaktiv.
 - Sprache (Auto/Deutsch/English). Auto richtet sich nach der Spielsprache.
 - Jedes System einzeln an- und ausschaltbar.
 - Lohnindex an/aus und Stärke, Budget- und Zeitskalierung, Börsenvolatilität, Katalogverkäufe.
+- Konjunkturstärke (0 = aus, 1 = historisch, 2 = doppelt).
 
 ## Selbst bauen
 ```bash

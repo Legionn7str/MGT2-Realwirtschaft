@@ -51,6 +51,7 @@ namespace Realwirtschaft
             }
             double trend = o.MonthProfit.Sum() / 4.0;
             o.Consensus = (actual * 0.5 + trend * 0.5) * G.Rand(0.95, 1.12);
+            try { o.Consensus = Guidance.AnchorConsensus(o.Consensus); Guidance.OnQuarter(); } catch (Exception e) { Plugin.Err("Guidance.Quarter", e); }
             o.QProfit = 0; o.QMonths = 0;
         }
 
@@ -131,6 +132,7 @@ namespace Realwirtschaft
             News.Add(Loc.T($"Börsendebüt! {G.CompanyName} ({me.Ticker}) platziert {G.Num(plan.NewShares)} Aktien zu {G.Price(price)} und nimmt {G.MoneyShort(proceeds * 0.94)} ein. Erster Kurs: {G.Price(me.Price)}.",
                            $"Market debut! {G.CompanyName} ({me.Ticker}) places {G.Num(plan.NewShares)} shares at {G.Price(price)} and raises {G.MoneyShort(proceeds * 0.94)}. First price: {G.Price(me.Price)}."), News.Own, me.Id, true);
             Funding.ConvertNotesAtIpo(price);
+            try { Workforce.ConvertVsopAtIpo(); } catch (Exception e) { Plugin.Err("VSOP", e); }
         }
 
         // ------------------------------------------------------------------ Kapitalmaßnahmen

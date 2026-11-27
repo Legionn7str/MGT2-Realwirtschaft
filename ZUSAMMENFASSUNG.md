@@ -4,6 +4,8 @@
 Großer Mod, der die Sandbox realistischer macht. Die UI soll sich nahtlos ins Spiel einfügen, **ohne F-Tasten**, als neue Reiter in der unteren Leiste.
 Gewünscht: Aktiensystem mit Graphen, Beteiligungen, CEOs (echte Personen) und Abwahl durch Aktionäre, Tochterfirmen nur auf Auftrag (Genre, Thema, Größe, Zeit, Budget, Marketing, Prognose, Qualitätsmodell), Finanzierungsrunden in beide Richtungen, besserer Gamepass (Fremdspiele lizenzieren), Katalog statt Marktende inklusive Comeback-Updates und Konsequenzen schlechter Releases, Steuersystem, Tarifverträge, Gehaltsverzicht und Boni.
 Kosten sollen sich realistisch über die Jahre entwickeln.
+Zweite Ausbaustufe (Version 1.1.0, 27.11.): Jahresprognose, Kreditrating und Anleihen, eigener Vorstand, Manager abwerben, Auftragsarten Add-on/Port/GOTY/Season, Co-Development, Studios an echten Standorten, Releasekalender, Crowdfunding, Publishing-Vorschuss, konkurrierende Abodienste, Seasons für Katalogspiele, Jugendschutz je Land, Mitarbeiteraktien, Entlassungen mit Abfindung je Land, Remote-Arbeit, Konjunktur auf Verkäufe, Plattform-Deals, aktivere Rivalen, Rechtsstreitigkeiten, Branchenranking und Jahresbericht. Ausdrücklicher Wunsch: Alles soll sich ins Spiel einfügen, **die Zahlen sollen realistisch sein und keine Firma eine unsinnige Bewertung bekommen.**
+Der Chiphersteller ([KONZEPT_HALBLEITER.md](KONZEPT_HALBLEITER.md)) ist auf später verschoben.
 **Der Mod soll auf Deutsch sein.**
 
 ## Umgebung
@@ -16,16 +18,18 @@ Kosten sollen sich realistisch über die Jahre entwickeln.
 
 ## Projekt
 Quellcode: `~/Dokumente/MGT2-Mods/MGT2_Realwirtschaft/` (seit 27.11. dauerhaft gesichert). Build: `dotnet build -c Release` → `bin/Release/net472/MGT2Realwirtschaft.dll` → nach `BepInEx/plugins/` kopieren.
-Rund 8.800 Zeilen C#. Alle Texte laufen über `Loc.T("Deutsch", "English")`.
+Rund 13.300 Zeilen C# (Version 1.1.0). Alle Texte laufen über `Loc.T("Deutsch", "English")`.
 
 | Datei | Inhalt |
 |---|---|
 | `src/Plugin.cs` | BepInEx-Plugin, Patchen pro Klasse mit try/catch, Config (`Cfg`) |
 | `src/Core/G.cs` | Spielzugriff, Zeit (`G.Now` = absoluter Wochenindex), Geldformat, Buchungen (`Book`-Enum: Ausgaben 40–49, Einnahmen 90–99) |
-| `src/Core/ModData.cs` | Komplettes Datenmodell (`ModState`, `Company`, `Ceo`, `Order`, `FundingRound`, `Contract`, `PassDeal`, `CatalogEntry`, `TaxState`, `PersonnelState` …) |
+| `src/Core/ModData.cs` | Komplettes Datenmodell (`ModState`, `Company`, `Ceo`, `Order`, `FundingRound`, `Contract`, `PassDeal`, `CatalogEntry`, `TaxState`, `PersonnelState` …), `ModState.X` verweist auf die Erweiterung |
+| `src/Core/ModData2.cs` | `ExtState` (Version 1.1): Konjunktur, Guidance, Rating/Anleihen, Vorstand, Standorte, Kampagnen, Publishing-Deals, Abodienste, Plattform-Deals, Seasons, Jugendschutz, Beteiligungsprogramm, Remote, Entlassungen, Klagen, Rankings, Jahresberichte. Neue Felder immer mit Standardwert (alte Spielstände bleiben ladbar) |
 | `src/Core/State.cs` | Speichern/Laden als JSON pro Slot: `persistentDataPath/Realwirtschaft/savegameN.json` |
 | `src/Core/Sim.cs` | Taktgeber Woche/Monat/Jahr, `EnsureInit` (Weltaufbau im ersten Frame im Spiel), `Runtime.Update` |
-| `src/Core/Hooks.cs` | Alle Harmony-Patches (21) |
+| `src/Core/Hooks.cs` | Harmony-Patches der ersten Ausbaustufe (21) |
+| `src/Core/Hooks2.cs` | Transpiler auf `gameScript.SellGame` (hängt an das erste `ldc.r4 0.07` den Faktor `Macro.SellFactor` an, warnt im Log, wenn die Stelle fehlt), Bürokosten-Faktor auf `objectScript.Monatskosten`, Abfindung bei `characterScript.Entlassen` |
 | `src/Core/Econ.cs` | Inflation, Lohnindex, AAA-Budget- und Zeit-Richtwerte, Preise, KGV, historische Börsenphasen, Steuersätze je Land |
 | `src/Core/RealData.cs` | Echte CEOs mit Amtszeiten und Skills, IPO-Jahre, historische Übernahmen und Pleiten, Namen, Fonds |
 | `src/Core/News.cs` | Nachrichtenarchiv, Entscheidungen (Typ-Schlüssel und Handler-Registry) |
@@ -38,10 +42,25 @@ Rund 8.800 Zeilen C#. Alle Texte laufen über `Loc.T("Deutsch", "English")`.
 | `src/Systems/Catalog.cs` | Katalog/Backlist, Preisstufen, Sales, Comeback-Updates, Shitstorm, `Reputation` |
 | `src/Systems/Taxes.cs` | Steuern, Vorauszahlungen, Jahresabrechnung (im Januar aus `finanzenJahrLast`), Holding, Prüfung, Förderung |
 | `src/Systems/Staff.cs` | Gehaltsniveau, Tarif, Streik, Gehaltsverzicht, Besserungsschein, Boni, Kurzarbeit |
+| `src/Systems/Macro.cs` | Konjunktur (historische Phasen bis 2025, danach Zyklen) und Nachfragefaktoren pro Spiel (`Mul`, `RebuildMods` am Ende jedes Wochentakts) |
+| `src/Systems/Guidance.cs` | Jahresprognose, Gewinnwarnung, Anhebung, Glaubwürdigkeit |
+| `src/Systems/Credit.cs` | Kreditrating (22 Stufen, Spreads), Anleihen (Ausgabe, Kupon, Kündigung, Fälligkeit, Ausfall), NPC-Ratings |
+| `src/Systems/Board.cs` | Vorstand CFO/CTO/CMO/COO, Gehälter, Abfindung, Abwerben in beide Richtungen |
+| `src/Systems/Workforce.cs` | Abfindung je Land, Entlassungswellen, Remote-Arbeit, Mitarbeiteraktien/VSOP |
+| `src/Systems/Studios.cs` | 38 echte Standorte mit Lohnniveau und Förderungen, Studiogründung als Tochterfirma |
+| `src/Systems/Calendar.cs` | Releasekalender, Kannibalisierung, Verschieben |
+| `src/Systems/ProjectFinance.cs` | Crowdfunding und Publishing-Vorschuss (Recoup) |
+| `src/Systems/Platforms.cs` | Konkurrierende Abodienste (`Services`) und Plattform-Deals (`PlatformDeals`) |
+| `src/Systems/Seasons.cs` | Seasons/Live-Service für Spiele im Handel und im Katalog |
+| `src/Systems/AgeRating.cs` | Jugendschutz je Land und Jahr |
+| `src/Systems/Legal.cs` | Rechtsstreitigkeiten |
+| `src/Systems/Rivals.cs` | NPC-Übernahmen ab 2026, Bietergefechte, Kaufangebote für Töchter |
+| `src/Systems/Ranking.cs` | Branchenranking und Jahresbericht (setzt auch die Vorjahresumsätze für Bewertung und Prognose) |
 | `src/UI/UiKit.cs` | Klont Original-UI-Vorlagen (Fenster, Tabs, Buttons, Dropdown, Input, Slider, Toggle, Zeilen, Scroll, Balken) und entfernt Spiellogik (`Strip`); Liniendiagramm |
 | `src/UI/Windows.cs` | `ModWindow`-Basis (Rahmen, Tabs, `Notify`, `Result`), Fensterverwaltung, `EventDialog` |
 | `src/UI/MainBar.cs` | Zwei neue Reiter neben „Statistics“ (Klon von ButtonStatistics samt Dropdown) |
 | `src/UI/*.cs` | Fenster: Stock (Markt/Depot/Meine Firma/CEOs/News), CompanyDetail, Subs + Order, Funding, Pass, Catalog, Tax, Staff |
+| `src/UI/ExtWindows1.cs` / `ExtWindows2.cs` | Neue Fenster: Kapitalmarkt, Projektfinanzierung, Ranking, Vorstand bzw. Studios, Kalender, Plattformen, Seasons, Belegschaft, Recht |
 | `KONZEPT_HALBLEITER.md` | Konzept „Chip- und Hardwarehersteller“ (Wunsch des Nutzers) mit Spielcode-Ansatzpunkten, Phasen 1–3, noch nicht umgesetzt |
 | `IDEEN.md` | Weitere Feature-Ideen mit empfohlener Reihenfolge, noch nicht umgesetzt |
 
@@ -56,11 +75,14 @@ Rund 8.800 Zeilen C#. Alle Texte laufen über `Loc.T("Deutsch", "English")`.
 - **Wertung**: `gameScript.CalcReview` – Kategorie = Punkte / (14000·ReviewCurve/100) für NPC. Prognose über `CalcReview(true)` + `ClearReview()`.
 - **Verkauf**: `gameScript.SellGame` – Nachfrage sinkt quadratisch, bei 0 folgt `RemoveFromMarket` (unser Hook schickt das Spiel in den Katalog).
 - **Gamepass**: nur eigene IPs (`CanBeInGamePass`, unser Postfix erlaubt lizenzierte Spiele). Abos über `VerteileAbosAufServer`.
+- **Bewertung** (`Market.OperatingValue`): normalisierter Gewinn (TTM/Vorjahr/12 % Marge), KGV 5–40, EV/Umsatz 0,25–6, Pipeline ×0,3, IP höchstens 1,5× Umsatz. Jährlicher Log-Eintrag „Bewertungs-Check“.
+- **Altersfreigabe**: `usk` 0–5 (5 = drastisch). `portExist[0]` PC-Port, `[1]` Handy, `[2]` Arcade. `CalcReview` bricht ab, wenn `reviewTotal > 0` (GOTY übernimmt die Wertung). `publisher_` in `mainScript` ist privat (Traverse).
 - **UI**: Menüs sind direkte Kinder von `CanvasInGameMenu` (`GUI_Main`, `uiObjects[]`). Untere Leiste: `GUI_Main.guiMainButtons_` (HorizontalLayoutGroup). `setText` überschreibt Texte (wird entfernt), Tooltip-Komponente `tooltip.c`.
 - Szenendaten wurden mit UnityPy ausgelesen (level2 = Spielszene, Prefabs in sharedassets2). Dekompilieren: `ilspycmd -p -o <ziel> -r <Managed> <Assembly-CSharp.dll>` (Rollforward: `DOTNET_ROLL_FORWARD=Major`).
 - **Referenzmaterial** liegt in `~/Dokumente/MGT2-Mods/Referenz/`: `Spielcode_Realism/` und `Spielcode_Vanilla/` (dekompiliertes Assembly-CSharp), `UI-Szene/` (UI-Baum `tree_canvas.txt` samt JSON-Rohdaten, `prefabs.txt`, `sprites.txt`) und `Skripte/` (UnityPy-Auswerteskripte). Nicht mitgesichert, weil jederzeit neu installierbar: ilspycmd (`dotnet tool install --tool-path <ordner> ilspycmd`) und die Python-venv mit UnityPy (`pip install UnityPy`).
 
 ## Status
+- **Version 1.1.0** (27.11., abends): alle Wünsche der zweiten Ausbaustufe umgesetzt, Build mit 0 Fehlern und 0 Warnungen, DLL bei geschlossenem Spiel installiert. **Im Spiel noch nicht getestet.** Erwartet im Log: 24 Patches aktiv, Zeilen „Bewertungs-Check“ zum Jahreswechsel, keine Warnung zum SellGame-Faktor.
 - Kompiliert ohne Fehler. Alle Hook-Ziele existieren in Vanilla und Realism.
 - **Erster Spielstart (Log)**: 21 Patches aktiv, 0 fehlgeschlagen, UI-Vorlagen alle gefunden, Reiter eingefügt, Welt aufgebaut (126 Firmen, 125 CEOs, 582 Katalogspiele), keine Exceptions.
 - Wie die Fenster tatsächlich aussehen, ist **noch nicht geprüft**. Screenshots vom Nutzer stehen aus.
@@ -68,6 +90,7 @@ Rund 8.800 Zeilen C#. Alle Texte laufen über `Loc.T("Deutsch", "English")`.
 ## Offene Punkte / mögliche nächste Schritte
 - Rückmeldung des Nutzers zum Aussehen der Fenster und zum Balancing einarbeiten.
 - Lohnindex (Standard 0,45) und Steuern verändern bestehende Spielstände spürbar. Ggf. nachjustieren.
-- Mögliche Erweiterungen: NPC-Übernahmen nach 2026, weitere Auftragsarten (Add-ons, Ports, GOTY), Tooltips/Hilfe.
+- Version 1.1.0 im Spiel testen: neue Menüpunkte (Börse & Finanzen 10, Konzern 11), Auftragsformular mit neuen Arten und Co-Development, Konjunkturfaktor in den Verkäufen, Bewertungs-Check im Log.
+- Später: Chiphersteller ([KONZEPT_HALBLEITER.md](KONZEPT_HALBLEITER.md)), feindliche Übernahme gegen den Spieler, Leerverkäufe, Early Access, Tooltips/Hilfe.
 - Behoben (27.11., 17:32): Im Lade-/Neues-Spiel-Menü ist `uiObjects[151]` (Startmenü) schon aus, deshalb baute `Runtime.Update` per `State.Ensure()` eine leere Welt („1 Firmen“). Jetzt entsteht der Zustand nur noch über `savegameScript.Load`, `mainScript.InitNewGame` (nur aus `Menu_NewGameSettings` aufgerufen) oder den ersten Wochentakt.
 - Zweiter Testlauf (17:11–17:31): Slot 3 ohne Mod-Daten geladen (100 Firmen), danach neues Spiel (110 Firmen). Keine Fehler im Log.

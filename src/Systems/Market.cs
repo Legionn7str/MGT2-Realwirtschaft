@@ -168,19 +168,66 @@ namespace Realwirtschaft
             return G.Clamp(q, 0.55, 1.6);
         }
 
+        /// <summary>Branchenübliche operative Marge von Spielefirmen (EA, Ubisoft, Take-Two usw. liegen langfristig bei etwa 8–20 %).</summary>
+        public const double NormMargin = 0.12;
+
+        /// <summary>
+        /// Operativer Unternehmenswert aus Umsatz und Gewinn, mit Leitplanken gegen unsinnige Bewertungen:
+        /// normalisierter Gewinn (ein einzelner Hit zählt nicht voll), Gewinnmultiplikator 5–40,
+        /// Umsatzmultiplikator 0,25–6 (Ausnahmen wie CD Projekt 2020 lagen kurz darüber).
+        /// </summary>
+        public static double OperatingValue(double rev, double profTTM, double profLastYear, double revLastYear, double revPrevYear, double q, out double normProfit, out double multiple)
+        {
+            rev = Math.Max(0, rev);
+            // Ein Ausreißerjahr (Umsatz weit über dem Vorjahr) wird stärker zur Branchenmarge hin gedämpft.
+            double spike = revLastYear > 1 && revPrevYear > 1 ? revLastYear / revPrevYear : 1;
+            double wNorm = spike > 2 ? 0.45 : spike > 1.4 ? 0.35 : 0.25;
+            normProfit = (1 - wNorm) * (0.65 * profTTM + 0.35 * profLastYear) + wNorm * rev * NormMargin;
+            double growth = revPrevYear > 1 ? G.Clamp(revLastYear / revPrevYear - 1, -0.5, 1.0) : 0;
+            double gAdj = G.Clamp(1 + growth * 0.35, 0.8, 1.3);
+            double qAdj = G.Clamp(0.55 + 0.45 * q, 0.8, 1.25);
+            multiple = G.Clamp(S.Market.PE * qAdj * gAdj, 5, 40);
+            double v;
+            if (normProfit > 0) v = normProfit * multiple;
+            else v = rev * G.Clamp(0.45 * qAdj * gAdj, 0.25, 1.0);   // Verlustbringer: niedriges Umsatzvielfaches
+            if (rev > 0) v = G.Clamp(v, rev * 0.25, rev * 6.0);
+            return Math.Max(0, v);
+        }
+
         public static double Valuation(Company c, publisherScript p)
         {
-            double rev = c.RevTTM, prof = c.ProfitTTM;
-            double pe = S.Market.PE;
+            double rev = c.RevTTM;
             double q = Quality(c, p);
-            double growth = c.PrevYRev > 1 ? G.Clamp(c.LastYRev / c.PrevYRev - 1, -0.5, 1.0) : 0;
-            double gAdj = G.Clamp(1 + growth * 0.7, 0.6, 1.8);
-            double v = prof > 0 ? prof * pe * q * gAdj : rev * 0.8 * q * Math.Max(0.4, gAdj);
-            v = Math.Max(v, rev * 0.3);
+            double v = OperatingValue(rev, c.ProfitTTM, c.LastYProfit, c.LastYRev, c.PrevYRev, q, out _, out _);
+            // Pipeline als Kapitalwert der erwarteten Projektgewinne (nicht als volles Budget),
+            // IP-Wert gedeckelt, damit alte Marken eine kleine Firma nicht künstlich aufblähen.
+            v += c.Pipeline * 0.3;
+            v += Math.Min(c.IpValue * 0.3, Math.Max(rev, 1e5) * 1.5);
             v += c.Cash - c.Debt;
-            v += c.Pipeline + c.IpValue * 0.4;
-            v = Math.Max(v, c.BaseValue * 0.4);
+            // Untergrenzen: Substanzwert (Kasse) und ein Teil des Kaufpreises aus dem Spiel
+            v = Math.Max(v, c.Cash * 0.9 - c.Debt + c.IpValue * 0.1);
+            v = Math.Max(v, Math.Min(c.BaseValue * 0.4, Math.Max(rev, 1e5) * 3));
             return Math.Max(v, 1e5 * Econ.Cpi());
+        }
+
+        /// <summary>Kontrollrechnung für das Log: Top-Firmen mit Umsatz, Gewinn, KGV und EV/Umsatz.</summary>
+        public static void LogValuationCheck()
+        {
+            try
+            {
+                var top = Active.Where(c => c.PrivateValue > 0).OrderByDescending(c => c.PrivateValue).Take(12).ToList();
+                var sb = new System.Text.StringBuilder();
+                sb.Append($"Bewertungs-Check {G.Year} (Markt-KGV {S.Market.PE:0.0}):");
+                foreach (var c in top)
+                {
+                    double rev = c.IsPlayer ? PlayerRevenueTTM() : c.RevTTM, prof = c.IsPlayer ? PlayerProfitTTM() : c.ProfitTTM;
+                    string pe = prof > 0 ? (c.PrivateValue / prof).ToString("0.0") : "-";
+                    string evs = rev > 0 ? (c.PrivateValue / rev).ToString("0.00") : "-";
+                    sb.Append($"\n  {NameOf(c)}: Wert {G.MoneyShort(c.PrivateValue)}, Umsatz {G.MoneyShort(rev)}, Gewinn {G.MoneyShort(prof)}, KGV {pe}, EV/Umsatz {evs}");
+                }
+                Plugin.Log.LogInfo(sb.ToString());
+            }
+            catch (Exception e) { Plugin.Err("ValuationCheck", e); }
         }
 
         // =================================================================== Spielerfirma
@@ -223,16 +270,17 @@ namespace Realwirtschaft
                 }
             }
             double prof = PlayerProfitTTM(), rev = PlayerRevenueTTM();
-            double pe = S.Market.PE;
             double q = 0.9;
             try { q += G.M.GetStudioLevel(G.M.studioPoints) * 0.03; } catch { }
             q += (S.Rep.Trust - 60) / 300.0;
             q = G.Clamp(q, 0.6, 1.6);
-            double v = prof > 0 ? prof * pe * q : rev * 0.8 * q;
-            v = Math.Max(v, rev * 0.3);
+            double lastRev = 0, lastProf = 0;
+            try { for (int i = 50; i < 100; i++) lastRev += G.M.finanzenJahrLast[i]; lastProf = G.M.finanzenJahrLast_GetGewinn(); } catch { }
+            double prevRev = S.X.PrevYearRevenue > 0 ? S.X.PrevYearRevenue : lastRev;
+            double v = OperatingValue(rev, prof, lastProf, lastRev, prevRev, q, out _, out _);
             double cash = G.UnlimitedMoney ? 0 : G.Money;
-            v += cash - (G.M ? G.M.kredit : 0);
-            v += _playerIp * 0.4 + _playerPipe;
+            v += cash - (G.M ? G.M.kredit : 0) - Credit.BondDebt();
+            v += Math.Min(_playerIp * 0.3, Math.Max(rev, 1e5) * 1.5) + _playerPipe * 0.3;
             // Tochterfirmen
             foreach (var p in G.Publishers) if (G.IsMySub(p)) { var sc = Get(p.myID); if (sc != null) v += sc.PrivateValue > 0 ? sc.PrivateValue * 0.8 : 0; }
             return Math.Max(v, 5e4 * Econ.Cpi());
@@ -667,17 +715,23 @@ namespace Realwirtschaft
         static void ApplyDeal(RealData.Deal d, bool quiet)
         {
             var t = FindByName(d.Target);
-            if (t == null || t.Closed || t.ParentId >= 0) return;
-            if (t.Stake(G.PlayerId) >= 0.5) return; // Spieler kontrolliert die Firma – Geschichte verläuft anders
             var acq = string.IsNullOrEmpty(d.Acquirer) ? null : FindByName(d.Acquirer);
+            ApplyDealTo(t, acq, d.Kind, d.Premium, quiet);
+        }
+
+        /// <summary>Übernahme (0), Insolvenz (1) oder Fusion (2) zwischen NPC-Firmen ausführen.</summary>
+        public static void ApplyDealTo(Company t, Company acq, int kind, double premium, bool quiet)
+        {
+            if (t == null || t.Closed || t.ParentId >= 0 || t.IsPlayer) return;
+            if (t.Stake(G.PlayerId) >= 0.5) return; // Spieler kontrolliert die Firma – Geschichte verläuft anders
             if (acq != null && acq.IsPlayer) acq = null;
             long mine = t.Held(G.PlayerId);
-            double px = t.Price;
-            switch (d.Kind)
+            double px = t.Listed ? t.Price : t.Fair;
+            switch (kind)
             {
                 case 0: // Übernahme
                     {
-                        double price = px * (1 + d.Premium);
+                        double price = px * (1 + premium);
                         if (mine > 0)
                         {
                             G.CapitalFlow(mine * price, "Übernahme");

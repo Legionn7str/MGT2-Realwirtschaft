@@ -114,6 +114,7 @@ namespace Realwirtschaft
                 if (mine) units *= 0.7 + S.Rep.Trust / 100.0 * 0.5;
                 if (g.inGamePass) units *= 0.55;
                 units *= Cfg.CatalogSalesScale.Value * G.Rand(0.85, 1.15);
+                units *= Macro.SellFactor(g);   // Konjunktur, Deals, Seasons, Jugendschutz …
                 long u = (long)Math.Floor(units);
                 if (G.Rand(0, 1) < units - u) u++;
                 if (u <= 0)

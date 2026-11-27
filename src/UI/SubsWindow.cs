@@ -220,19 +220,38 @@ namespace Realwirtschaft.UI
             var left = UiKit.VBox(cols, 5, 0, 640, 0);
             var right = UiKit.VBox(cols, 5);
 
-            DropRow(left, Loc.T("Art", "Type"), Subsidiaries.KindNames.Select(L).ToList(), o.Kind, v => { o.Kind = v; if (v > 0 && o.BaseGameId < 0 && _bases.Count > 0) ApplyBase(_bases[0]); Rebuild(); });
+            DropRow(left, Loc.T("Art", "Type"), Subsidiaries.KindNames.Select(L).ToList(), o.Kind, v =>
+            {
+                o.Kind = v; if (v >= 4) o.Support.Clear();
+                var bl = BasesFor(v);
+                if (v > 0 && (o.BaseGameId < 0 || !bl.Contains(o.BaseGameId)) && bl.Count > 0) ApplyBase(bl[0]);
+                ResetToReference();
+                Rebuild();
+            });
+            if (o.Kind >= 4) _bases = BasesFor(o.Kind);
             if (o.Kind > 0)
             {
                 if (_bases.Count == 0) UiKit.Label(left, "<color=#A40000>" + Loc.T("Keine eigenen IPs vorhanden.", "No own IPs available.") + "</color>", 13);
                 else
                 {
                     int bi = Math.Max(0, _bases.IndexOf(o.BaseGameId));
-                    DropRow(left, Loc.T("Basisspiel / IP", "Base game / IP"), _bases.Select(id => { var g = G.Game(id); return g ? g.GetNameSimple() + " (" + g.date_year + ", " + g.reviewTotal + " %)" : "?"; }).ToList(), bi, v => { ApplyBase(_bases[v]); Rebuild(); });
+                    DropRow(left, Loc.T("Basisspiel / IP", "Base game / IP"), _bases.Select(id => { var g = G.Game(id); return g ? g.GetNameSimple() + " (" + g.date_year + ", " + g.reviewTotal + " %)" : "?"; }).ToList(), bi, v => { ApplyBase(_bases[v]); if (o.Kind >= 4) ResetToReference(); Rebuild(); });
                 }
+            }
+            if (o.Kind == 5)
+                DropRow(left, Loc.T("Port auf", "Port to"), new List<string> { Loc.T("PC/Konsolen (neue Plattformen)", "PC/consoles (new platforms)"), Loc.T("Handy", "Mobile") }, o.PortPlatform, v => { o.PortPlatform = v; ResetToReference(); Rebuild(); });
+            if (o.Kind >= 4)
+            {
+                string info = o.Kind == 4 ? Loc.T("Erweiterung mit neuen Inhalten. Genre, Thema, Plattformen und Engine kommen vom Hauptspiel; verkauft sich an dessen Spieler (etwa 40 % der Nachfrage).", "Expansion with new content. Genre, topic, platforms and engine come from the main game; sells to its players (about 40% of demand).")
+                    : o.Kind == 5 ? Loc.T("Umsetzung auf weitere Plattformen. Die Qualität hängt am Original und an Budget/Zeit des Ports.", "Conversion to further platforms. Quality depends on the original and on the port's budget/time.")
+                    : o.Kind == 6 ? Loc.T("Komplettpaket mit allen Inhalten zum günstigeren Preis. Übernimmt die Wertung des Originals, kostet wenig und erscheint frühestens nach etwa 7 Monaten.", "Complete package with all content at a lower price. Keeps the original's rating, costs little, at the earliest after about 7 months.")
+                    : Loc.T($"Neue Season für ein laufendes Spiel ({Seasons.ModelName}). Einnahmen hängen an den aktiven Spielern – vor allem Online-Spiele profitieren.", $"New season for a live game ({Seasons.ModelName}). Revenue depends on active players – mainly online games benefit.");
+                UiKit.Para(left, "<color=#555555>" + info + "</color>", 12);
             }
             var nr = UiKit.HBox(left, 30, 8);
             UiKit.Label(nr, Loc.T("Titel (optional)", "Title (optional)"), 14, 230);
             UiKit.Input(nr, o.Name, s => { o.Name = s ?? ""; }, 280, 30, Loc.T("wird automatisch vergeben", "assigned automatically"));
+            if (o.Kind < 4) {
             DropRow(left, "Genre", _genres.Select(G.GenreName).ToList(), Math.Max(0, _genres.IndexOf(o.Genre)), v => { o.Genre = _genres[v]; UpdateForecast(); });
             var subOpts = new List<string> { Loc.T("– kein Subgenre –", "– no subgenre –") }; subOpts.AddRange(_genres.Select(G.GenreName));
             DropRow(left, Loc.T("Subgenre", "Subgenre"), subOpts, o.SubGenre < 0 ? 0 : _genres.IndexOf(o.SubGenre) + 1, v => { o.SubGenre = v == 0 ? -1 : _genres[v - 1]; UpdateForecast(); });
@@ -251,8 +270,11 @@ namespace Realwirtschaft.UI
             });
             DropRow(left, Loc.T("Plattformen", "Platforms"), Subsidiaries.PlatformNames.Select(L).ToList(), o.Platform, v => { o.Platform = v; UpdateForecast(); });
             DropRow(left, Loc.T("Kreative Ausrichtung", "Creative direction"), Subsidiaries.VisionNames.Select(L).ToList(), o.Vision, v => { o.Vision = v; UpdateForecast(); });
+            CoDevRow(left, o);
+            }
             UiKit.Separator(left);
-            double refB = Econ.RefBudget(o.Size), refW = Econ.RefWeeks(o.Size), refM = Econ.RefMarketing(o.Size);
+            Subsidiaries.Reference(o, out double refB, out int refWi, out double refM);
+            double refW = refWi;
             SliderRow(left, Loc.T("Entwicklungszeit", "Development time"), 0.3f, 2.5f, (float)(o.Weeks / refW), false,
                 v => G.Weeks(Math.Max(4, (int)Math.Round(refW * v))) + $"  ({v * 100:0} %)", v => { o.Weeks = Math.Max(4, (int)Math.Round(refW * v)); UpdateForecast(); }, 230, 230);
             SliderRow(left, Loc.T("Entwicklungsbudget", "Development budget"), Mathf.Log(0.1f), Mathf.Log(4f), Mathf.Log((float)Math.Max(0.1, Math.Min(4, o.Budget / refB))), false,
@@ -285,6 +307,42 @@ namespace Realwirtschaft.UI
             }, 260, 38);
             UiKit.Button(btns, Loc.T("Abbrechen", "Cancel"), () => Close(), 140, 34);
             UpdateForecast();
+        }
+
+        List<int> BasesFor(int kind)
+        {
+            var myIds = new HashSet<int>(Subsidiaries.MySubs.Select(p => p.myID)) { G.PlayerId };
+            var all = G.AllGames.Where(g => !g.inDevelopment && (g.sellsTotal > 0 || g.isOnMarket) && Subsidiaries.OwnsIp(g) && !g.typ_addon && !g.typ_bundle && !g.typ_budget && !g.typ_goty && !g.typ_bundleAddon && !g.typ_addonStandalone);
+            if (kind <= 3) all = all.Where(g => g.gameTyp == 0 && myIds.Contains(g.ownerID));
+            if (kind == 5) all = all.Where(g => g.portID < 0);
+            if (kind == 6) all = all.Where(g => g.reviewTotal >= 70 && !g.goty_created);
+            if (kind == 7) all = all.Where(g => Seasons.CanHaveSeason(g, out _));
+            return all.OrderByDescending(g => g.date_year * 12 + g.date_month).Select(g => g.myID).Take(200).ToList();
+        }
+
+        void ResetToReference()
+        {
+            if (_o == null) return;
+            var bg = G.Game(_o.BaseGameId);
+            if (_o.Kind >= 4 && bg) _o.Size = bg.gameSize;
+            Subsidiaries.Reference(_o, out double b, out int w, out double m);
+            _o.Budget = b; _o.Weeks = w; _o.Marketing = m;
+        }
+
+        void CoDevRow(RectTransform left, Order o)
+        {
+            var cands = Subsidiaries.MySubs.Where(p => p.myID != o.PubId && Subsidiaries.ActiveOrder(p.myID) == null && !p.FindGameInDevelopment()).ToList();
+            if (cands.Count == 0 && o.Support.Count == 0) return;
+            UiKit.Label(left, "<b>" + Loc.T("Co-Development (Support-Studios)", "Co-development (support studios)") + "</b>", 13);
+            var row = UiKit.HBox(left, 26, 6);
+            int n = 0;
+            foreach (var p in cands.Take(6))
+            {
+                int id = p.myID;
+                if (n > 0 && n % 3 == 0) row = UiKit.HBox(left, 26, 6);
+                UiKit.Toggle(row, p.GetName() + $" ({p.stars:0})", o.Support.Contains(id), v => { if (v && !o.Support.Contains(id)) o.Support.Add(id); else if (!v) o.Support.Remove(id); UpdateForecast(); }, 200);
+                n++;
+            }
         }
 
         void ApplyBase(int id)

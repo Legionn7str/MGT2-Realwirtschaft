@@ -14,7 +14,6 @@ namespace Realwirtschaft.UI
         int _sort; bool _onlyMine; string _search = "";
         double _ipoFloat = 0.25, _payout = -1, _buyback = 0.02, _capInc = 0.1;
 
-        public void SetTab(int t) { Tab = t; }
 
         protected override void Build(RectTransform body)
         {

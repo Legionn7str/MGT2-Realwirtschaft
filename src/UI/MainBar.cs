@@ -44,16 +44,26 @@ namespace Realwirtschaft.UI
                 new KeyValuePair<string, Action>(Loc.T("Mein Depot", "My portfolio"), () => { Windows.Stock.SetTab(1); Windows.Stock.Open(); }),
                 new KeyValuePair<string, Action>(Loc.T("Meine Firma an der Börse", "My company on the market"), () => { Windows.Stock.SetTab(2); Windows.Stock.Open(); }),
                 new KeyValuePair<string, Action>(Loc.T("CEOs & Vorstände", "CEOs & boards"), () => { Windows.Stock.SetTab(3); Windows.Stock.Open(); }),
+                new KeyValuePair<string, Action>(Loc.T("Prognose, Rating & Anleihen", "Guidance, rating & bonds"), () => Windows.Capital.Open()),
                 new KeyValuePair<string, Action>(Loc.T("Finanzierungsrunden", "Funding rounds"), () => Windows.Funding.Open()),
+                new KeyValuePair<string, Action>(Loc.T("Crowdfunding & Publishing", "Crowdfunding & publishing"), () => Windows.ProjectFinance.Open()),
                 new KeyValuePair<string, Action>(Loc.T("Steuern", "Taxes"), () => Windows.Tax.Open()),
+                new KeyValuePair<string, Action>(Loc.T("Branchenranking & Konjunktur", "Industry ranking & economy"), () => Windows.Ranking.Open()),
                 new KeyValuePair<string, Action>(Loc.T("Wirtschaftsnachrichten", "Business news"), () => { Windows.Stock.SetTab(4); Windows.Stock.Open(); }),
             }));
             _buttons.Add(Create(stat, "RW_ButtonGroup", "iconTochterfirma", Loc.T("Konzern", "Group"), new List<KeyValuePair<string, Action>>
             {
                 new KeyValuePair<string, Action>(Loc.T("Tochterfirmen-Aufträge", "Subsidiary orders"), () => Windows.Subs.Open()),
+                new KeyValuePair<string, Action>(Loc.T("Studios gründen", "Found studios"), () => Windows.Studios.Open()),
+                new KeyValuePair<string, Action>(Loc.T("Releasekalender", "Release calendar"), () => Windows.Calendar.Open()),
+                new KeyValuePair<string, Action>(Loc.T("Vorstand & Führungskräfte", "Board & executives"), () => Windows.Board.Open()),
                 new KeyValuePair<string, Action>(Loc.T("Gamepass-Lizenzen", "Game pass licensing"), () => Windows.Pass.Open()),
+                new KeyValuePair<string, Action>(Loc.T("Plattform-Deals & Abodienste", "Platform deals & subscriptions"), () => Windows.Platforms.Open()),
                 new KeyValuePair<string, Action>(Loc.T("Katalog & Updates", "Back catalogue & updates"), () => Windows.Catalog.Open()),
+                new KeyValuePair<string, Action>(Loc.T("Live-Service & Seasons", "Live service & seasons"), () => Windows.Seasons.Open()),
                 new KeyValuePair<string, Action>(Loc.T("Personal & Tarif", "Staff & wages"), () => Windows.Staff.Open()),
+                new KeyValuePair<string, Action>(Loc.T("Belegschaft: Entlassungen, Remote, Beteiligung", "Workforce: layoffs, remote, equity"), () => Windows.Workforce.Open()),
+                new KeyValuePair<string, Action>(Loc.T("Recht & Jugendschutz", "Legal & age ratings"), () => Windows.Legal.Open()),
             }));
 
             // Leiste verbreitern, linke Kante bleibt stehen
@@ -91,7 +101,21 @@ namespace Realwirtschaft.UI
                 var title = bb.Dropdown.transform.Find("Title/TextTitle")?.GetComponent<Text>();
                 if (title) title.text = tip;
                 var ddBtn = bb.Dropdown.GetComponent<Button>(); if (ddBtn) ddBtn.onClick = new Button.ButtonClickedEvent();
-                for (int i = 1; i <= 20; i++)
+                // Die Vorlage hat neun Einträge – weitere werden als Klon des letzten angehängt.
+                int existing = 0;
+                for (int i = 1; i <= 40; i++) { if (bb.Dropdown.transform.Find("Option" + i)) existing = i; else break; }
+                if (existing > 0 && options.Count > existing)
+                {
+                    var last = bb.Dropdown.transform.Find("Option" + existing);
+                    for (int i = existing + 1; i <= options.Count; i++)
+                    {
+                        var cl = UnityEngine.Object.Instantiate(last.gameObject, last.parent, false);
+                        cl.name = "Option" + i;
+                        cl.transform.SetSiblingIndex(last.GetSiblingIndex() + 1);
+                        last = cl.transform;
+                    }
+                }
+                for (int i = 1; i <= Math.Max(20, options.Count); i++)
                 {
                     var opt = bb.Dropdown.transform.Find("Option" + i);
                     if (!opt) continue;

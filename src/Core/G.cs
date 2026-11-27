@@ -32,11 +32,18 @@ namespace Realwirtschaft
         FundingCosts = 44,
         UpdateProjects = 45,
         MiscExpense = 46,
+        Interest = 47,          // Anleihezinsen
+        Severance = 48,         // Abfindungen
+        Legal = 49,             // Anwälte, Vergleiche, Strafen
         DividendIncome = 91,
         RevenueShareIncome = 92,
         TaxRefund = 93,
         MiscIncome = 94,
         InterestIncome = 95,
+        Subsidy = 96,           // Standortförderung
+        Crowdfunding = 97,
+        DealIncome = 98,        // Plattform-/Abo-Deals, Publishing-Vorschüsse, Firmenverkäufe
+        LiveService = 99,       // Seasons, Battle Pass
     }
 
     /// <summary>Zugriff auf die Spielobjekte und Hilfsfunktionen.</summary>
@@ -362,6 +369,7 @@ namespace Realwirtschaft
 
         public static float Clamp01(double v) => (float)Math.Max(0, Math.Min(1, v));
         public static double Clamp(double v, double lo, double hi) => Math.Max(lo, Math.Min(hi, v));
+        public static int Clamp(int v, int lo, int hi) => v < lo ? lo : v > hi ? hi : v;
         public static double Lerp(double a, double b, double t) => a + (b - a) * Clamp(t, 0, 1);
         public static double Gauss()
         {

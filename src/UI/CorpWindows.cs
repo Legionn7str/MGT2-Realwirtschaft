@@ -230,6 +230,14 @@ namespace Realwirtschaft.UI
                 case "TaxRefund": return Loc.T("Steuererstattungen", "Tax refunds");
                 case "MiscIncome": return Loc.T("Förderungen & Sonstiges", "Grants & misc.");
                 case "InterestIncome": return Loc.T("Zinserträge", "Interest income");
+                case "UpdateProjects": return Loc.T("Update-Projekte", "Update projects");
+                case "Interest": return Loc.T("Anleihezinsen", "Bond interest");
+                case "Severance": return Loc.T("Abfindungen", "Severance");
+                case "Legal": return Loc.T("Rechtskosten & Vergleiche", "Legal costs & settlements");
+                case "Subsidy": return Loc.T("Standortförderung", "Location incentives");
+                case "Crowdfunding": return Loc.T("Crowdfunding", "Crowdfunding");
+                case "DealIncome": return Loc.T("Deals & Vorschüsse", "Deals & advances");
+                case "LiveService": return Loc.T("Seasons & Battle Pass", "Seasons & battle pass");
             }
             if (key.StartsWith("Capital:")) return Loc.T("Kapital: ", "Capital: ") + key.Substring(8);
             return key;

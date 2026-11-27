@@ -50,6 +50,7 @@ namespace Realwirtschaft
             f *= Seniority(c);
             if (P.Waiver != null && P.Waiver.Accepted.Contains(c.myID)) f *= 1 - P.Waiver.Pct;
             if (P.Kurzarbeit) f *= 1 - P.KurzPct * 0.8;
+            f *= Workforce.SalaryFactor;
             return Math.Max(1, (int)Math.Round(salary * f));
         }
 

@@ -85,6 +85,7 @@ namespace Realwirtschaft
             double oneTime = Math.Max(minFee, rev * cannibal * prestige * rel);
             if (g.inDevelopment) oneTime *= 1.35;           // Day-One-Aufschlag
             if (months <= 0) oneTime *= 1.6;                // unbegrenzt
+            oneTime *= Services.BidPremium(g);              // konkurrierende Abodienste bieten mit
             double expPlayersPerMonth = Math.Max(1000, (G.Pass ? G.Pass.gamePass_Abos : 0) * (0.02 + Math.Max(0, g.reviewTotal) / 100.0 * 0.06));
             int mEff = months <= 0 ? 60 : months;
             perPlayerRate = oneTime * 1.1 / (expPlayersPerMonth * mEff);
@@ -155,6 +156,7 @@ namespace Realwirtschaft
             var g = G.Game(d.GameId);
             if (g && g.inGamePass && !OwnIp(g)) G.Pass.GAMEPASS_RemoveGame(g, true);
             S.PassInfo.Fresh -= 0.2;
+            if (g) Services.OnTitleLeaves(g);
             News.Add(Loc.T($"„{(g ? g.GetNameSimple() : "?")}“ verlässt den {G.Pass?.GetName()} ({reason}).", $"\"{(g ? g.GetNameSimple() : "?")}\" leaves {G.Pass?.GetName()} ({reason})."), News.Pass, d.PubId, true);
         }
 
@@ -186,6 +188,7 @@ namespace Realwirtschaft
             double rate = (attr - 45) / 100.0 * 0.0025 + S.PassInfo.Fresh * 0.0015;
             long extra = (long)(pool * rate);
             if (extra < 0) extra = Math.Max(extra, -(long)(gp.gamePass_Abos * 0.01));
+            extra -= Services.CompetitionChurn(attr);
             gp.gamePass_AbosLetzteWoche += extra;
             S.PassInfo.ExtraSubsTotal += extra;
             S.PassInfo.Fresh *= 0.9;
