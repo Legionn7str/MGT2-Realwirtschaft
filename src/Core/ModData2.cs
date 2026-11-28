@@ -9,6 +9,9 @@ namespace Realwirtschaft
     {
         public double LastYearRevenue, PrevYearRevenue;
 
+        // ---------------------------------------------------------- Bilanz-Unterposten (seit 1.2)
+        public FinLog Fin = new FinLog();
+
         // ---------------------------------------------------------- Konjunktur
         public double Demand = 1.0;
         public string DemandPhase = "";
@@ -157,6 +160,15 @@ namespace Realwirtschaft
         public double Potential;
     }
 
+    /// <summary>Unterposten aller Mod-Buchungen, Schlüssel "Index|Unterposten". Rollt zusammen mit der Spielbilanz.</summary>
+    public class FinLog
+    {
+        public Dictionary<string, double> Month = new Dictionary<string, double>();
+        public Dictionary<string, double> MonthLast = new Dictionary<string, double>();
+        public Dictionary<string, double> Year = new Dictionary<string, double>();
+        public Dictionary<string, double> YearLast = new Dictionary<string, double>();
+    }
+
     public class PubDeal
     {
         public int Id;
@@ -166,6 +178,7 @@ namespace Realwirtschaft
         public double PubShare;            // Anteil des Publishers am Umsatz
         public double Recouped;            // bisher verrechnet
         public double PaidOut;             // an den Publisher abgeführt
+        public int ReleaseWeek = -1;       // Lizenzlaufzeit zählt ab Release
         public long LastUmsatz;
         public double MarketingBoost;
         public int SignedWeek;

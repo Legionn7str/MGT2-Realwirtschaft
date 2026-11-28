@@ -59,7 +59,7 @@ namespace Realwirtschaft
                 if (G.Year < 1985) return Loc.T("Solche Konstruktionen sind erst ab Mitte der 80er üblich.", "Such structures only become common in the mid-80s.");
                 double c = HoldingSetupCost();
                 if (!G.CanPay(c)) return Loc.T("Nicht genug Geld.", "Not enough money.");
-                G.Pay(c, Book.Fees);
+                G.Pay(c, Book.Fees, "tax.holding");
                 T.Holding = true; T.HoldingSince = G.Year;
                 News.Add(Loc.T("Lizenz-Holding im Niedrigsteuerland gegründet. Die Steuerlast sinkt – das Prüfungsrisiko steigt.", "Licensing holding founded in a low-tax country. Tax burden falls – audit risk rises."), News.Tax, G.PlayerId, true);
             }
@@ -112,13 +112,13 @@ namespace Realwirtschaft
         {
             if (!Cfg.Taxes.Value) return;
             double fee = AdvisorFeeMonthly();
-            if (fee > 0) G.Pay(fee, Book.Fees);
-            if (T.Holding && G.Month == 1) G.Pay(HoldingYearlyCost(), Book.Fees);
+            if (fee > 0) G.Pay(fee, Book.Fees, "tax.advisor");
+            if (T.Holding && G.Month == 1) G.Pay(HoldingYearlyCost(), Book.Fees, "tax.holding");
             // Vorauszahlungen im März, Juni, September, Dezember
             if (G.Month == 3 || G.Month == 6 || G.Month == 9 || G.Month == 12)
             {
                 double q = T.LastYearTax / 4.0;
-                if (q > 0) { G.Pay(q, Book.Taxes); T.Prepaid += q; }
+                if (q > 0) { G.Pay(q, Book.Taxes, "tax.prepay"); T.Prepaid += q; }
             }
         }
 
@@ -130,8 +130,8 @@ namespace Realwirtschaft
             double baseRateTax = Math.Max(0, profit) * StatutoryRate;
             double tax = Compute(profit, out double taxable, out double credits, out double lossUse, true, G.M.finanzenJahrLast[3]);
             double settle = tax - T.Prepaid;
-            if (settle > 0) G.Pay(settle, Book.Taxes);
-            else if (settle < 0) G.Earn(-settle, Book.TaxRefund);
+            if (settle > 0) G.Pay(settle, Book.Taxes, "tax.settle");
+            else if (settle < 0) G.Earn(-settle, Book.TaxRefund, "tax.refund");
             if (T.Holding) T.AggressiveSavings += Math.Max(0, baseRateTax * (1 - HoldingFactor()));
             var y = new TaxYear
             {
@@ -185,11 +185,11 @@ namespace Realwirtschaft
             if (opt == 1)
             {
                 double fee = total * 0.08 + 50000 * Econ.Cpi();
-                G.Pay(fee, Book.Fees);
+                G.Pay(fee, Book.Fees, "tax.auditfee");
                 if (G.Chance(0.4 + T.Advisor * 0.1)) { News.Add(Loc.T("Einspruch erfolgreich – die Nachforderung wurde halbiert.", "Appeal successful – the claim was halved."), News.Tax, G.PlayerId, true); total *= 0.5; }
                 else { News.Add(Loc.T("Einspruch abgewiesen.", "Appeal rejected."), News.Tax, G.PlayerId, true); total *= 1.05; }
             }
-            G.Pay(total, Book.Taxes);
+            G.Pay(total, Book.Taxes, "tax.audit");
             if (T.Holding) { Reputation.Change(-4, Loc.T("Steuerskandal", "Tax scandal")); Market.Player.PendingShock -= 0.03; }
         }
 
@@ -200,11 +200,11 @@ namespace Realwirtschaft
             if (rate <= 0) return Loc.T("In deinem Land gibt es (noch) keine Spieleförderung.", "There is no games funding in your country (yet).");
             if (T.GrantYear == G.Year) return Loc.T("Du hast dieses Jahr schon einen Antrag gestellt.", "You already applied this year.");
             T.GrantYear = G.Year;
-            G.Pay(15000 * Econ.Cpi(), Book.Fees);
+            G.Pay(15000 * Econ.Cpi(), Book.Fees, "grant.fee");
             double chance = 0.55 + (S.Rep.Trust - 50) / 200.0;
             if (!G.Chance(chance)) return Loc.T($"{name}: Antrag abgelehnt. Nächstes Jahr erneut versuchen.", $"{name}: application rejected. Try again next year.");
             double amount = Math.Min(cap, projectBudget * rate);
-            G.Earn(amount, Book.MiscIncome);
+            G.Earn(amount, Book.MiscIncome, "grant");
             T.GrantClaim += amount;
             News.Add(Loc.T($"{name}: {G.MoneyShort(amount)} Förderung bewilligt.", $"{name}: {G.MoneyShort(amount)} funding approved."), News.Tax, G.PlayerId, true);
             return Loc.T($"Bewilligt: {G.MoneyShort(amount)}", $"Approved: {G.MoneyShort(amount)}");

@@ -92,7 +92,7 @@ namespace Realwirtschaft
         static void TrySubOffer()
         {
             var subs = Subsidiaries.MySubs.ToList();
-            if (subs.Count == 0 || !G.Chance(0.35)) return;
+            if (subs.Count == 0 || !G.Chance(0.25)) return;
             var p = subs[UnityEngine.Random.Range(0, subs.Count)];
             if (X.SubOfferWeek.TryGetValue(p.myID, out int w) && G.Now - w < 48) return;
             if (Subsidiaries.ActiveOrder(p.myID) != null && Subsidiaries.ActiveOrder(p.myID).Kind != 8) return;
@@ -118,7 +118,7 @@ namespace Realwirtschaft
             var c = Market.Get(p.myID);
             if (c != null) { c.ParentId = buyer.Id; c.Holders.Clear(); c.Holders[buyer.Id] = c.Shares; }
             buyer.Cash -= d.X; if (buyer.Cash < 0) { buyer.Debt += -buyer.Cash; buyer.Cash = 0; }
-            G.Earn(d.X, Book.DealIncome);
+            G.Earn(d.X, Book.DealIncome, "sub.sale");
             X.Sites.Remove(p.myID);
             X.DealLog.Add($"{G.Year}: {Market.NameOf(buyer)} → {p.GetName()} ({G.MoneyShort(d.X)})");
             News.Add(Loc.T($"{G.CompanyName} verkauft {p.GetName()} für {G.MoneyShort(d.X)} an {Market.NameOf(buyer)}.", $"{G.CompanyName} sells {p.GetName()} to {Market.NameOf(buyer)} for {G.MoneyShort(d.X)}."), News.Subs, p.myID, true);

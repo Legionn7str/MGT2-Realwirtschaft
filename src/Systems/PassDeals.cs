@@ -116,7 +116,7 @@ namespace Realwirtschaft
                 StartWeek = G.Now, EndWeek = months > 0 ? G.Now + months * 4 : -1, DayOne = g.inDevelopment, PendingRelease = g.inDevelopment,
             };
             S.PassDeals.Add(d);
-            if (model == OneTime) { G.Pay(offeredPrice, Book.PassLicenses); d.PaidTotal += offeredPrice; Market.AddRev(pubId, offeredPrice); }
+            if (model == OneTime) { G.Pay(offeredPrice, Book.PassLicenses, "pass.license"); d.PaidTotal += offeredPrice; Market.AddRev(pubId, offeredPrice); }
             if (!d.PendingRelease) Activate(d, g);
             News.Add(Loc.T($"Gamepass-Deal: „{g.GetNameSimple()}“ von {G.PubName(pubId)} kommt {(d.DayOne ? "zum Release " : "")}in {G.Pass.GetName()} ({ModelName(model)}, {(months > 0 ? months + " Monate" : "unbegrenzt")}).",
                            $"Game pass deal: \"{g.GetNameSimple()}\" by {G.PubName(pubId)} joins {G.Pass.GetName()}{(d.DayOne ? " on day one" : "")} ({ModelName(model)}, {(months > 0 ? months + " months" : "unlimited")})."), News.Pass, pubId, true);
@@ -223,7 +223,7 @@ namespace Realwirtschaft
                 if (d.Model == MonthlyFee) cost = d.Price;
                 else if (d.Model == PerPlayer) { cost = d.Price * Math.Max(0, d.PlayersTotal) / 4.0; d.PlayersTotal = 0; }
                 if (cost <= 0) continue;
-                G.Pay(cost, Book.PassLicenses);
+                G.Pay(cost, Book.PassLicenses, "pass.license");
                 d.PaidTotal += cost;
                 Market.AddRev(d.PubId, cost);
             }

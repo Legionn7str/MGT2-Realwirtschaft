@@ -31,6 +31,7 @@ namespace Realwirtschaft
             {
                 case 5: // Deutschland
                     if (tenure < 0.5) { m = 0.5; rule = Loc.T("Probezeit: zwei Wochen Frist", "Probation: two weeks' notice"); break; }
+                    if (!KSchGApplies()) { m = NoticeDE(tenure); rule = Loc.T($"Kleinbetrieb (bis {KSchGThreshold()} Beschäftigte): kein Kündigungsschutzgesetz, nur Frist nach § 622 BGB", $"Small business (up to {KSchGThreshold()} staff): no dismissal protection act, statutory notice only"); break; }
                     m = NoticeDE(tenure) + (mass ? 0.75 : 0.5) * tenure;
                     rule = Loc.T("Kündigungsschutzgesetz: Frist nach § 622 BGB plus 0,5 Monatsgehälter je Jahr" + (mass ? " (Sozialplan: 0,75)" : ""), "Protection against dismissal: statutory notice plus 0.5 months' pay per year" + (mass ? " (social plan: 0.75)" : ""));
                     break;
@@ -57,7 +58,7 @@ namespace Realwirtschaft
                     rule = Loc.T("Kündigungsfrist plus Severance Pay (eine Woche je Jahr)", "Notice plus severance pay (one week per year)");
                     break;
                 case 1: // Japan
-                    m = 3 + tenure * 0.8;
+                    m = 1 + tenure * 0.6 + (mass ? 2 : 0);
                     rule = Loc.T("Strenge Rechtsprechung zur Kündigung: Abfindung über „freiwilliges Ausscheiden“", "Strict dismissal case law: paid via \"voluntary retirement\"");
                     break;
                 case 12: // Schweden
@@ -87,6 +88,10 @@ namespace Realwirtschaft
             return Math.Max(0, m);
         }
 
+        /// <summary>Schwellenwert des Kündigungsschutzgesetzes (Kleinbetriebsklausel).</summary>
+        public static int KSchGThreshold() => (G.YearF >= 1996.75 && G.YearF < 1999) || G.YearF >= 2004 ? 10 : 5;
+        public static bool KSchGApplies() => Staff.Workers.Count() > KSchGThreshold();
+
         public static bool MassLayoff(int extra = 0)
         {
             int recent = X.Layoffs.Where(l => G.Now - l.Week < 12).Sum(l => l.Count) + extra;
@@ -103,13 +108,13 @@ namespace Realwirtschaft
             bool mass = MassLayoff(_weekFired + 1);
             double months = SeveranceMonths(G.CountryId, tenure, mass, Generosity, out _);
             double pay = months * Math.Max(0, c.GetGehalt());
-            if (pay > 0) G.Pay(pay, Book.Severance);
+            if (pay > 0) G.Pay(pay, Book.Severance, "layoff");
             _weekFired++; _weekSeverance += pay;
             var rec = X.Layoffs.LastOrDefault(l => l.Week == G.Now);
             if (rec == null) { rec = new LayoffRecord { Week = G.Now, Country = G.CountryId }; X.Layoffs.Add(rec); if (X.Layoffs.Count > 60) X.Layoffs.RemoveAt(0); }
             rec.Count++; rec.Severance += pay;
             // Kündigungsschutzklage bei Minimalabfindung
-            if (Generosity == 0 && (G.CountryId == 5 || G.CountryId == 6 || G.CountryId == 1) && tenure >= 0.5 && G.Chance(0.15))
+            if (Generosity == 0 && ((G.CountryId == 5 && KSchGApplies()) || G.CountryId == 6 || G.CountryId == 1) && tenure >= 0.5 && G.Chance(0.15))
                 Legal.LabourSuit(pay, tenure);
         }
 
@@ -174,7 +179,7 @@ namespace Realwirtschaft
             if (mode > 0 && !RemoteAvailable) return Loc.T("Remote-Arbeit setzt sich erst mit der Pandemie ab 2020 durch.", "Remote work only takes off with the pandemic from 2020.");
             if (mode == X.Remote) return null;
             double cost = SwitchCost(mode) - SwitchCost(X.Remote) * 0.5;
-            if (cost > 0) { if (!G.CanPay(cost)) return Loc.T("Nicht genug Geld für die Ausstattung.", "Not enough money for equipment."); G.Pay(cost, Book.MiscExpense); }
+            if (cost > 0) { if (!G.CanPay(cost)) return Loc.T("Nicht genug Geld für die Ausstattung.", "Not enough money for equipment."); G.Pay(cost, Book.MiscExpense, "remote.equip"); }
             bool rto = mode < X.Remote && X.RemoteSince >= 0 && G.Now - X.RemoteSince > 24;
             if (rto)
             {
@@ -213,7 +218,7 @@ namespace Realwirtschaft
             if (e.Kind == 1 && e.VestedPct > 0)
             {
                 double pay = e.VestedPct * Market.PlayerValuation();
-                G.Pay(pay, Book.MiscExpense); e.PaidOut += pay; e.VestedPct = 0;
+                G.Pay(pay, Book.MiscExpense, "equity.payout"); e.PaidOut += pay; e.VestedPct = 0;
                 News.Add(Loc.T($"Virtuelle Anteile aufgelöst: {G.MoneyShort(pay)} an die Belegschaft ausgezahlt.", $"Virtual shares settled: {G.MoneyShort(pay)} paid to staff."), News.Staff, G.PlayerId);
             }
             e.Grants.RemoveAll(g => g.VestedPct < g.Pct);
@@ -301,7 +306,7 @@ namespace Realwirtschaft
         public static void Monthly()
         {
             if (S == null || !Cfg.Workforce.Value) return;
-            if (X.Remote == 2) G.Pay(Staff.Workers.Count() * 40 * Econ.Cpi(), Book.MiscExpense);
+            if (X.Remote == 2) G.Pay(Staff.Workers.Count() * 40 * Econ.Cpi(), Book.MiscExpense, "remote.stipend");
             if (X.Equity.Active || X.Equity.Grants.Any(g => g.VestedPct < g.Pct)) Vest();
         }
 

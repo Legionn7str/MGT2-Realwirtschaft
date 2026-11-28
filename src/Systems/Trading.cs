@@ -63,7 +63,7 @@ namespace Realwirtschaft
             double before = c.Stake(G.PlayerId);
             double impact = Impact(c, shares);
             G.CapitalFlow(-cost, "Aktienkauf");
-            G.Pay(fee, Book.Fees);
+            G.Pay(fee, Book.Fees, "trade.fee");
             long fromFloat = Math.Min(shares, c.Held(Holders.FreeFloat));
             c.AddHolding(Holders.FreeFloat, -fromFloat);
             c.AddHolding(Holders.Institutions, -(shares - fromFloat));
@@ -87,7 +87,7 @@ namespace Realwirtschaft
             double costPart = c.MyCost * shares / Math.Max(1, held);
             c.MyCost -= costPart;
             G.CapitalFlow(proceeds, "Aktienverkauf");
-            G.Pay(fee, Book.Fees);
+            G.Pay(fee, Book.Fees, "trade.fee");
             Taxes.AddGain(proceeds - costPart);
             c.AddHolding(G.PlayerId, -shares);
             c.AddHolding(Holders.FreeFloat, shares);
@@ -232,14 +232,14 @@ namespace Realwirtschaft
             {
                 r.Success = false;
                 r.Msg = Loc.T($"Nur {G.Pct(r.StakeAfter)} würden erreicht – Mindestannahme 50 % verfehlt.", $"Only {G.Pct(r.StakeAfter)} would be reached – 50% minimum acceptance missed.");
-                if (execute) { G.Pay(r.Fee * 0.3, Book.Fees); News.Add(Loc.T($"Übernahmeangebot für {NameOf(c)} gescheitert.", $"Takeover offer for {NameOf(c)} failed."), News.Own, c.Id, true); c.PendingShock -= 0.05; }
+                if (execute) { G.Pay(r.Fee * 0.3, Book.Fees, "trade.tender"); News.Add(Loc.T($"Übernahmeangebot für {NameOf(c)} gescheitert.", $"Takeover offer for {NameOf(c)} failed."), News.Own, c.Id, true); c.PendingShock -= 0.05; }
                 return r;
             }
             if (!execute) { r.Success = true; return r; }
             if (!G.CanPay(r.Cost + r.Fee)) { r.Success = false; r.Msg = Loc.T("Nicht genug Geld für das Angebot.", "Not enough money for the offer."); return r; }
             double before = c.Stake(G.PlayerId);
             G.CapitalFlow(-r.Cost, "Übernahmeangebot");
-            G.Pay(r.Fee, Book.Fees);
+            G.Pay(r.Fee, Book.Fees, "trade.tender");
             foreach (var kv in r.PerHolder)
             {
                 c.AddHolding(kv.Key, -kv.Value);
@@ -327,8 +327,8 @@ namespace Realwirtschaft
             var r = PredictFireVote(c, lobby);
             r.YesPct = G.Clamp(r.YesPct + G.Rand(-0.04, 0.04), 0, 1);
             r.Passed = r.YesPct > 0.5;
-            G.Pay(EgmCost(c), Book.Fees);
-            if (lobby > 0) G.Pay(lobby, Book.Fees);
+            G.Pay(EgmCost(c), Book.Fees, "trade.egm");
+            if (lobby > 0) G.Pay(lobby, Book.Fees, "trade.lobby");
             var ceo = Ceos.Of(c);
             if (r.Passed && ceo != null)
             {

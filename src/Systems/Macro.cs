@@ -51,17 +51,17 @@ namespace Realwirtschaft
             }
             if (G.Year >= X.NextCycleYear && G.Chance(1.0 / 48))
             {
-                bool down = G.Chance(0.6);
+                bool down = G.Chance(0.5);
                 if (down)
                 {
-                    X.CycleTarget = G.Rand(0.9, 0.97);
+                    X.CycleTarget = G.Rand(0.91, 0.97);
                     X.CycleUntil = G.Now + UnityEngine.Random.Range(36, 96);
                     X.CyclePhase = Loc.T("Rezession", "Recession");
                     News.Add(Loc.T($"Konjunktur: Rezession – die Spieleverkäufe sinken um etwa {G.Pct(1 - X.CycleTarget, 0)}.", $"Economy: recession – game sales drop by about {G.Pct(1 - X.CycleTarget, 0)}."), News.Market, -1, true);
                 }
                 else
                 {
-                    X.CycleTarget = G.Rand(1.03, 1.08);
+                    X.CycleTarget = G.Rand(1.02, 1.06);
                     X.CycleUntil = G.Now + UnityEngine.Random.Range(48, 96);
                     X.CyclePhase = Loc.T("Aufschwung", "Upswing");
                     News.Add(Loc.T($"Konjunktur: Aufschwung – Spieler geben etwa {G.Pct(X.CycleTarget - 1, 0)} mehr aus.", $"Economy: upswing – players spend about {G.Pct(X.CycleTarget - 1, 0)} more."), News.Market, -1, true);

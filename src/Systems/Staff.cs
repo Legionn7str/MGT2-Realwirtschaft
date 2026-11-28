@@ -152,7 +152,7 @@ namespace Realwirtschaft
             if (Cfg.PayrollTaxes.Value && Cfg.Taxes.Value)
             {
                 double tax = payroll * Econ.PayrollTax(G.CountryId);
-                if (tax > 0) { G.PayGame(tax, 9); S.Tax.PayrollYear += tax; }
+                if (tax > 0) { G.PayGame(tax, 9, "staff.payroll"); S.Tax.PayrollYear += tax; }
             }
             if (P.Waiver != null)
             {
@@ -168,7 +168,7 @@ namespace Realwirtschaft
             long prof = 0; try { prof = G.M.finanzenJahrLast_GetGewinn(); } catch { }
             if (prof <= 0) return;
             double pool = prof * P.Tarif.ProfitShare;
-            G.PayGame(pool, 9);
+            G.PayGame(pool, 9, "staff.profit");
             AdjustMotivation(Math.Min(15, 4 + P.Tarif.ProfitShare * 200));
             P.Trust = G.Clamp(P.Trust + 4, 0, 100);
             News.Add(Loc.T($"Gewinnbeteiligung laut Tarifvertrag: {G.MoneyShort(pool)} an die Belegschaft.", $"Profit sharing per collective agreement: {G.MoneyShort(pool)} paid to staff."), News.Staff, G.PlayerId, true);
@@ -318,7 +318,7 @@ namespace Realwirtschaft
             double sum = OpenDebt;
             if (sum <= 0) return Loc.T("Keine offenen Nachzahlungen.", "No outstanding repayments.");
             if (!G.CanPay(sum)) return Loc.T("Nicht genug Geld.", "Not enough money.");
-            G.PayGame(sum, 9);
+            G.PayGame(sum, 9, "staff.debt");
             foreach (var d in P.Debts) d.Paid = true;
             P.Trust = G.Clamp(P.Trust + 12, 0, 100);
             AdjustMotivation(10);
@@ -334,7 +334,7 @@ namespace Realwirtschaft
             double cost = BonusCost(monthsOfSalary);
             if (cost <= 0) return Loc.T("Keine Mitarbeitenden.", "No employees.");
             if (!G.CanPay(cost)) return Loc.T("Nicht genug Geld.", "Not enough money.");
-            G.PayGame(cost, 9);
+            G.PayGame(cost, 9, "staff.bonus");
             double recency = G.Now - P.LastBonusWeek < 24 ? 0.5 : 1;
             AdjustMotivation(Math.Min(25, monthsOfSalary * 18 * recency));
             P.Trust = G.Clamp(P.Trust + monthsOfSalary * 8 * recency, 0, 100);

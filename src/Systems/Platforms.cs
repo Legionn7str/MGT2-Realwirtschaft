@@ -96,7 +96,7 @@ namespace Realwirtschaft
             if (act.Count == 0) return 0;
             double best = act.Max(s => s.Strength);
             double pressure = G.Clamp(best / Math.Max(10, myAttractiveness) - 0.7, 0, 1.5) * Math.Min(1.5, act.Count / 2.0);
-            return (long)(G.Pass.gamePass_Abos * 0.0015 * pressure);
+            return (long)(G.Pass.gamePass_Abos * 0.001 * pressure);
         }
 
         /// <summary>Bietergefecht: Konkurrenten treiben den Preis für begehrte Day-One- und Top-Titel.</summary>
@@ -186,7 +186,7 @@ namespace Realwirtschaft
             var deal = new PlatDeal { Id = X.NextPlatDealId++, Kind = d.A, GameId = g.myID, PartnerId = d.C, Partner = partner ?? G.PubName(d.C), Payment = d.X, Weeks = (int)d.Y, DemandMod = d.Z, SignedWeek = G.Now, Status = 1 };
             if (!g.inDevelopment) deal.StartWeek = G.Now;
             X.PlatDeals.Add(deal);
-            G.Earn(d.X, Book.DealIncome);
+            G.Earn(d.X, Book.DealIncome, "platform.deal");
             if (d.A == 1) Reputation.Change(-1, Loc.T("Exklusivdeal", "Exclusivity deal"));
             if (d.A == 2) Reputation.Change(-2, Loc.T("Store-Exklusivität", "Store exclusivity"));
             if (d.A == 3) g.hype = Math.Min(100, g.hype + 5);
@@ -226,7 +226,7 @@ namespace Realwirtschaft
                 if (d.Kind == 3 && g.inGamePass && G.Pass && G.Pass.gamePass_aktiv)
                 {
                     d.Status = 3; d.Breached = true;
-                    G.Pay(d.Payment * 0.5, Book.Legal);
+                    G.Pay(d.Payment * 0.5, Book.Legal, "platform.breach");
                     Reputation.Change(-2, Loc.T("Vertragsbruch", "Breach of contract"));
                     News.Add(Loc.T($"Vertragsbruch: „{g.GetNameSimple()}“ läuft im eigenen Pass – {d.Partner} fordert {G.MoneyShort(d.Payment * 0.5)} zurück.", $"Breach: \"{g.GetNameSimple()}\" runs in your own pass – {d.Partner} claws back {G.MoneyShort(d.Payment * 0.5)}."), News.Pass, G.PlayerId, true);
                     continue;
@@ -267,7 +267,8 @@ namespace Realwirtschaft
                 {
                     var store = Market.FindByName("Epic Games");
                     string name = store != null ? Market.NameOf(store) : Loc.T("Ein neuer PC-Store", "A new PC store");
-                    double pay = exp * 0.35 * G.Rand(0.35, 0.6);
+                    double epic = G.Year <= 2021 ? 1.0 : G.Year <= 2023 ? 0.6 : 0.35;
+                    double pay = exp * 0.35 * G.Rand(0.35, 0.6) * epic;
                     Offer(2, g, store != null ? store.Id : -1, name, pay, 48, 0.85,
                         Loc.T($"{name} garantiert <b>{G.MoneyShort(pay)}</b>, wenn „{g.GetNameSimple()}“ auf dem PC ein Jahr lang nur dort erscheint. Du verlierst etwa 15 % der Verkäufe, und viele PC-Spieler sind verärgert (Ansehen −2).",
                               $"{name} guarantees <b>{G.MoneyShort(pay)}</b> if \"{g.GetNameSimple()}\" is exclusive to its store on PC for a year. You lose about 15% of sales and many PC players are annoyed (reputation −2)."));

@@ -103,7 +103,7 @@ namespace Realwirtschaft
         {
             if (S == null || !Cfg.Studios.Value || !X.Sites.TryGetValue(pubId, out var site)) return 1;
             var c = Cities[G.Clamp(site.City, 0, Cities.Length - 1)];
-            return G.Clamp(Math.Pow(0.75 / Math.Max(0.05, WageRel(c, G.YearF)), 0.5), 0.7, 1.6);
+            return G.Clamp(Math.Pow(0.75 / Math.Max(0.05, WageRel(c, G.YearF)), 0.45), 0.72, 1.5);
         }
 
         public static double FoundCost(City c, int sizeIdx)
@@ -176,7 +176,7 @@ namespace Realwirtschaft
             for (int j = 0; j < p.tf_ipFocus.Length; j++) p.tf_ipFocus[j] = -1;
             for (int k = 0; k < p.tf_platformFocus.Length; k++) p.tf_platformFocus[k] = -1;
             for (int l = 0; l < p.tf_umsatz.Length; l++) p.tf_umsatz[l] = 0;
-            G.Pay(cost, Book.MiscExpense);
+            G.Pay(cost, Book.MiscExpense, "studio.found");
             G.InvalidateCaches();
             try { G.M.FindPublishers(); } catch { }
             Market.SyncCompanies();
@@ -203,7 +203,7 @@ namespace Realwirtschaft
                 if (Subsidiaries.ActiveOrder(kv.Key) == null)
                 {
                     double idle = IdleCostMonthly(kv.Value);
-                    G.Pay(idle, Book.MiscExpense);
+                    G.Pay(idle, Book.MiscExpense, "studio.idle");
                     kv.Value.IdleCostTotal += idle;
                 }
             }
@@ -221,7 +221,7 @@ namespace Realwirtschaft
                 s.SubsidyYear = sub; s.SpentThisYear = 0;
                 if (sub > 0)
                 {
-                    G.Earn(sub, Book.Subsidy);
+                    G.Earn(sub, Book.Subsidy, "studio.subsidy");
                     s.SubsidyTotal += sub;
                     var p = G.Pub(s.PubId);
                     News.Add(Loc.T($"{name}: {G.MoneyShort(sub)} für {(p ? p.GetName() : "?")}.", $"{name}: {G.MoneyShort(sub)} for {(p ? p.GetName() : "?")}."), News.Tax, s.PubId);

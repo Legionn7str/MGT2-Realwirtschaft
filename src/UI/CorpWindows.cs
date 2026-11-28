@@ -196,22 +196,64 @@ namespace Realwirtschaft.UI
             }
         }
 
+        static readonly HashSet<string> _ledgerOpen = new HashSet<string>();
+
         void Ledger(RectTransform body)
         {
             var l = State.S.Ledger;
-            UiKit.Label(body, Loc.T("Alle Buchungen des Mods (Steuern, Gebühren, Lizenzen, Dividenden, Kapitalbewegungen). In der Spielbilanz erscheinen sie unter „Sonstiges“, Kapitalbewegungen gar nicht, weil sie kein Gewinn oder Verlust sind.",
-                                    "All mod bookings (taxes, fees, licences, dividends, capital flows). In the game's statement they appear under \"Miscellaneous\"; capital flows don't appear because they are not profit or loss."), 12);
+            var fin = State.S.X.Fin;
+            UiKit.Label(body, Loc.T("Alle Buchungen des Mods. In der Spielbilanz stehen sie in der passenden Zeile (Anleihezinsen unter „Monatliche Zinsen“, Abfindungen und Vorstand unter „Mitarbeiter“, Battle Pass unter „In-App-Käufe“ …), der Rest unter „Sonstiges“. Dort lässt sich „Sonstiges [+]“ aufklappen. Kapitalbewegungen sind kein Gewinn oder Verlust und erscheinen nicht in der Bilanz. Klick auf eine Zeile zeigt die Unterposten.",
+                                    "All mod bookings. In the game's statement they sit in the matching row (bond interest under \"Monthly interest\", severance and executives under \"Employees\", battle pass under \"In-app purchases\" …), the rest under \"Miscellaneous\", which can be expanded there via \"[+]\". Capital flows are not profit or loss and don't appear. Click a row to see its items."), 12);
             var head = UiKit.HBox(body, 20, 8, TextAnchor.MiddleLeft, 8);
             UiKit.Label(head, "<b>" + Loc.T("Posten", "Item") + "</b>", 13, 360);
-            UiKit.Label(head, "<b>" + G.Year + "</b>", 13, 180, TextAnchor.MiddleRight);
-            UiKit.Label(head, "<b>" + (G.Year - 1) + "</b>", 13, 180, TextAnchor.MiddleRight);
+            UiKit.Label(head, "<b>" + Loc.T("Zeile in der Spielbilanz", "Row in the game statement") + "</b>", 13, 200);
+            UiKit.Label(head, "<b>" + G.Year + "</b>", 13, 150, TextAnchor.MiddleRight);
+            UiKit.Label(head, "<b>" + (G.Year - 1) + "</b>", 13, 150, TextAnchor.MiddleRight);
             UiKit.Scroll(body, out var c, 2);
-            foreach (var key in l.ThisYear.Keys.Union(l.LastYear.Keys).OrderBy(k => k))
+            var cur = FinDetail.Items(fin.Year).ToList();
+            var last = FinDetail.Items(fin.YearLast).ToList();
+            foreach (var key in l.ThisYear.Keys.Union(l.LastYear.Keys).OrderBy(k => k.StartsWith("Capital:") ? 1 : 0).ThenBy(k => Pretty(k)))
             {
-                var r = UiKit.Row(c, 24);
-                UiKit.Label(r, Pretty(key), 13, 360);
-                UiKit.Label(r, G.Colored(G.MoneyShort(l.Get(key)), l.Get(key)), 13, 180, TextAnchor.MiddleRight);
-                UiKit.Label(r, G.Colored(G.MoneyShort(l.Get(key, true)), l.Get(key, true)), 13, 180, TextAnchor.MiddleRight);
+                bool isBook = Enum.TryParse(key, out Book bk) && !key.StartsWith("Capital:");
+                int idx = isBook ? (int)bk : -1;
+                var subs = isBook ? cur.Where(i => i.Idx == idx).Select(i => i.Key).Union(last.Where(i => i.Idx == idx).Select(i => i.Key)).Where(k => k != key).Distinct().ToList() : new List<string>();
+                bool open = _ledgerOpen.Contains(key);
+                var r = UiKit.Row(c, 24, subs.Count > 0 ? (Action)(() => { if (!_ledgerOpen.Remove(key)) _ledgerOpen.Add(key); Rebuild(); }) : null);
+                UiKit.Label(r, (subs.Count > 0 ? (open ? "[-] " : "[+] ") : "") + Pretty(key), 13, 360);
+                UiKit.Label(r, isBook ? FinDetail.RowName(FinDetail.DefaultRow(idx)) : "–", 12, 200, TextAnchor.MiddleLeft, new Color(0.35f, 0.35f, 0.4f));
+                UiKit.Label(r, G.Colored(G.MoneyShort(l.Get(key)), l.Get(key)), 13, 150, TextAnchor.MiddleRight);
+                UiKit.Label(r, G.Colored(G.MoneyShort(l.Get(key, true)), l.Get(key, true)), 13, 150, TextAnchor.MiddleRight);
+                if (!open) continue;
+                double sign = idx >= 90 ? 1 : -1;
+                foreach (var sk in subs.OrderByDescending(k => Math.Abs(cur.Where(i => i.Idx == idx && i.Key == k).Sum(i => i.Value))))
+                {
+                    double a = cur.Where(i => i.Idx == idx && i.Key == sk).Sum(i => i.Value) * sign;
+                    double b = last.Where(i => i.Idx == idx && i.Key == sk).Sum(i => i.Value) * sign;
+                    var h = UiKit.HBox(c, 20, 8, TextAnchor.MiddleLeft, 8);
+                    UiKit.Space(h, 18);
+                    UiKit.Label(h, FinDetail.Name(idx, sk), 12, 342);
+                    UiKit.Label(h, FinDetail.RowName(FinDetail.RowFor(idx, sk)), 12, 200, TextAnchor.MiddleLeft, new Color(0.45f, 0.45f, 0.5f));
+                    UiKit.Label(h, a == 0 ? "–" : G.Colored(G.MoneyShort(a), a), 12, 150, TextAnchor.MiddleRight);
+                    UiKit.Label(h, b == 0 ? "–" : G.Colored(G.MoneyShort(b), b), 12, 150, TextAnchor.MiddleRight);
+                }
+            }
+            // Über Spielkategorien gebuchte Mod-Posten (Tochter-Budgets, Lohnnebenkosten, Katalog …)
+            var gameItems = cur.Concat(last).Where(i => !FinDetail.IsModIndex(i.Idx)).Select(i => new { i.Idx, i.Key }).Distinct().ToList();
+            if (gameItems.Count > 0)
+            {
+                UiKit.Space(c, -1, 8);
+                UiKit.Label(c, "<b>" + Loc.T("Über Spielkategorien gebucht", "Booked via game categories") + "</b>", 13);
+                foreach (var gi in gameItems.OrderBy(x => x.Idx).ThenBy(x => x.Key))
+                {
+                    double sign = gi.Idx >= 50 ? 1 : -1;
+                    double a = cur.Where(i => i.Idx == gi.Idx && i.Key == gi.Key).Sum(i => i.Value) * sign;
+                    double b = last.Where(i => i.Idx == gi.Idx && i.Key == gi.Key).Sum(i => i.Value) * sign;
+                    var r = UiKit.Row(c, 22);
+                    UiKit.Label(r, FinDetail.Name(gi.Idx, gi.Key), 12, 360);
+                    UiKit.Label(r, FinDetail.RowName(gi.Idx), 12, 200, TextAnchor.MiddleLeft, new Color(0.35f, 0.35f, 0.4f));
+                    UiKit.Label(r, a == 0 ? "–" : G.Colored(G.MoneyShort(a), a), 12, 150, TextAnchor.MiddleRight);
+                    UiKit.Label(r, b == 0 ? "–" : G.Colored(G.MoneyShort(b), b), 12, 150, TextAnchor.MiddleRight);
+                }
             }
         }
 

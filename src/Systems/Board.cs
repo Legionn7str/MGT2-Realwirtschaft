@@ -142,7 +142,7 @@ namespace Realwirtschaft
         {
             if (e == null || !X.Board.Contains(e)) return Loc.T("Nicht gefunden.", "Not found.");
             double sev = SeveranceCost(e);
-            if (sev > 0) G.Pay(sev, Book.Severance);
+            if (sev > 0) G.Pay(sev, Book.Severance, "board.severance");
             X.Board.Remove(e);
             News.Add(Loc.T($"{e.Name} verlässt den Vorstand ({RoleShort(e.Role)}). Abfindung: {G.MoneyShort(sev)}.", $"{e.Name} leaves the board ({RoleShort(e.Role)}). Severance: {G.MoneyShort(sev)}."), News.Own);
             return null;
@@ -187,7 +187,7 @@ namespace Realwirtschaft
                 if (from != null) from.Pressure = Math.Max(0, from.Pressure - 5);
                 return Loc.T($"{c.Name} bleibt bei {(from != null ? Market.NameOf(from) : "der bisherigen Firma")}.", $"{c.Name} stays at {(from != null ? Market.NameOf(from) : "the current company")}.");
             }
-            G.Pay(bonus, Book.Severance);
+            G.Pay(bonus, Book.Severance, "board.signing");
             if (from != null)
             {
                 Ceos.Dismiss(from, c, false);
@@ -233,7 +233,7 @@ namespace Realwirtschaft
             if (S == null) return;
             if (!Cfg.Board.Value) return;
             double pay = X.Board.Sum(e => e.Salary) / 12.0;
-            if (pay > 0) G.Pay(pay, Book.MiscExpense);
+            if (pay > 0) G.Pay(pay, Book.MiscExpense, "board.salary");
             foreach (var e in X.Board.ToList())
             {
                 double market = MarketSalary(e.Skill);
@@ -279,7 +279,7 @@ namespace Realwirtschaft
             if (opt == 0) { e.Salary = d.X * 0.95; e.Loyalty = Math.Min(95, e.Loyalty + 20); return; }
             if (opt == 1)
             {
-                G.Pay(e.Salary * 0.5, Book.Severance);
+                G.Pay(e.Salary * 0.5, Book.Severance, "board.retain");
                 if (G.Chance(0.6)) { e.Loyalty = Math.Min(95, e.Loyalty + 12); News.Add(Loc.T($"{e.Name} bleibt dank Halteprämie.", $"{e.Name} stays thanks to a retention bonus."), News.Own); return; }
                 News.Add(Loc.T($"{e.Name} nimmt die Prämie mit und wechselt trotzdem.", $"{e.Name} takes the bonus and leaves anyway."), News.Own);
             }

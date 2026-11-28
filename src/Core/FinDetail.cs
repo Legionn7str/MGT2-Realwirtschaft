@@ -1,0 +1,320 @@
+using System;
+using System.Collections.Generic;
+using System.Linq;
+
+namespace Realwirtschaft
+{
+    /// <summary>
+    /// Unterposten der Bilanz. Jede Mod-Buchung bekommt einen Schlüssel (z. B. "tax.prepay"), der zusammen mit dem
+    /// Bilanzindex mitgeschrieben wird. Die Spielbilanz kennt nur feste Zeilen: Für die Anzeige werden die Mod-Indizes
+    /// (40–49 / 90–99) in die passende Spielzeile einsortiert (Anleihezinsen → „Monatliche Zinsen“, Abfindungen →
+    /// „Mitarbeiter“ …), der Rest landet in „Sonstiges“. Das aufklappbare Fenster zeigt die Unterposten.
+    /// </summary>
+    public static class FinDetail
+    {
+        static FinLog L => State.S?.X?.Fin;
+
+        // ------------------------------------------------------------------ Zeilen des Spiels
+        /// <summary>Kategorie-Code von <c>mainScript.Pay</c> → Index der Ausgabenzeile.</summary>
+        static readonly int[] PayMap = { 0, 1, 3, 6, 2, 6, 6, 7, 9, 4, 2, 7, 5, 9, 8, 2, 5, 5, 2, 10, 11, 12, 13, 14, 4, 9, 9, 15, 16, 16, 16, 9, 14, 18, 17 };
+        /// <summary>Kategorie-Code von <c>mainScript.Earn</c> → Index der Einnahmenzeile.</summary>
+        static readonly int[] EarnMap = { 54, 56, 55, 50, 51, 52, 53, 57, 58, 59, 56, 60, 61, 61, 56, 62 };
+        public static int PayRow(int what) => what >= 0 && what < PayMap.Length ? PayMap[what] : 9;
+        public static int EarnRow(int what) => what >= 0 && what < EarnMap.Length ? EarnMap[what] : 56;
+
+        /// <summary>Zeilen in der Reihenfolge des Spiels mit Text-ID.</summary>
+        public static readonly int[] ExpenseRows = { 0, 1, 2, 3, 4, 5, 12, 17, 13, 14, 18, 6, 7, 15, 8, 10, 11, 16, 9 };
+        public static readonly int[] IncomeRows = { 50, 57, 58, 62, 51, 52, 53, 59, 54, 55, 60, 61, 56 };
+        static readonly Dictionary<int, int> RowText = new Dictionary<int, int>
+        {
+            [0] = 707, [1] = 708, [2] = 19, [3] = 20, [4] = 117, [5] = 747, [12] = 530, [17] = 531, [13] = 1656, [14] = 1655, [18] = 2382,
+            [6] = 709, [7] = 570, [15] = 1842, [8] = 710, [10] = 211, [11] = 734, [16] = 1923, [9] = 163,
+            [50] = 713, [57] = 1236, [58] = 1177, [62] = 1243, [51] = 714, [52] = 715, [53] = 716, [59] = 943, [54] = 708, [55] = 570, [60] = 1842, [61] = 1923, [56] = 163,
+        };
+
+        public static string RowName(int row)
+        {
+            if (RowText.TryGetValue(row, out int id)) { try { string t = G.Txt.GetText(id); if (!string.IsNullOrEmpty(t)) return t; } catch { } }
+            return row < 50 ? Loc.T("Sonstiges", "Miscellaneous") : Loc.T("Sonstiges", "Miscellaneous");
+        }
+
+        public static bool IsModIndex(int i) => (i >= 40 && i < 50) || (i >= 90 && i < 100);
+
+        /// <summary>Standardzeile eines Mod-Index in der Spielbilanz.</summary>
+        public static int DefaultRow(int idx)
+        {
+            switch (idx)
+            {
+                case (int)Book.Interest: return 11;      // Monatliche Zinsen
+                case (int)Book.Severance: return 4;      // Mitarbeiter
+                case (int)Book.PassLicenses: return 7;   // Lizenzen
+                case (int)Book.UpdateProjects: return 2; // Entwicklung
+                case (int)Book.LiveService: return 58;   // In-App-Käufe
+            }
+            if (idx >= 40 && idx < 50) return 9;
+            if (idx >= 90 && idx < 100) return 56;
+            return idx;
+        }
+
+        /// <summary>Unterposten, die in eine andere Zeile gehören als ihr Index (z. B. Vorstandsgehälter → Mitarbeiter).</summary>
+        static readonly Dictionary<string, int> RowOverride = new Dictionary<string, int>
+        {
+            ["board.salary"] = 4, ["remote.stipend"] = 4, ["equity.payout"] = 4, ["remote.equip"] = 1,
+            ["studio.idle"] = 16, ["studio.found"] = 16, ["age.cut"] = 2, ["catalog.sale"] = 5,
+            ["crowd.rewards"] = 12, ["crowd.campaign"] = 5, ["platform.breach"] = 8,
+        };
+
+        public static int RowFor(int idx, string key) => RowOverride.TryGetValue(key, out int r) ? r : DefaultRow(idx);
+
+        // ------------------------------------------------------------------ Namen der Unterposten
+        static readonly Dictionary<string, string[]> Names = new Dictionary<string, string[]>
+        {
+            // Steuern und Gebühren
+            ["tax.prepay"] = new[] { "Steuervorauszahlungen", "Tax prepayments" },
+            ["tax.settle"] = new[] { "Steuernachzahlung (Jahresabrechnung)", "Tax back payment (annual return)" },
+            ["tax.audit"] = new[] { "Nachforderung Betriebsprüfung", "Tax audit back taxes" },
+            ["tax.refund"] = new[] { "Steuererstattung", "Tax refund" },
+            ["tax.advisor"] = new[] { "Steuerberatung", "Tax advisors" },
+            ["tax.holding"] = new[] { "Lizenz-Holding", "Licensing holding" },
+            ["tax.auditfee"] = new[] { "Kosten Betriebsprüfung", "Tax audit costs" },
+            ["grant.fee"] = new[] { "Antrag Spieleförderung", "Games grant application" },
+            ["grant"] = new[] { "Spieleförderung", "Games grant" },
+            ["age.fee"] = new[] { "Prüfgebühren Altersfreigabe", "Age rating fees" },
+            ["age.cut"] = new[] { "Geschnittene Fassungen", "Cut versions" },
+            // Börse und Kapital
+            ["trade.fee"] = new[] { "Ordergebühren (Aktienhandel)", "Brokerage fees" },
+            ["trade.tender"] = new[] { "Übernahmeangebote (Banken, Berater)", "Takeover offers (banks, advisors)" },
+            ["trade.egm"] = new[] { "Außerordentliche Hauptversammlung", "Extraordinary general meeting" },
+            ["trade.lobby"] = new[] { "Aktionärsbündnis", "Shareholder campaign" },
+            ["ipo.fee"] = new[] { "Börsengang (Berater, Prospekt)", "IPO (advisors, prospectus)" },
+            ["dividends"] = new[] { "Dividenden aus dem Depot", "Dividends from portfolio" },
+            ["bond.coupon"] = new[] { "Anleihezinsen", "Bond coupons" },
+            ["bond.call"] = new[] { "Kündigungsprämie Anleihen", "Bond call premium" },
+            ["bond.fee"] = new[] { "Emissionsgebühren Anleihen", "Bond issuance fees" },
+            ["bond.refi"] = new[] { "Refinanzierung Anleihen", "Bond refinancing" },
+            ["round.costs"] = new[] { "Finanzierungsrunde (Anwälte, Due Diligence)", "Funding round (lawyers, due diligence)" },
+            ["round.revshare"] = new[] { "Umsatzbeteiligung an Investoren", "Revenue share to investors" },
+            ["loan.interest"] = new[] { "Zinsen aus vergebenen Darlehen", "Interest from loans granted" },
+            ["round.interest"] = new[] { "Zinsen auf Investoren-Darlehen", "Interest on investor loans" },
+            ["invest.revshare"] = new[] { "Umsatzbeteiligung aus Investments", "Revenue share from investments" },
+            // Projekte
+            ["crowd.campaign"] = new[] { "Crowdfunding-Kampagne (Video, Werbung)", "Crowdfunding campaign (video, ads)" },
+            ["crowd.net"] = new[] { "Crowdfunding (nach Gebühren)", "Crowdfunding (after fees)" },
+            ["crowd.rewards"] = new[] { "Dankeschöns für Unterstützer", "Backer rewards" },
+            ["pub.advance"] = new[] { "Publishing-Vorschüsse", "Publishing advances" },
+            ["pub.share"] = new[] { "Erlösanteil an Publisher", "Revenue share to publisher" },
+            ["platform.deal"] = new[] { "Plattform- und Abo-Deals", "Platform and subscription deals" },
+            ["platform.breach"] = new[] { "Rückforderung nach Vertragsbruch", "Clawback after breach" },
+            ["pass.license"] = new[] { "Gamepass-Lizenzen", "Game pass licences" },
+            ["season.cost"] = new[] { "Season-Teams", "Season teams" },
+            ["season.rev"] = new[] { "Season- und Battle-Pass-Verkäufe", "Season and battle pass sales" },
+            ["catalog.sale"] = new[] { "Sale-Aktionen", "Sale campaigns" },
+            ["catalog.rev"] = new[] { "Katalogverkäufe", "Catalogue sales" },
+            ["catalog.update"] = new[] { "Updates für Katalogspiele", "Catalogue game updates" },
+            ["shitstorm"] = new[] { "Rückerstattungen nach Shitstorm", "Refunds after backlash" },
+            ["order.budget"] = new[] { "Auftragsbudgets der Töchter", "Subsidiary order budgets" },
+            ["order.extra"] = new[] { "Zusatzbudget (Ereignisse)", "Extra budget (events)" },
+            ["order.marketing"] = new[] { "Marketing für Tochter-Aufträge", "Marketing for subsidiary orders" },
+            ["sub.lead"] = new[] { "Antrittsprämie Studioleitung", "Studio head signing bonus" },
+            ["sub.sale"] = new[] { "Verkauf von Tochterfirmen", "Sale of subsidiaries" },
+            ["studio.found"] = new[] { "Studiogründungen", "Studio founding" },
+            ["studio.idle"] = new[] { "Studios ohne Auftrag", "Idle studios" },
+            ["studio.subsidy"] = new[] { "Standortförderung", "Location incentives" },
+            // Personal
+            ["board.salary"] = new[] { "Vorstandsgehälter", "Executive salaries" },
+            ["board.severance"] = new[] { "Abfindungen Vorstand", "Executive severance" },
+            ["board.signing"] = new[] { "Antrittsprämien Vorstand", "Executive signing bonuses" },
+            ["board.retain"] = new[] { "Halteprämien Vorstand", "Executive retention" },
+            ["layoff"] = new[] { "Abfindungen und Kündigungsfristen", "Severance and notice pay" },
+            ["remote.equip"] = new[] { "Ausstattung Homeoffice", "Home office equipment" },
+            ["remote.stipend"] = new[] { "Homeoffice-Pauschale", "Remote work stipend" },
+            ["equity.payout"] = new[] { "Auszahlung Mitarbeiterbeteiligung", "Employee equity payout" },
+            ["staff.payroll"] = new[] { "Lohnnebenkosten", "Payroll taxes" },
+            ["staff.profit"] = new[] { "Tarif-Gewinnbeteiligung", "Collective profit sharing" },
+            ["staff.debt"] = new[] { "Einlösung Besserungsscheine", "Repaid salary waivers" },
+            ["staff.bonus"] = new[] { "Boni", "Bonuses" },
+            // Recht
+            ["legal.fees"] = new[] { "Anwaltskosten", "Legal fees" },
+            ["legal.settle"] = new[] { "Vergleiche", "Settlements" },
+            ["legal.damages"] = new[] { "Schadensersatz (verloren)", "Damages (lost)" },
+            ["legal.costs"] = new[] { "Prozesskosten der Gegenseite", "Opponent's court costs" },
+            ["legal.award"] = new[] { "Schadensersatz (gewonnen)", "Damages (won)" },
+        };
+
+        /// <summary>Namen der alten Sammelkategorien (Buchungen ohne Unterposten).</summary>
+        public static string BookName(int idx)
+        {
+            switch ((Book)idx)
+            {
+                case Book.Taxes: return Loc.T("Steuern", "Taxes");
+                case Book.Fees: return Loc.T("Gebühren", "Fees");
+                case Book.PassLicenses: return Loc.T("Gamepass-Lizenzen", "Game pass licences");
+                case Book.RevenueSharePaid: return Loc.T("Umsatzbeteiligungen (gezahlt)", "Revenue shares paid");
+                case Book.FundingCosts: return Loc.T("Finanzierungskosten", "Funding costs");
+                case Book.UpdateProjects: return Loc.T("Updates und Seasons", "Updates and seasons");
+                case Book.MiscExpense: return Loc.T("Sonstige Mod-Ausgaben", "Other mod expenses");
+                case Book.Interest: return Loc.T("Anleihezinsen", "Bond interest");
+                case Book.Severance: return Loc.T("Abfindungen", "Severance");
+                case Book.Legal: return Loc.T("Recht", "Legal");
+                case Book.DividendIncome: return Loc.T("Dividenden", "Dividends");
+                case Book.RevenueShareIncome: return Loc.T("Umsatzbeteiligungen (erhalten)", "Revenue shares received");
+                case Book.TaxRefund: return Loc.T("Steuererstattungen", "Tax refunds");
+                case Book.MiscIncome: return Loc.T("Förderungen und Sonstiges", "Grants and misc.");
+                case Book.InterestIncome: return Loc.T("Zinserträge", "Interest income");
+                case Book.Subsidy: return Loc.T("Standortförderung", "Location incentives");
+                case Book.Crowdfunding: return Loc.T("Crowdfunding", "Crowdfunding");
+                case Book.DealIncome: return Loc.T("Deals und Verkäufe", "Deals and sales");
+                case Book.LiveService: return Loc.T("Live-Service", "Live service");
+            }
+            return Loc.T("Sonstiges", "Miscellaneous");
+        }
+
+        public static string Name(int idx, string key)
+        {
+            if (key != null && Names.TryGetValue(key, out var n)) return Loc.T(n[0], n[1]);
+            return BookName(idx);
+        }
+
+        // ------------------------------------------------------------------ Erfassen und Rollen
+        public static void Record(int idx, string key, long amount)
+        {
+            var l = L;
+            if (l == null || amount == 0) return;
+            string k = idx + "|" + key;
+            Add(l.Month, k, amount);
+            Add(l.Year, k, amount);
+        }
+
+        static void Add(Dictionary<string, double> d, string k, double v) => d[k] = (d.TryGetValue(k, out var o) ? o : 0) + v;
+
+        /// <summary>Gleichzeitig mit <c>mainScript.ResetMonatsbilanz</c>.</summary>
+        public static void RollMonth()
+        {
+            var l = L; if (l == null) return;
+            l.MonthLast = l.Month; l.Month = new Dictionary<string, double>();
+        }
+
+        /// <summary>Gleichzeitig mit <c>mainScript.ResetJahresbilanz</c>.</summary>
+        public static void RollYear()
+        {
+            var l = L; if (l == null) return;
+            l.YearLast = l.Year; l.Year = new Dictionary<string, double>();
+        }
+
+        public struct Item { public int Idx; public string Key; public double Value; }
+
+        public static IEnumerable<Item> Items(Dictionary<string, double> d)
+        {
+            if (d == null) yield break;
+            foreach (var kv in d)
+            {
+                int bar = kv.Key.IndexOf('|');
+                if (bar <= 0 || !int.TryParse(kv.Key.Substring(0, bar), out int idx)) continue;
+                yield return new Item { Idx = idx, Key = kv.Key.Substring(bar + 1), Value = kv.Value };
+            }
+        }
+
+        /// <summary>0 = aktueller Monat, 1 = Vormonat, 2 = aktuelles Jahr, 3 = Vorjahr (wie die Spielarrays).</summary>
+        public static Dictionary<string, double> Log(int period)
+        {
+            var l = L; if (l == null) return null;
+            return period == 0 ? l.Month : period == 1 ? l.MonthLast : period == 2 ? l.Year : l.YearLast;
+        }
+
+        public static long[] Array(int period)
+        {
+            if (!G.M) return null;
+            return period == 0 ? G.M.finanzenMonat : period == 1 ? G.M.finanzenMonatLast : period == 2 ? G.M.finanzenJahr : G.M.finanzenJahrLast;
+        }
+
+        // ------------------------------------------------------------------ Aufschlüsselung je Spielzeile
+        public class Part { public string Name; public double Value; public bool Game, Unknown; }
+
+        /// <summary>
+        /// Bestandteile einer Anzeigezeile: Spielanteil, Mod-Unterposten und nicht zugeordnete ältere Mod-Buchungen.
+        /// Die Summe entspricht genau dem Wert, den die Spielbilanz nach dem Einsortieren zeigt.
+        /// </summary>
+        public static List<Part> Parts(int row, int period)
+        {
+            var res = new List<Part>();
+            var arr = Array(period);
+            if (arr == null || arr.Length < 100) return res;
+            var log = Log(period);
+            var items = Items(log).ToList();
+            // 1) Spielzeile selbst (abzüglich der Mod-Buchungen, die über die Spielfunktion gebucht wurden)
+            if (!IsModIndex(row))
+            {
+                double native = arr[row];
+                foreach (var it in items.Where(i => i.Idx == row))
+                {
+                    native -= it.Value;
+                    res.Add(new Part { Name = Name(it.Idx, it.Key), Value = it.Value });
+                }
+                if (Math.Abs(native) >= 1) res.Insert(0, new Part { Name = GamePartName(row), Value = native, Game = true });
+            }
+            // 2) Mod-Indizes, die in diese Zeile einsortiert werden
+            for (int idx = 0; idx < 100; idx++)
+            {
+                if (!IsModIndex(idx) || arr[idx] == 0) continue;
+                double accounted = 0;
+                foreach (var it in items.Where(i => i.Idx == idx))
+                {
+                    accounted += it.Value;
+                    if (RowFor(idx, it.Key) == row) res.Add(new Part { Name = Name(idx, it.Key), Value = it.Value });
+                }
+                double rest = arr[idx] - accounted;
+                if (Math.Abs(rest) >= 1 && DefaultRow(idx) == row)
+                    res.Add(new Part { Name = BookName(idx) + Loc.T(" (ohne Unterposten)", " (no detail)"), Value = rest, Unknown = true });
+            }
+            // gleiche Namen zusammenfassen
+            return res.GroupBy(p => p.Name).Select(g => new Part { Name = g.Key, Value = g.Sum(x => x.Value), Game = g.Any(x => x.Game), Unknown = g.All(x => x.Unknown) })
+                      .Where(p => Math.Abs(p.Value) >= 1).OrderByDescending(p => p.Game).ThenByDescending(p => Math.Abs(p.Value)).ToList();
+        }
+
+        static string GamePartName(int row)
+        {
+            switch (row)
+            {
+                case 9: return Loc.T("Laufender Betrieb (Spiel)", "Running costs (game)");
+                case 56: return Loc.T("Sonstige Einnahmen (Spiel)", "Other income (game)");
+                default: return Loc.T("Spiel", "Game");
+            }
+        }
+
+        /// <summary>Zeilen, die Mod-Anteile enthalten (für die Liste unter „Sonstiges“).</summary>
+        public static IEnumerable<int> RowsWithModParts(int period)
+        {
+            var arr = Array(period); if (arr == null || arr.Length < 100) yield break;
+            var set = new HashSet<int>();
+            foreach (var it in Items(Log(period))) set.Add(IsModIndex(it.Idx) ? RowFor(it.Idx, it.Key) : it.Idx);
+            for (int i = 0; i < 100; i++) if (IsModIndex(i) && arr[i] != 0) set.Add(DefaultRow(i));
+            foreach (int r in ExpenseRows.Concat(IncomeRows)) if (set.Contains(r)) yield return r;
+        }
+
+        // ------------------------------------------------------------------ Einsortieren für die Spielfenster
+        /// <summary>Rechnet die Mod-Indizes eines Spielarrays in die Anzeigezeilen ein (das Array wird verändert).</summary>
+        public static void FoldInto(long[] arr, int period)
+        {
+            if (arr == null || arr.Length < 100) return;
+            var items = Items(Log(period)).Where(i => IsModIndex(i.Idx)).ToList();
+            for (int idx = 0; idx < 100; idx++)
+            {
+                if (!IsModIndex(idx)) continue;
+                long total = arr[idx];
+                if (total == 0) continue;
+                long accounted = 0;
+                var mine = items.Where(i => i.Idx == idx).ToList();
+                long sum = (long)Math.Round(mine.Sum(i => i.Value));
+                // Unstimmige Unterposten (z. B. alter Spielstand) ignorieren
+                if (sum <= total + 1)
+                    foreach (var it in mine)
+                    {
+                        long v = (long)Math.Round(it.Value);
+                        arr[RowFor(idx, it.Key)] += v; accounted += v;
+                    }
+                arr[DefaultRow(idx)] += total - accounted;
+                arr[idx] = 0;
+            }
+        }
+    }
+}

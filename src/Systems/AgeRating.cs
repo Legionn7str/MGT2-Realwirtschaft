@@ -102,7 +102,7 @@ namespace Realwirtschaft
             if (a.AdultsOnlyUS) News.Add(Loc.T($"„{n}“ erhält in den USA ein „Adults Only“-Rating – große Händler nehmen das Spiel nicht ins Sortiment.", $"\"{n}\" receives an \"Adults Only\" rating in the US – major retailers won't stock it."), News.Catalog, G.PlayerId, true);
             if (a.BannedAU) News.Add(Loc.T($"Australien verweigert „{n}“ die Freigabe.", $"Australia refuses classification for \"{n}\"."), News.Catalog, G.PlayerId);
             // Prüfgebühren (USK/ESRB/PEGI) – nur eigene Spiele
-            if (g.developerID == G.PlayerId || g.publisherID == G.PlayerId) G.Pay((y >= 1994 ? 3500 : 800) * Econ.Cpi(), Book.Fees);
+            if (g.developerID == G.PlayerId || g.publisherID == G.PlayerId) G.Pay((y >= 1994 ? 3500 : 800) * Econ.Cpi(), Book.Fees, "age.fee");
         }
 
         static void Recalc(gameScript g, AgeInfo a)
@@ -170,7 +170,7 @@ namespace Realwirtschaft
         {
             var g = G.Game(d.A); if (!g) return;
             var a = Info(g);
-            if (opt == 0) { double c = CutCost(g); G.Pay(c, Book.MiscExpense); a.Cut = true; }
+            if (opt == 0) { double c = CutCost(g); G.Pay(c, Book.MiscExpense, "age.cut"); a.Cut = true; }
         }
 
         static void LawNews()

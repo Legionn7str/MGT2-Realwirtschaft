@@ -104,7 +104,7 @@ namespace Realwirtschaft
                 PreMoney = Market.PlayerValuation(),
             };
             S.Rounds.Add(r);
-            G.Pay(Math.Max(20000 * Econ.Cpi(), target * 0.01), Book.FundingCosts);
+            G.Pay(Math.Max(20000 * Econ.Cpi(), target * 0.01), Book.FundingCosts, "round.costs");
             News.Add(Loc.T($"{G.CompanyName} startet eine Finanzierungsrunde ({StageName(stage)}) über {G.MoneyShort(target)}.", $"{G.CompanyName} launches a funding round ({StageName(stage)}) for {G.MoneyShort(target)}."), News.Funding, G.PlayerId, true);
             return null;
         }
@@ -356,7 +356,7 @@ namespace Realwirtschaft
                 double pay = Math.Min(rev * share * k.RevPct, Math.Max(0, k.Cap - k.Repaid));
                 if (pay <= 0) continue;
                 k.Repaid += pay;
-                G.Earn(pay, Book.RevenueShareIncome);
+                G.Earn(pay, Book.RevenueShareIncome, "invest.revshare");
                 var c = Market.Get(k.Investee); if (c != null) c.Cash -= pay;
                 if (k.Repaid >= k.Cap - 1) { k.Active = false; News.Add(Loc.T($"Umsatzbeteiligung an {G.PubName(k.Investee)} vollständig ausgezahlt ({G.MoneyShort(k.Repaid)}).", $"Revenue share from {G.PubName(k.Investee)} fully paid out ({G.MoneyShort(k.Repaid)})."), News.Funding, k.Investee, true); }
             }
@@ -479,11 +479,11 @@ namespace Realwirtschaft
                 if (k.Kind == Loan || k.Kind == Convertible)
                 {
                     double interest = k.Outstanding * k.Interest / 12.0;
-                    if (k.Investee == G.PlayerId) G.PayGame(interest, 20);
+                    if (k.Investee == G.PlayerId) G.PayGame(interest, 20, "round.interest");
                     else if (k.Investor == G.PlayerId)
                     {
                         var c = Market.Get(k.Investee);
-                        if (c != null) { c.Cash -= interest; G.Earn(interest, Book.InterestIncome); }
+                        if (c != null) { c.Cash -= interest; G.Earn(interest, Book.InterestIncome, "loan.interest"); }
                     }
                 }
                 if (k.Kind == RevShare && k.Investee == G.PlayerId)
@@ -495,7 +495,7 @@ namespace Realwirtschaft
                     double pay = Math.Min(basis * k.RevPct, k.Cap - k.Repaid);
                     if (pay > 0)
                     {
-                        G.Pay(pay, Book.RevenueSharePaid);
+                        G.Pay(pay, Book.RevenueSharePaid, "round.revshare");
                         k.Repaid += pay;
                         if (k.Investor >= 0) { var ic = Market.Get(k.Investor); if (ic != null) ic.WeekRev += pay; }
                         if (k.Repaid >= k.Cap - 1) { k.Active = false; News.Add(Loc.T($"Umsatzbeteiligung an {InvestorName(k.Investor)} erfüllt.", $"Revenue share to {InvestorName(k.Investor)} fulfilled."), News.Funding, G.PlayerId, true); }

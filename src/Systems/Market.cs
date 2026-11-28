@@ -598,7 +598,7 @@ namespace Realwirtschaft
                         double mine = c.Held(G.PlayerId) * c.DPS;
                         if (mine > 1)
                         {
-                            G.Earn(mine, Book.DividendIncome);
+                            G.Earn(mine, Book.DividendIncome, "dividends");
                             c.MyDividends += mine;
                             News.Add(Loc.T($"Dividende von {NameOf(c)}: {G.MoneyShort(mine)} gutgeschrieben.", $"Dividend from {NameOf(c)}: {G.MoneyShort(mine)} received."), News.Own, c.Id, true);
                         }

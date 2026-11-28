@@ -200,15 +200,15 @@ namespace Realwirtschaft
 
     // ======================================================================= Bilanzanzeige
     /// <summary>
-    /// Die Finanzfenster des Spiels zeigen feste Zeilen. Mod-Buchungen (Indizes 40-49 / 90-99)
-    /// werden für die Anzeige in "Sonstiges" eingerechnet und danach zurückgelegt.
+    /// Die Finanzfenster des Spiels zeigen feste Zeilen. Mod-Buchungen (Indizes 40-49 / 90-99) werden für die Anzeige
+    /// in die passende Spielzeile einsortiert (siehe <see cref="FinDetail"/>) und danach zurückgelegt.
     /// </summary>
     static class FinanceFold
     {
         static long[][] _saved;
         public static void Fold()
         {
-            if (!G.Ready) return;
+            if (!G.Ready || !State.Active) return;
             var arrays = new[] { G.M.finanzenMonat, G.M.finanzenMonatLast, G.M.finanzenJahr, G.M.finanzenJahrLast };
             _saved = new long[arrays.Length][];
             for (int a = 0; a < arrays.Length; a++)
@@ -216,10 +216,8 @@ namespace Realwirtschaft
                 var arr = arrays[a];
                 if (arr == null || arr.Length < 100) continue;
                 _saved[a] = (long[])arr.Clone();
-                long exp = 0, inc = 0;
-                for (int i = 40; i < 50; i++) { exp += arr[i]; arr[i] = 0; }
-                for (int i = 90; i < 100; i++) { inc += arr[i]; arr[i] = 0; }
-                arr[9] += exp; arr[56] += inc;
+                try { FinDetail.FoldInto(arr, a); }
+                catch (Exception e) { Plugin.Err("FinanceFold", e); Array.Copy(_saved[a], arr, arr.Length); }
             }
         }
         public static void Restore()
@@ -236,21 +234,46 @@ namespace Realwirtschaft
     static class P_FinJahr
     {
         static void Prefix() { FinanceFold.Fold(); }
-        static void Finalizer() { FinanceFold.Restore(); }
+        static void Finalizer(Menu_Stats_FinanzJahr __instance)
+        {
+            FinanceFold.Restore();
+            try { if (State.Active) UI.FinancePanel.Attach(__instance, __instance.uiObjects, UI.FinancePanel.Mode.Year); } catch (Exception e) { Plugin.Err("FinancePanel", e); }
+        }
     }
 
     [HarmonyPatch(typeof(Menu_Stats_FinanzMonat), "SetData")]
     static class P_FinMonat
     {
         static void Prefix() { FinanceFold.Fold(); }
-        static void Finalizer() { FinanceFold.Restore(); }
+        static void Finalizer(Menu_Stats_FinanzMonat __instance)
+        {
+            FinanceFold.Restore();
+            try { if (State.Active) UI.FinancePanel.Attach(__instance, __instance.uiObjects, UI.FinancePanel.Mode.Month); } catch (Exception e) { Plugin.Err("FinancePanel", e); }
+        }
     }
 
     [HarmonyPatch(typeof(Menu_Jahresabschluss), "SetData")]
     static class P_Jahresabschluss
     {
         static void Prefix() { FinanceFold.Fold(); }
-        static void Finalizer() { FinanceFold.Restore(); }
+        static void Finalizer(Menu_Jahresabschluss __instance)
+        {
+            FinanceFold.Restore();
+            try { if (State.Active) UI.FinancePanel.Attach(__instance, __instance.uiObjects, UI.FinancePanel.Mode.Closing); } catch (Exception e) { Plugin.Err("FinancePanel", e); }
+        }
+    }
+
+    /// <summary>Unterposten rollen im selben Moment wie die Spielbilanz.</summary>
+    [HarmonyPatch(typeof(mainScript), "ResetMonatsbilanz")]
+    static class P_ResetMonth
+    {
+        static void Prefix() { try { if (State.Active) FinDetail.RollMonth(); } catch (Exception e) { Plugin.Err("RollMonth", e); } }
+    }
+
+    [HarmonyPatch(typeof(mainScript), "ResetJahresbilanz")]
+    static class P_ResetYear
+    {
+        static void Prefix() { try { if (State.Active) FinDetail.RollYear(); } catch (Exception e) { Plugin.Err("RollYear", e); } }
     }
 
     // ======================================================================= UI

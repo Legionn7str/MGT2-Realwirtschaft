@@ -73,9 +73,11 @@ namespace Realwirtschaft
         public static double RefCostShare(int size) => G.Clamp(WeeklyTeamCost(size, 1) * DevWeeksDefault / Math.Max(1, Econ.RefBudget(size)), 0.03, 0.4);
 
         public static double PricePerSeason => (BattlePass ? 12 : 10) * Econ.Cpi();
+        /// <summary>Anteil, der nach Store- und Plattformgebühr (rund 30 %) beim Publisher ankommt.</summary>
+        public const double NetShare = 0.7;
         public static double Attach(double quality) => (BattlePass ? 0.22 : 0.08) * (0.5 + quality / 100.0);
 
-        public static double ExpectedRevenue(gameScript g, double quality) => ActivePlayers(g) * 1.15 * Attach(quality) * PricePerSeason;
+        public static double ExpectedRevenue(gameScript g, double quality) => ActivePlayers(g) * 1.15 * Attach(quality) * PricePerSeason * NetShare;
 
         // ------------------------------------------------------------------ Start
         public static string StartOwn(gameScript g)
@@ -145,7 +147,7 @@ namespace Realwirtschaft
                 int age = G.Now - s.StartWeek;
                 if (s.Status == 0)
                 {
-                    G.Pay(s.CostWeekly, Book.UpdateProjects); s.Spent += s.CostWeekly;
+                    G.Pay(s.CostWeekly, Book.UpdateProjects, "season.cost"); s.Spent += s.CostWeekly;
                     if (age >= s.DevWeeks)
                     {
                         s.Status = 1; s.StartWeek = G.Now; s.CostWeekly *= 0.4;
@@ -154,17 +156,18 @@ namespace Realwirtschaft
                     continue;
                 }
                 // live
-                G.Pay(s.CostWeekly, Book.UpdateProjects); s.Spent += s.CostWeekly;
+                G.Pay(s.CostWeekly, Book.UpdateProjects, "season.cost"); s.Spent += s.CostWeekly;
                 double players = ActivePlayers(g) * 1.15;
                 s.Players = players;
                 // Einnahmen konzentrieren sich auf die ersten Wochen einer Season
                 double w = age < 4 ? 0.13 : age < 8 ? 0.08 : 0.04;
-                double rev = players * Attach(s.Quality) * PricePerSeason * w * G.Rand(0.85, 1.15);
+                double gross = players * Attach(s.Quality) * PricePerSeason * w * G.Rand(0.85, 1.15);
+                double rev = gross * NetShare;
                 if (rev > 0)
                 {
-                    G.Earn(rev, Book.LiveService);
+                    G.Earn(rev, Book.LiveService, "season.rev");
                     s.Revenue += rev;
-                    g.umsatzTotal += (long)rev; g.umsatzInApp += (long)rev;
+                    g.umsatzTotal += (long)gross; g.umsatzInApp += (long)gross;
                 }
                 if (age >= s.LiveWeeks)
                 {

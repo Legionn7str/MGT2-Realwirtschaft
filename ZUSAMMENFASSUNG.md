@@ -6,6 +6,7 @@ Gewünscht: Aktiensystem mit Graphen, Beteiligungen, CEOs (echte Personen) und A
 Kosten sollen sich realistisch über die Jahre entwickeln.
 Zweite Ausbaustufe (Version 1.1.0, 27.11.): Jahresprognose, Kreditrating und Anleihen, eigener Vorstand, Manager abwerben, Auftragsarten Add-on/Port/GOTY/Season, Co-Development, Studios an echten Standorten, Releasekalender, Crowdfunding, Publishing-Vorschuss, konkurrierende Abodienste, Seasons für Katalogspiele, Jugendschutz je Land, Mitarbeiteraktien, Entlassungen mit Abfindung je Land, Remote-Arbeit, Konjunktur auf Verkäufe, Plattform-Deals, aktivere Rivalen, Rechtsstreitigkeiten, Branchenranking und Jahresbericht. Ausdrücklicher Wunsch: Alles soll sich ins Spiel einfügen, **die Zahlen sollen realistisch sein und keine Firma eine unsinnige Bewertung bekommen.**
 Der Chiphersteller ([KONZEPT_HALBLEITER.md](KONZEPT_HALBLEITER.md)) ist auf später verschoben.
+Version 1.2.0 (29.11.): Balancing-Durchsicht (Ziel: realistisch, auf Dauer weder zu schwer noch zu leicht) und bessere Eingliederung: aufklappbare Aufschlüsselung von „Sonstiges“ in den Bilanzfenstern, Mod-Buchungen in den passenden Spielzeilen.
 **Der Mod soll auf Deutsch sein.**
 
 ## Umgebung
@@ -18,7 +19,7 @@ Der Chiphersteller ([KONZEPT_HALBLEITER.md](KONZEPT_HALBLEITER.md)) ist auf spä
 
 ## Projekt
 Quellcode: `~/Dokumente/MGT2-Mods/MGT2_Realwirtschaft/` (seit 27.11. dauerhaft gesichert). Build: `dotnet build -c Release` → `bin/Release/net472/MGT2Realwirtschaft.dll` → nach `BepInEx/plugins/` kopieren.
-Rund 13.300 Zeilen C# (Version 1.1.0). Alle Texte laufen über `Loc.T("Deutsch", "English")`.
+Rund 14.100 Zeilen C# (Version 1.2.0). Alle Texte laufen über `Loc.T("Deutsch", "English")`.
 
 | Datei | Inhalt |
 |---|---|
@@ -29,6 +30,8 @@ Rund 13.300 Zeilen C# (Version 1.1.0). Alle Texte laufen über `Loc.T("Deutsch",
 | `src/Core/State.cs` | Speichern/Laden als JSON pro Slot: `persistentDataPath/Realwirtschaft/savegameN.json` |
 | `src/Core/Sim.cs` | Taktgeber Woche/Monat/Jahr, `EnsureInit` (Weltaufbau im ersten Frame im Spiel), `Runtime.Update` |
 | `src/Core/Hooks.cs` | Harmony-Patches der ersten Ausbaustufe (21) |
+| `src/Core/FinDetail.cs` | Unterposten aller Mod-Buchungen (`G.Pay/Earn(..., detail)`), Zuordnung zu Spielzeilen (`DefaultRow`, `RowOverride`), Rollen mit `ResetMonatsbilanz`/`ResetJahresbilanz`, `FoldInto` für die Bilanzanzeige |
+| `src/UI/FinancePanel.cs` | Klickfläche „Sonstiges [+]“ in Monats-/Jahresbilanz und Jahresabschluss, aufklappbares Seitenfenster mit Unterposten |
 | `src/Core/Hooks2.cs` | Transpiler auf `gameScript.SellGame` (hängt an das erste `ldc.r4 0.07` den Faktor `Macro.SellFactor` an, warnt im Log, wenn die Stelle fehlt), Bürokosten-Faktor auf `objectScript.Monatskosten`, Abfindung bei `characterScript.Entlassen` |
 | `src/Core/Econ.cs` | Inflation, Lohnindex, AAA-Budget- und Zeit-Richtwerte, Preise, KGV, historische Börsenphasen, Steuersätze je Land |
 | `src/Core/RealData.cs` | Echte CEOs mit Amtszeiten und Skills, IPO-Jahre, historische Übernahmen und Pleiten, Namen, Fonds |
@@ -69,7 +72,7 @@ Rund 13.300 Zeilen C# (Version 1.1.0). Alle Texte laufen über `Loc.T("Deutsch",
 ## Wichtige Erkenntnisse aus dem Spielcode (für Korrekturen)
 - **Zeit**: 48 Wochen pro Jahr. `mainScript.WochenUpdates` erhöht `week` (2–5), bei `week>=5` folgt `MonatlicheUpdates` (setzt `week=1`, `month++`). Deshalb gilt `G.Week = clamp(week-1, 1, 4)`.
 - **Gehälter** werden *während* `MonatlicheUpdates` gebucht. Monats- und Jahreswerte deshalb im Postfix aus `finanzenMonatLast`/`finanzenJahrLast` lesen.
-- **Finanzen**: `finanzenMonat/Jahr[100]`, Index 0–49 Ausgaben, 50–99 Einnahmen. Die Mod-Indizes werden in den Bilanzfenstern unter „Sonstiges“ (9/56) eingeblendet.
+- **Finanzen**: `finanzenMonat/Jahr[100]`, Index 0–49 Ausgaben, 50–99 Einnahmen. Das Spiel nutzt 0–18 und 50–62. Zeilen der Bilanz (Text-ID): 0 Baukosten (707), 1 Inventar (708), 2 Entwicklung (19), 3 Forschung (20), 4 Mitarbeiter (117), 5 Marketing (747), 12 Produktion (530), 17 Server (531), 13/14 Konsolen, 18 Fördermittel (2382), 6 Third Party (709), 7 Lizenzen (570), 15 Merchandise, 8 Vertragsstrafen (710), 10 Immobilien (211), 11 Monatliche Zinsen (734), 16 Tochterfirmen (1923), 9 Sonstiges (163); Einnahmen 50 Spiele, 57 Abos, 58 In-App, 62 Game Pass, 51 Engine, 52/53 Aufträge, 59 Konsolen, 54 Inventar, 55 Lizenzen, 60 Merch, 61 Töchter, 56 Sonstiges. `mainScript.Pay(what)`/`Earn(what)` bilden Codes auf diese Zeilen ab (Tabelle in `FinDetail`). Die Bilanzfenster bauen ihre Zeilen als einen Text (`uiObjects[0]` Beschriftungen, `[1]`/`[3]` Werte). Texte stehen zeilenweise in `Extern/Text/GE/Text_GE.txt` (ID = Zeilennummer − 1).
 - **NPC-Firmen** (`publisherScript`) haben kein Geld. `firmenwert`/`GetFirmenwert()` ist der Kaufpreis im Spiel. Tochterfirma: `ownerID == myID`, Verwaltungskosten pro Monat bleiben.
 - **NPC-Spiele** entstehen in `publisherScript.CreateNewGame2` (wöchentlich). Unser Prefix blockiert kontrollierte Töchter. Freigabe über das private `ReleaseGameInDevelopment` (öffnet `Menu_Dev_TochterfirmaGameComplete`).
 - **Wertung**: `gameScript.CalcReview` – Kategorie = Punkte / (14000·ReviewCurve/100) für NPC. Prognose über `CalcReview(true)` + `ClearReview()`.
@@ -82,6 +85,7 @@ Rund 13.300 Zeilen C# (Version 1.1.0). Alle Texte laufen über `Loc.T("Deutsch",
 - **Referenzmaterial** liegt in `~/Dokumente/MGT2-Mods/Referenz/`: `Spielcode_Realism/` und `Spielcode_Vanilla/` (dekompiliertes Assembly-CSharp), `UI-Szene/` (UI-Baum `tree_canvas.txt` samt JSON-Rohdaten, `prefabs.txt`, `sprites.txt`) und `Skripte/` (UnityPy-Auswerteskripte). Nicht mitgesichert, weil jederzeit neu installierbar: ilspycmd (`dotnet tool install --tool-path <ordner> ilspycmd`) und die Python-venv mit UnityPy (`pip install UnityPy`).
 
 ## Status
+- **Version 1.2.0** (29.11.): Balancing-Patch und aufklappbare Bilanz-Aufschlüsselung. Build ohne Fehler, DLL installiert, **im Spiel noch nicht getestet** (die Klickfläche über „Sonstiges“ wird aus den Zeilen des Textgenerators berechnet, Position im Spiel prüfen). Erwartet im Log: 26 Patches aktiv.
 - **Version 1.1.0** (27.11., abends): alle Wünsche der zweiten Ausbaustufe umgesetzt, Build mit 0 Fehlern und 0 Warnungen, DLL bei geschlossenem Spiel installiert. **Im Spiel noch nicht getestet.** Erwartet im Log: 24 Patches aktiv, Zeilen „Bewertungs-Check“ zum Jahreswechsel, keine Warnung zum SellGame-Faktor.
 - Kompiliert ohne Fehler. Alle Hook-Ziele existieren in Vanilla und Realism.
 - **Erster Spielstart (Log)**: 21 Patches aktiv, 0 fehlgeschlagen, UI-Vorlagen alle gefunden, Reiter eingefügt, Welt aufgebaut (126 Firmen, 125 CEOs, 582 Katalogspiele), keine Exceptions.

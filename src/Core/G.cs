@@ -142,7 +142,8 @@ namespace Realwirtschaft
         public static bool CanPay(double amount) => UnlimitedMoney || Money >= amount;
 
         /// <summary>Bucht eine Ausgabe in die Spielbilanz.</summary>
-        public static void Pay(double amount, Book cat)
+        /// <summary>Bucht eine Ausgabe in die Spielbilanz. <paramref name="detail"/> ist der Unterposten für die Aufschlüsselung.</summary>
+        public static void Pay(double amount, Book cat, string detail = null)
         {
             long a = (long)Math.Round(amount);
             if (a <= 0 || !M) return;
@@ -150,18 +151,20 @@ namespace Realwirtschaft
             M.finanzenMonat[(int)cat] += a;
             M.finanzenJahr[(int)cat] += a;
             State.S?.Ledger.Add(cat.ToString(), -a);
+            FinDetail.Record((int)cat, detail ?? cat.ToString(), a);
             if (UnlimitedMoney) M.money = 100000000000L;
         }
 
         /// <summary>Bucht eine Ausgabe über die Spielfunktion (Kategorie-Code des Spiels).</summary>
-        public static void PayGame(double amount, int what)
+        public static void PayGame(double amount, int what, string detail = null)
         {
             long a = (long)Math.Round(amount);
             if (a <= 0 || !M) return;
             M.Pay(a, what);
+            if (detail != null) FinDetail.Record(FinDetail.PayRow(what), detail, a);
         }
 
-        public static void Earn(double amount, Book cat)
+        public static void Earn(double amount, Book cat, string detail = null)
         {
             long a = (long)Math.Round(amount);
             if (a <= 0 || !M) return;
@@ -169,14 +172,16 @@ namespace Realwirtschaft
             M.finanzenMonat[(int)cat] += a;
             M.finanzenJahr[(int)cat] += a;
             State.S?.Ledger.Add(cat.ToString(), a);
+            FinDetail.Record((int)cat, detail ?? cat.ToString(), a);
             if (UnlimitedMoney) M.money = 100000000000L;
         }
 
-        public static void EarnGame(double amount, int what)
+        public static void EarnGame(double amount, int what, string detail = null)
         {
             long a = (long)Math.Round(amount);
             if (a <= 0 || !M) return;
             M.Earn(a, what);
+            if (detail != null) FinDetail.Record(FinDetail.EarnRow(what), detail, a);
         }
 
         /// <summary>Kapitalbewegung ohne Gewinn/Verlust (Aktienkauf, Kapitalerhöhung, Kredite).</summary>

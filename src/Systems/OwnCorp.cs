@@ -98,7 +98,7 @@ namespace Realwirtschaft
                 Stage = 0, StartWeek = G.Now, ListingWeek = G.Now + 4, FloatPct = floatPct, LowPrice = lo, HighPrice = hi,
                 NewShares = ns, Exchange = Econ.ExchangeFor(G.CountryId, G.YearF),
             };
-            G.Pay(Math.Max(250000 * Econ.Cpi(), Market.PlayerValuation() * 0.002), Book.Fees);
+            G.Pay(Math.Max(250000 * Econ.Cpi(), Market.PlayerValuation() * 0.002), Book.Fees, "ipo.fee");
             News.Add(Loc.T($"{G.CompanyName} kündigt den Börsengang an ({S.Own.Ipo.Exchange}). Preisspanne {G.Price(lo)} – {G.Price(hi)}. Bookbuilding läuft 4 Wochen.",
                            $"{G.CompanyName} announces its IPO ({S.Own.Ipo.Exchange}). Price range {G.Price(lo)} – {G.Price(hi)}. Bookbuilding runs for 4 weeks."), News.Own, Me.Id, true);
         }
@@ -116,7 +116,6 @@ namespace Realwirtschaft
             double price = demand >= 1.15 ? plan.HighPrice * (1 + (demand - 1.15) * 0.5) : demand >= 1 ? plan.HighPrice : demand >= 0.85 ? plan.LowPrice : plan.LowPrice * demand;
             double proceeds = plan.NewShares * price;
             G.CapitalFlow(proceeds * 0.94, "Börsengang");
-            G.Pay(proceeds * 0.0, Book.Fees);
             me.Shares += plan.NewShares;
             me.AddHolding(Holders.FreeFloat, (long)(plan.NewShares * 0.6));
             me.AddHolding(Holders.Institutions, plan.NewShares - (long)(plan.NewShares * 0.6));

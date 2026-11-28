@@ -35,14 +35,15 @@ namespace Realwirtschaft
             var w = new List<string>();
             double fans = 0; try { fans = G.Genres.GetAmountFans(); } catch { }
             double gfans = 0; try { if (genre >= 0) gfans = G.Genres.genres_FANS[genre]; } catch { }
-            double fame = 0.1 + fans / 1e6 * 1.2 + gfans / 1e6 * 2.5;
-            try { fame += G.M.GetStudioLevel(G.M.studioPoints) * 0.25; } catch { }
-            fame += (S.Rep.Trust - 60) / 25.0;
+            // Logarithmisch: 100.000 Fans ≈ +0,4, 1 Mio. ≈ +1,2, 10 Mio. ≈ +2,1 (sonst wachsen Kampagnen ins Absurde)
+            double fame = 0.1 + Math.Log10(1 + fans / 2e5) * 1.2 + Math.Log10(1 + gfans / 2e5) * 1.5;
+            try { fame += G.M.GetStudioLevel(G.M.studioPoints) * 0.15; } catch { }
+            fame += (S.Rep.Trust - 60) / 30.0;
             if (baseIp)
             {
                 double ageY = (G.Year - baseIp.date_year);
                 double sales = Math.Max(1, baseIp.sellsTotal);
-                fame += Math.Max(0, Math.Log10(sales / 1e5)) * 2.5;
+                fame += Math.Max(0, Math.Log10(sales / 1e5)) * 1.2;
                 if (ageY >= 10) { fame *= 1.5; w.Add(Loc.T("Nostalgie-Bonus", "nostalgia bonus")); }
             }
             fame = Math.Max(0.05, fame);
@@ -51,7 +52,10 @@ namespace Realwirtschaft
             double sf = size <= 1 ? 0.7 : size == 2 ? 1 : size == 3 ? 1.2 : 1.3;
             if (yf >= 1.3) w.Add(Loc.T("Crowdfunding-Boom", "crowdfunding boom")); else if (yf < 0.8) w.Add(Loc.T("Unterstützer sind übersättigt", "backer fatigue"));
             why = string.Join(", ", w);
-            return 150000 * Econ.Cpi() * fame * yf * hf * sf;
+            double raw = 150000 * Econ.Cpi() * fame * yf * hf * sf;
+            // Weiche Obergrenze: Rekordkampagnen für Spiele lagen bei 3–6 Mio. $ (Shenmue III 6,3 Mio. $)
+            double cap = 7e6 * Econ.Cpi();
+            return cap * (1 - Math.Exp(-raw / cap));
         }
 
         public static string Launch(gameScript g, Order o, double goal, int promisedMonths)
@@ -71,7 +75,7 @@ namespace Realwirtschaft
                 StartWeek = G.Now, EndWeek = G.Now + 4, Status = 0, PromisedWeek = G.Now + promisedMonths * 4, Potential = pot
             };
             X.Campaigns.Add(c);
-            G.Pay(5000 * Econ.Cpi(), Book.Fees); // Video, Seite, Werbung
+            G.Pay(5000 * Econ.Cpi(), Book.Fees, "crowd.campaign"); // Video, Seite, Werbung
             News.Add(Loc.T($"Crowdfunding-Kampagne für „{title}“ gestartet – Ziel {G.MoneyShort(goal)}.", $"Crowdfunding campaign for \"{title}\" launched – goal {G.MoneyShort(goal)}."), News.Funding, G.PlayerId, true);
             return null;
         }
@@ -94,7 +98,7 @@ namespace Realwirtschaft
                     c.Status = 1;
                     double net = c.Pledged * 0.91;
                     c.Fulfilment = c.Pledged * 0.15;
-                    G.Earn(net, Book.Crowdfunding);
+                    G.Earn(net, Book.Crowdfunding, "crowd.net");
                     var g = G.Game(c.GameId);
                     if (!g) g = G.Game(S.Orders.FirstOrDefault(o => o.Id == c.OrderId)?.GameId ?? -1);
                     if (g) g.hype = Math.Min(100, g.hype + (float)Math.Min(25, 5 + Math.Log10(Math.Max(10, c.Backers)) * 4));
@@ -123,7 +127,7 @@ namespace Realwirtschaft
                 }
                 if (g && !g.inDevelopment)
                 {
-                    G.Pay(c.Fulfilment, Book.FundingCosts);
+                    G.Pay(c.Fulfilment, Book.FundingCosts, "crowd.rewards");
                     c.Status = g.reviewTotal >= 60 ? 3 : 4;
                     if (G.Now > c.PromisedWeek + 24) Reputation.Change(-3, Loc.T("Crowdfunding-Spiel stark verspätet", "Crowdfunded game badly late"));
                     if (g.reviewTotal < 60) Reputation.Change(-3, Loc.T("Unterstützer enttäuscht", "Backers disappointed"));
@@ -182,12 +186,14 @@ namespace Realwirtschaft
                 if (n >= 3) break;
                 if (!G.Chance(0.35 + p.stars / 200.0 + g.hype / 300.0)) continue;
                 double big = p.stars / 100.0;
-                double advance = exp * G.Rand(0.15, 0.3) * (0.8 + big * 0.5);
-                double share = G.Clamp(G.Rand(0.45, 0.65) + big * 0.05, 0.4, 0.72);
+                double ratio = G.Rand(0.15, 0.3) * (0.8 + big * 0.5);
+                double advance = exp * ratio;
+                // Teilfinanzierung plus Vertrieb/Marketing: Publisher behält je nach Vorschuss etwa 30–55 %
+                double share = G.Clamp(0.22 + ratio * 0.9 + big * 0.06 + G.Rand(-0.04, 0.04), 0.25, 0.6);
                 double boost = 0.12 + big * 0.18;
                 var d = Decisions.Push("pub_offer", Loc.T($"Publishing-Angebot: {p.GetName()}", $"Publishing offer: {p.GetName()}"),
-                    Loc.T($"{p.GetName()} bietet für „{g.GetNameSimple()}“ einen Vorschuss von <b>{G.MoneyShort(advance)}</b>.\n\nDafür behält {p.GetName()} <b>{G.Pct(share, 0)}</b> aller Erlöse. Dein Anteil ({G.Pct(1 - share, 0)}) wird so lange einbehalten, bis der Vorschuss verrechnet ist (Recoup). Im Gegenzug übernimmt der Publisher Vertrieb und Marketing: etwa <b>+{G.Pct(boost, 0)}</b> Verkäufe.\n\nErwarteter Umsatz laut Publisher: {G.MoneyShort(exp)}.",
-                          $"{p.GetName()} offers an advance of <b>{G.MoneyShort(advance)}</b> for \"{g.GetNameSimple()}\".\n\nIn return {p.GetName()} keeps <b>{G.Pct(share, 0)}</b> of all revenue. Your share ({G.Pct(1 - share, 0)}) is withheld until the advance is recouped. The publisher handles distribution and marketing: about <b>+{G.Pct(boost, 0)}</b> sales.\n\nPublisher's revenue estimate: {G.MoneyShort(exp)}."),
+                    Loc.T($"{p.GetName()} bietet für „{g.GetNameSimple()}“ einen Vorschuss von <b>{G.MoneyShort(advance)}</b>.\n\nDafür behält {p.GetName()} fünf Jahre ab Release <b>{G.Pct(share, 0)}</b> aller Erlöse. Dein Anteil ({G.Pct(1 - share, 0)}) wird so lange einbehalten, bis der Vorschuss verrechnet ist (Recoup). Im Gegenzug übernimmt der Publisher Vertrieb und Marketing: etwa <b>+{G.Pct(boost, 0)}</b> Verkäufe.\n\nErwarteter Umsatz laut Publisher: {G.MoneyShort(exp)}.",
+                          $"{p.GetName()} offers an advance of <b>{G.MoneyShort(advance)}</b> for \"{g.GetNameSimple()}\".\n\nIn return {p.GetName()} keeps <b>{G.Pct(share, 0)}</b> of all revenue for five years after release. Your share ({G.Pct(1 - share, 0)}) is withheld until the advance is recouped. The publisher handles distribution and marketing: about <b>+{G.Pct(boost, 0)}</b> sales.\n\nPublisher's revenue estimate: {G.MoneyShort(exp)}."),
                     Loc.T("Annehmen", "Accept"), Loc.T("Ablehnen", "Decline"));
                 if (d != null) { d.A = g.myID; d.B = p.myID; d.X = advance; d.Y = share; d.Z = boost; d.ExpireWeek = G.Now + 4; n++; }
             }
@@ -201,7 +207,7 @@ namespace Realwirtschaft
             if (!g || !p || !g.inDevelopment || DealFor(g.myID) != null) return;
             var deal = new PubDeal { Id = X.NextPubDealId++, GameId = g.myID, PubId = p.myID, Advance = d.X, PubShare = d.Y, MarketingBoost = d.Z, SignedWeek = G.Now, LastUmsatz = g.umsatzTotal };
             X.PubDeals.Add(deal);
-            G.Earn(d.X, Book.DealIncome);
+            G.Earn(d.X, Book.DealIncome, "pub.advance");
             g.hype = Math.Min(100, g.hype + 8);
             News.Add(Loc.T($"{p.GetName()} übernimmt das Publishing von „{g.GetNameSimple()}“ – Vorschuss {G.MoneyShort(d.X)}.", $"{p.GetName()} will publish \"{g.GetNameSimple()}\" – advance {G.MoneyShort(d.X)}."), News.Funding, G.PlayerId, true);
         }
@@ -220,6 +226,13 @@ namespace Realwirtschaft
                 if (!g) { d.Active = false; continue; }
                 if (g.inDevelopment) { d.LastUmsatz = g.umsatzTotal; continue; }
                 d.Released = true;
+                if (d.ReleaseWeek < 0) d.ReleaseWeek = G.Now;
+                if (G.Now - d.ReleaseWeek >= 240 && d.Recouped >= d.Advance - 1)
+                {
+                    d.Active = false;
+                    News.Add(Loc.T($"Der Publishing-Vertrag für „{g.GetNameSimple()}“ ist ausgelaufen – die Rechte liegen wieder voll bei dir.", $"The publishing deal for \"{g.GetNameSimple()}\" has expired – the rights are fully yours again."), News.Funding, G.PlayerId);
+                    continue;
+                }
                 double rev = Math.Max(0, g.umsatzTotal - d.LastUmsatz);
                 d.LastUmsatz = g.umsatzTotal;
                 if (rev <= 0)
@@ -236,7 +249,7 @@ namespace Realwirtschaft
                     d.Recouped += rec; pay += rec;
                     if (d.Recouped >= d.Advance - 1) News.Add(Loc.T($"„{g.GetNameSimple()}“ hat den Vorschuss eingespielt – ab jetzt fließt dein Anteil.", $"\"{g.GetNameSimple()}\" has recouped its advance – your share flows from now on."), News.Funding, G.PlayerId, true);
                 }
-                G.Pay(pay, Book.RevenueSharePaid);
+                G.Pay(pay, Book.RevenueSharePaid, "pub.share");
                 d.PaidOut += pay;
                 Market.AddRev(d.PubId, pay);
             }

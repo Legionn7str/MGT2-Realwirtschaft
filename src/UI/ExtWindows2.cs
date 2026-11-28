@@ -348,7 +348,7 @@ namespace Realwirtschaft.UI
                 if (g.inDevelopment && g.developerID == G.PlayerId && (a == null || !a.Cut) && g.usk >= 4)
                 {
                     var gg = g;
-                    UiKit.Button(r, Loc.T($"Entschärfen ({G.MoneyShort(AgeRating.CutCost(g))})", $"Tone down ({G.MoneyShort(AgeRating.CutCost(g))})"), () => { var ai = AgeRating.Info(gg); if (!ai.Cut) { G.Pay(AgeRating.CutCost(gg), Book.MiscExpense); ai.Cut = true; ai.Decided = true; } Rebuild(); }, 125, 24);
+                    UiKit.Button(r, Loc.T($"Entschärfen ({G.MoneyShort(AgeRating.CutCost(g))})", $"Tone down ({G.MoneyShort(AgeRating.CutCost(g))})"), () => { var ai = AgeRating.Info(gg); if (!ai.Cut) { G.Pay(AgeRating.CutCost(gg), Book.MiscExpense, "age.cut"); ai.Cut = true; ai.Decided = true; } Rebuild(); }, 125, 24);
                 }
             }
         }

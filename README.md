@@ -10,6 +10,8 @@ Alle Fenster bestehen aus Original-Bauteilen des Spiels (geklonte Fensterrahmen,
 
 Entscheidungen (Meilensteine, Shitstorms, Gewerkschaft, Betriebsprüfung …) erscheinen als Ereignisfenster im Spielstil.
 
+**Bilanz**: Mod-Buchungen stehen in der passenden Zeile der Spielbilanz (Anleihezinsen unter „Monatliche Zinsen“, Abfindungen, Vorstandsgehälter und Homeoffice-Pauschale unter „Mitarbeiter“, Gamepass-Lizenzen unter „Lizenzen“, Season-Teams unter „Entwicklung“, Battle Pass unter „In-App-Käufe“, Studios unter „Tochterfirmen“ …). Der Rest landet in „Sonstiges“. In Monatsbilanz, Jahresbilanz und Jahresabschluss lässt sich **„Sonstiges [+]“ anklicken**: Daneben klappt eine Aufschlüsselung mit allen Unterposten auf (Steuervorauszahlungen, Anwaltskosten, Dividenden, Crowdfunding …). Jede Zeile darin lässt sich einzeln auf- und zuklappen.
+
 ---
 
 ## 1. Realistische Kosten über die Jahre
@@ -96,7 +98,7 @@ Entscheidungen (Meilensteine, Shitstorms, Gewerkschaft, Betriebsprüfung …) er
 - **Unternehmenssteuer je Firmensitz und Jahr** mit echten Reformen (USA 51 % → 39 % → 26 % ab 2018, Deutschland ≈ 60 % → 38,6 % (2001) → 29,8 % (2008), Großbritannien, Frankreich, Japan, Kanada, Irland …).
 - **Vorauszahlungen** im März, Juni, September und Dezember, **Jahresabrechnung** mit Nachzahlung oder Erstattung, **Verlustvortrag** (in Deutschland mit Mindestbesteuerung), **Forschungszulage**, Kursgewinne sind steuerpflichtig.
 - **Steuerberatung** (Kanzlei oder Big Four), **Lizenz-Holding** im Niedrigsteuerland (im Stil von „Double Irish“, ab 2020 schwächer, ab 2024 globale Mindeststeuer von 15 %), **Betriebsprüfungen** mit Nachforderung, Einspruch und Skandalrisiko.
-- Alle Mod-Buchungen stehen in einer eigenen Übersicht. In der Spielbilanz erscheinen sie unter „Sonstiges“.
+- Alle Mod-Buchungen stehen in einer eigenen Übersicht mit aufklappbaren Unterposten. In der Spielbilanz stehen sie in der passenden Zeile oder unter „Sonstiges“ (aufklappbar).
 
 ## 11. Personal und Tarif
 - **Gehaltsniveau** allgemein und je Beruf.
@@ -157,6 +159,17 @@ Entscheidungen (Meilensteine, Shitstorms, Gewerkschaft, Betriebsprüfung …) er
 - Zum Jahreswechsel erscheint das **Branchenranking** (Top 25 nach Umsatz, dein Konzern samt Töchtern) und dein **Jahresbericht**.
 
 ---
+
+## Balancing (Version 1.2)
+- **Seasons und Battle Pass**: Einnahmen nach Abzug der Store-Gebühr (30 %). Für reine Einzelspieler-Titel lohnen sich Seasons selten, für MMOs und Free-to-Play deutlich mehr.
+- **Crowdfunding**: Bekanntheit wirkt logarithmisch, Rekorde liegen wie in echt bei einigen Millionen Dollar (weiche Obergrenze etwa 7 Mio. $ in heutigen Preisen).
+- **Publishing-Vorschuss**: Der Publisher behält je nach Vorschuss etwa 30–55 % (vorher bis 72 %), der Vertrag läuft fünf Jahre ab Release.
+- **PC-Store-Exklusivität**: ab 2022 deutlich weniger Geld (wie bei Epic nach 2021).
+- **Klon-Vorwürfe** nur noch bei gleichem Genre, Subgenre und Thema, seltener und mit kleinerer Forderung.
+- **Kündigungsschutz in Deutschland** erst ab mehr als 10 Beschäftigten (1999–2003 und vor Oktober 1996: mehr als 5). Kleinbetriebe zahlen nur die Kündigungsfrist. Japan mit realistischeren Abfindungen.
+- **Studio-Standorte**: Der Lohnvorteil günstiger Städte wirkt etwas schwächer (höchstens +50 % Budgeteffizienz).
+- **Konjunktur ab 2026** ausgeglichener: Rezessionen und Aufschwünge gleich wahrscheinlich, Ausschläge −3 bis −9 % bzw. +2 bis +6 %.
+- **Abodienste** werben weniger Abonnenten ab, Kaufangebote für Tochterfirmen kommen seltener.
 
 ## Installation
 1. BepInEx 5 muss installiert sein (ist bei dir vorhanden).

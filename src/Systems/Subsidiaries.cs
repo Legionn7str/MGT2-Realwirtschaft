@@ -576,7 +576,7 @@ namespace Realwirtschaft
                     if (G.Now % 4 == 0) News.Add(Loc.T($"{p.GetName()}: Budgetzahlung ausgeblieben – die Entwicklung von „{OrderTitle(o)}“ steht still.", $"{p.GetName()}: budget payment missed – development of \"{OrderTitle(o)}\" is stalled."), News.Subs, o.PubId, true);
                     continue;
                 }
-                G.PayGame(pay, 29);
+                G.PayGame(pay, 29, "order.budget");
                 o.Spent += pay;
                 Studios.OnSpend(o.PubId, pay);
                 if (g) g.costs_entwicklung = (long)o.Spent;
@@ -587,7 +587,7 @@ namespace Realwirtschaft
                     double m = Math.Min(o.Marketing - o.MarketingSpent, Math.Max(o.Marketing / Math.Max(1, o.TotalWeeks * 0.4), (o.Marketing - o.MarketingSpent) / mWeeks));
                     if (G.CanPay(m))
                     {
-                        G.PayGame(m, 12);
+                        G.PayGame(m, 12, "order.marketing");
                         o.MarketingSpent += m;
                         if (g) { g.costs_marketing = (long)o.MarketingSpent; g.hype = (float)ExpectedHype(o, o.MarketingSpent); }
                     }
@@ -715,12 +715,12 @@ namespace Realwirtschaft
             double B = o.TotalBudget;
             switch (d.B)
             {
-                case 0: if (opt == 0) { G.PayGame(B * 0.03, 29); o.Spent += B * 0.03; sub.Morale += 3; } else { o.EventBonus -= 3; sub.Morale -= 5; } break;
-                case 1: if (opt == 0) o.ExtraWeeks += 6; else if (opt == 1) { G.PayGame(B * 0.06, 29); o.Spent += B * 0.06; } else o.EventBonus -= 4; break;
+                case 0: if (opt == 0) { G.PayGame(B * 0.03, 29, "order.extra"); o.Spent += B * 0.03; sub.Morale += 3; } else { o.EventBonus -= 3; sub.Morale -= 5; } break;
+                case 1: if (opt == 0) o.ExtraWeeks += 6; else if (opt == 1) { G.PayGame(B * 0.06, 29, "order.extra"); o.Spent += B * 0.06; } else o.EventBonus -= 4; break;
                 case 2: if (opt == 0) { o.ExtraWeeks += 4; o.ExtraBudget += B * 0.08; o.EventBonus += G.Rand(1, 8); sub.Morale += 4; } else sub.Morale -= 2; break;
                 case 3: if (opt == 0) { o.Crunch = G.Clamp(o.Crunch + 0.3, 0, 1); sub.Morale -= 10; o.Bugs = G.Clamp(o.Bugs + 0.1, 0, 1); } else if (opt == 1) o.ExtraWeeks += Math.Max(2, (int)(o.TotalWeeks * 0.15)); else o.EventBonus -= 5; break;
                 case 4: if (opt == 0) { o.ExtraWeeks += 3; o.EventBonus += 3; o.Bugs = Math.Max(0, o.Bugs - 0.05); } break;
-                case 5: if (opt == 0) { double c = o.Marketing * 0.05 + B * 0.01; G.PayGame(c, 12); o.MarketingSpent += c; var g = G.Game(o.GameId); if (g) g.hype = Mathf.Clamp(g.hype + 10, 0, 100); } break;
+                case 5: if (opt == 0) { double c = o.Marketing * 0.05 + B * 0.01; G.PayGame(c, 12, "order.marketing"); o.MarketingSpent += c; var g = G.Game(o.GameId); if (g) g.hype = Mathf.Clamp(g.hype + 10, 0, 100); } break;
                 case 6: if (opt == 0) { o.ExtraWeeks -= Math.Min(4, Math.Max(0, o.TotalWeeks - o.WeeksDone - 1)); o.EventBonus -= 3; } else if (opt == 1) o.Marketing += o.Marketing * 0.15; break;
             }
             sub.Morale = G.Clamp(sub.Morale, 0, 100);

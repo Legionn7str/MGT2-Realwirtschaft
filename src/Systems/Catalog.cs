@@ -133,7 +133,7 @@ namespace Realwirtschaft
                 {
                     if (g.publisherID == G.PlayerId)
                     {
-                        G.EarnGame(rev, 3);
+                        G.EarnGame(rev, 3, "catalog.rev");
                         try { g.PayGewinnbeteiligung((long)rev); } catch { }
                     }
                     else
@@ -141,7 +141,7 @@ namespace Realwirtschaft
                         var pub = G.Pub(g.publisherID);
                         double share = pub ? pub.GetShare() : 10;
                         double mineRev = u * share;
-                        G.EarnGame(mineRev, 3);
+                        G.EarnGame(mineRev, 3, "catalog.rev");
                         Market.AddRev(g.publisherID, Math.Max(0, rev - mineRev));
                     }
                 }
@@ -214,7 +214,7 @@ namespace Realwirtschaft
             if (e.SaleUntil >= G.Now) return Loc.T("Es läuft bereits ein Sale.", "A sale is already running.");
             e.SaleDiscount = G.Clamp(discount, 0.1, 0.9);
             e.SaleUntil = G.Now + Math.Max(1, weeks) - 1;
-            G.Pay(5000 * Econ.Cpi(), Book.MiscExpense);
+            G.Pay(5000 * Econ.Cpi(), Book.MiscExpense, "catalog.sale");
             return null;
         }
 
@@ -254,7 +254,7 @@ namespace Realwirtschaft
             if (S.Updates.Any(u => u.GameId == g.myID && !u.Done)) return Loc.T("Für dieses Spiel läuft schon ein Update.", "An update is already running for this game.");
             double cost = UpdateCost(g, scope);
             if (!G.CanPay(cost)) return Loc.T("Nicht genug Geld.", "Not enough money.");
-            G.PayGame(cost, 4);
+            G.PayGame(cost, 4, "catalog.update");
             var u = new UpdateProject { Id = S.NextUpdateId++, GameId = g.myID, Scope = scope, Cost = cost, StartWeek = G.Now, Weeks = UpdateWeeks(g, scope) };
             S.Updates.Add(u);
             News.Add(Loc.T($"Arbeit an „{L(ScopeNames[scope])}“ für „{g.GetNameSimple()}“ begonnen ({G.Weeks(u.Weeks)}).", $"Work on \"{L(ScopeNames[scope])}\" for \"{g.GetNameSimple()}\" started ({G.Weeks(u.Weeks)})."), News.Catalog, G.PlayerId, true);
@@ -319,7 +319,7 @@ namespace Realwirtschaft
                     break;
                 case 1:
                     double cost = t.FirstMonthUnits * Math.Max(1, g.verkaufspreis[0]) * 0.25;
-                    G.Pay(cost, Book.MiscExpense);
+                    G.Pay(cost, Book.MiscExpense, "shitstorm");
                     Reputation.Change(4, Loc.T("Rückerstattungen angeboten", "Refunds offered"));
                     break;
                 case 2:

@@ -75,9 +75,9 @@ namespace Realwirtschaft
             // 2) Eigenes neues Spiel ähnelt einem NPC-Hit → Klon-Vorwurf
             foreach (var g in mine.Where(x => x.weeksOnMarket <= 6 && !X.Cases.Any(c => c.GameId == x.myID)))
             {
-                var orig = G.AllGames.FirstOrDefault(o => o.developerID != G.PlayerId && !Calendar.IsOwn(o) && o.reviewTotal >= 80 && o.maingenre == g.maingenre && o.gameMainTheme == g.gameMainTheme && o.sellsTotal > 500000);
-                if (!orig || !G.Chance(0.06)) continue;
-                double claim = Math.Max(300000 * Econ.Cpi(), ProjectFinanceEstimate(g) * 0.15);
+                var orig = G.AllGames.FirstOrDefault(o => o.developerID != G.PlayerId && !Calendar.IsOwn(o) && o.reviewTotal >= 80 && o.maingenre == g.maingenre && o.subgenre == g.subgenre && o.gameMainTheme == g.gameMainTheme && o.sellsTotal > 500000);
+                if (!orig || !G.Chance(0.025)) continue;
+                double claim = Math.Max(300000 * Econ.Cpi(), ProjectFinanceEstimate(g) * 0.08);
                 var c = New(1, g, orig.developerID, claim, 0.65, false);
                 if (G.Chance(0.1)) c.Injunction = true;
                 AskDefend(c, Loc.T($"{c.Other} wirft dir vor, „{g.GetNameSimple()}“ sei eine Kopie von „{orig.GetNameSimple()}“, und fordert {G.MoneyShort(claim)}." + (c.Injunction ? " Eine einstweilige Verfügung bremst den Verkauf." : ""),
@@ -159,7 +159,7 @@ namespace Realwirtschaft
             var c = X.Cases.FirstOrDefault(x => x.Id == d.A); if (c == null || c.Status != 0) return;
             if (opt == 0)
             {
-                G.Pay(d.X, Book.Legal);
+                G.Pay(d.X, Book.Legal, "legal.settle");
                 c.Status = 3; c.Result = -d.X; c.Injunction = false;
                 News.Add(Loc.T($"{KindName(c.Kind)} beigelegt: Vergleich über {G.MoneyShort(d.X)}.", $"{KindName(c.Kind)} settled for {G.MoneyShort(d.X)}."), News.Company, c.OtherId);
                 return;
@@ -181,7 +181,7 @@ namespace Realwirtschaft
                 // Offene Abwehrfälle ohne Entscheidung laufen bis zur Antwort nicht weiter
                 if (!c.PlayerIsPlaintiff && c.Stage == 0) continue;
                 double fee = LawyerWeekly(c);
-                G.Pay(fee, Book.Legal); c.Costs += fee;
+                G.Pay(fee, Book.Legal, "legal.fees"); c.Costs += fee;
                 if (c.Injunction && G.Now - c.StartWeek > 8) c.Injunction = false;
                 if (G.Now < c.NextStepWeek) continue;
                 bool win = G.Chance(c.WinChance);
@@ -190,7 +190,7 @@ namespace Realwirtschaft
                     if (win)
                     {
                         double award = c.Claim * G.Rand(0.4, 1.0);
-                        G.Earn(award, Book.MiscIncome);
+                        G.Earn(award, Book.MiscIncome, "legal.award");
                         c.Status = 1; c.Result = award;
                         var oc = Market.Get(c.OtherId); if (oc != null) { oc.Cash -= award; oc.PendingShock -= 0.02; }
                         News.Add(Loc.T($"Urteil: {G.CompanyName} gewinnt gegen {c.Other} und erhält {G.MoneyShort(award)}.", $"Verdict: {G.CompanyName} wins against {c.Other} and receives {G.MoneyShort(award)}."), News.Company, c.OtherId, true);
@@ -198,7 +198,7 @@ namespace Realwirtschaft
                     else
                     {
                         double costs = c.Costs * 0.5;   // Prozesskosten der Gegenseite (teilweise)
-                        G.Pay(costs, Book.Legal);
+                        G.Pay(costs, Book.Legal, "legal.costs");
                         c.Status = 2; c.Result = -costs;
                         News.Add(Loc.T($"Urteil: Klage gegen {c.Other} abgewiesen – Spielideen sind nicht geschützt.", $"Verdict: suit against {c.Other} dismissed – game ideas aren't protected."), News.Company, c.OtherId, true);
                     }
@@ -213,7 +213,7 @@ namespace Realwirtschaft
                     else
                     {
                         double dmg = c.Claim * G.Rand(0.6, 1.2);
-                        G.Pay(dmg, Book.Legal);
+                        G.Pay(dmg, Book.Legal, "legal.damages");
                         c.Status = 2; c.Result = -dmg;
                         if (c.Kind == 3) Reputation.Change(-3, Loc.T("Sammelklage verloren", "Class action lost"));
                         if (OwnCorp.IsPublic) OwnCorp.Me.PendingShock -= Math.Min(0.06, dmg / Math.Max(1, OwnCorp.Me.MarketCap) * 2);

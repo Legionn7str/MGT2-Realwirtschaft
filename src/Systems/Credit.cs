@@ -115,7 +115,7 @@ namespace Realwirtschaft
             foreach (var b in OpenBonds.ToList())
             {
                 double c = b.Principal * b.Coupon / 12.0;
-                G.Pay(c, Book.Interest);
+                G.Pay(c, Book.Interest, "bond.coupon");
                 b.InterestPaid += c;
                 if (G.Now >= b.MaturityWeek) Mature(b);
             }
@@ -141,7 +141,7 @@ namespace Realwirtschaft
                 b.Repaid = true;
                 var nb = new Bond { Id = X.NextBondId++, Principal = b.Principal, Coupon = coupon, IssueWeek = G.Now, MaturityWeek = G.Now + 3 * 48, RatingAtIssue = n };
                 X.Bonds.Add(nb);
-                G.Pay(b.Principal * 0.015, Book.Fees);
+                G.Pay(b.Principal * 0.015, Book.Fees, "bond.refi");
                 News.Add(Loc.T($"Anleihe über {G.MoneyShort(b.Principal)} fällig – mangels Liquidität zu {G.Pct(coupon, 2)} für drei Jahre refinanziert.", $"Bond of {G.MoneyShort(b.Principal)} due – refinanced for three years at {G.Pct(coupon, 2)} due to lack of cash."), News.Own, -1, true);
                 return;
             }
@@ -191,7 +191,7 @@ namespace Realwirtschaft
             var b = new Bond { Id = X.NextBondId++, Principal = amount, Coupon = q.Coupon, IssueWeek = G.Now, MaturityWeek = G.Now + years * 48, RatingAtIssue = q.Notch };
             X.Bonds.Add(b);
             G.CapitalFlow(amount, Loc.T("Anleihe begeben", "Bond issued"));
-            G.Pay(q.Fee, Book.Fees);
+            G.Pay(q.Fee, Book.Fees, "bond.fee");
             if (X.Notch < 0 || q.Notch > X.Notch) X.Notch = q.Notch;
             News.Add(Loc.T($"{G.CompanyName} platziert eine {years}-jährige Anleihe über {G.MoneyShort(amount)} mit {G.Pct(q.Coupon, 2)} Kupon (Rating {Name(q.Notch)}).", $"{G.CompanyName} places a {years}-year bond of {G.MoneyShort(amount)} with a {G.Pct(q.Coupon, 2)} coupon (rating {Name(q.Notch)})."), News.Own, -1, true);
             return null;
@@ -205,7 +205,7 @@ namespace Realwirtschaft
             double px = CallPrice(b);
             if (!G.CanPay(px)) return Loc.T("Nicht genug Geld für die vorzeitige Rückzahlung.", "Not enough money for early redemption.");
             G.CapitalFlow(-b.Principal, Loc.T("Anleihe vorzeitig getilgt", "Bond redeemed early"));
-            if (px > b.Principal) G.Pay(px - b.Principal, Book.Interest);
+            if (px > b.Principal) G.Pay(px - b.Principal, Book.Interest, "bond.call");
             b.Repaid = true;
             return null;
         }
