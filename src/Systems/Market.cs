@@ -281,6 +281,7 @@ namespace Realwirtschaft
             double cash = G.UnlimitedMoney ? 0 : G.Money;
             v += cash - (G.M ? G.M.kredit : 0) - Credit.BondDebt();
             v += Math.Min(_playerIp * 0.3, Math.Max(rev, 1e5) * 1.5) + _playerPipe * 0.3;
+            v += Chips.AssetValue();   // Fabriken im Bau, Fabrik-Beteiligungen, laufende Chip-Entwürfe
             // Tochterfirmen
             foreach (var p in G.Publishers) if (G.IsMySub(p)) { var sc = Get(p.myID); if (sc != null) v += sc.PrivateValue > 0 ? sc.PrivateValue * 0.8 : 0; }
             return Math.Max(v, 5e4 * Econ.Cpi());

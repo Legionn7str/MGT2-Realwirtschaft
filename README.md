@@ -6,6 +6,7 @@ Alle Fenster bestehen aus Original-Bauteilen des Spiels (geklonte Fensterrahmen,
 | Reiter | Inhalt |
 |---|---|
 | **Börse & Finanzen** (Aktien-Symbol) | Aktienmarkt · Mein Depot · Meine Firma an der Börse · CEOs & Vorstände · Prognose, Rating & Anleihen · Finanzierungsrunden · Crowdfunding & Publishing · Steuern · Branchenranking & Konjunktur · Wirtschaftsnachrichten |
+| **Halbleiter** (CPU-Symbol) | Übersicht der Chipsparte · Meine Chips · Neuer Chip-Entwurf · Fertigung & Fabriken · Absatz, Konsolen & Verträge · Lizenzen |
 | **Konzern** (Tochterfirmen-Symbol) | Tochterfirmen-Aufträge · Studios gründen · Releasekalender · Vorstand & Führungskräfte · Gamepass-Lizenzen · Plattform-Deals & Abodienste · Katalog & Updates · Live-Service & Seasons · Personal & Tarif · Belegschaft · Recht & Jugendschutz |
 
 Entscheidungen (Meilensteine, Shitstorms, Gewerkschaft, Betriebsprüfung …) erscheinen als Ereignisfenster im Spielstil.
@@ -160,6 +161,22 @@ Entscheidungen (Meilensteine, Shitstorms, Gewerkschaft, Betriebsprüfung …) er
 
 ---
 
+## 22. Halbleiter: eigene Chips entwerfen, fertigen und verkaufen
+- **Chipsparte gründen** (abstrakt, ohne Räume im Studio): Gründungskosten und ein Grundteam, das monatlich bezahlt wird. Das Team sammelt mit jedem fertigen Chip Erfahrung.
+- **Entwurf** wie ein Auftrag: Typ (CPU ab 1976, Grafik ab 1982, Sound 1980–2011, System-on-Chip ab 2005), **Fertigungsknoten** (3 µm 1976 … 1,5 µm 1982 … 350 nm 1995 … 90 nm 2004 … 7 nm 2018 … 2 nm 2025), **Zielleistung** gegenüber der Marktspitze, Budget und Zeit. Die Prognose zeigt Leistung, Chipfläche, Ausbeute, Stückkosten, Marktpreis, Bruttomarge und Respin-Risiko.
+- **Tape-out** bei 85 %: Ein Designfehler erzwingt einen Respin (8–16 Wochen, neue Masken). Neueste Knoten, kurze Zeitpläne und hohe Ziele erhöhen das Risiko.
+- **Echte Größenordnungen**: Entwurfskosten von unter 1 Mio. $ (3 µm) über 50 Mio. $ (32 nm) bis über 500 Mio. $ (5 nm), Waferpreise der Auftragsfertiger (28 nm ≈ 3.000 $, 7 nm ≈ 9.300 $, 5 nm ≈ 16.000 $), Ausbeute nach dem Poisson-Modell (große Chips auf neuen Knoten sind teuer).
+- **Konkurrenz nach dem Mooreschen Gesetz**: Die Marktspitze wird alle ein bis zwei Jahre doppelt so schnell. Ein Chip veraltet also, du brauchst regelmäßig neue Generationen. Die echten Spitzenmodelle aus der Hardware-Liste (Intel, AMD, NVIDIA, ATI, 3dfx …) werden als Vergleich angezeigt.
+- **Fertigung**: beim Auftragsfertiger (ab 1987, davor nur teure Restkapazität) mit einer Zuteilung, die mit deinen Ausgaben wächst, oder in **eigenen Fabriken** (2–3 Jahre Bauzeit, 1980 ≈ 100 Mio. $, 2000 ≈ 2,5 Mrd. $, 2020 ≈ 15 Mrd. $). Eigene Wafer kosten nur die variablen Kosten, dafür laufen Fixkosten und Abschreibung über fünf Jahre. Freie Kapazität verkaufst du an Fremdkunden.
+- **Ausgliedern** (wie AMD → GlobalFoundries 2009): 49 % oder 85 % der Fabrik an Investoren verkaufen, Buchgewinn oder -verlust, weiter dort fertigen lassen und Dividenden aus dem Restanteil kassieren.
+- **Absatz**:
+  - **PC-Markt** mit echten Marktgrößen (z. B. 135 Mio. PC-Prozessoren im Jahr 2000, 45 Mio. Grafikchips 2020) und Durchschnittspreisen. Der Marktanteil hängt stark an der Leistung, dazu Preisstufe und Bekanntheit.
+  - **Eigene Konsolen**: Ein eigener Chip ersetzt den zugekauften und ändert die Stückkosten der Konsole (Ersparnis oder Aufpreis wird angezeigt). Ein starker Chip bringt Hype.
+  - **NPC-Konsolen**: 6–18 Monate vor dem Start einer Konsole gibt es eine Ausschreibung gegen den historischen Lieferanten (z. B. AMD bei PS4/PS5, NVIDIA bei der Switch, ATI bei Xbox 360 und Wii). Bezahlt wird je verkaufter Konsole, Lieferausfälle kosten Vertragsstrafe.
+  - **Lizenzen** nach ARM-Art ab 1990: Einmalzahlung plus Gebühr je Chip. PC-Prozessoren zahlen 5 % x86-Lizenzgebühr.
+- **Ereignisse**: Erdbeben in Taiwan 1999, Tōhoku 2011, Chipkrise 2020–2022 (Zuteilung −30 %, Waferpreise +15 %), Exportkontrollen für chinesische Firmen ab 2020, Patentklagen der Platzhirsche bei hohem Marktanteil.
+- **Bilanz**: Chipfertigung unter „Produktionskosten“, Entwürfe unter „Forschung“, Grundteam unter „Mitarbeiter“, Lizenzgebühren unter „Lizenzen“, Lieferausfälle unter „Vertragsstrafen“, Chipverkäufe und Auftragsfertigung unter „Sonstiges“ (aufklappbar). Fabrikbau ist eine Investition und wird abgeschrieben. In der Bewertung zählen Fabriken im Bau voll, laufende Fabriken anteilig.
+
 ## Balancing (Version 1.2)
 - **Seasons und Battle Pass**: Einnahmen nach Abzug der Store-Gebühr (30 %). Für reine Einzelspieler-Titel lohnen sich Seasons selten, für MMOs und Free-to-Play deutlich mehr.
 - **Crowdfunding**: Bekanntheit wirkt logarithmisch, Rekorde liegen wie in echt bei einigen Millionen Dollar (weiche Obergrenze etwa 7 Mio. $ in heutigen Preisen).
@@ -186,6 +203,7 @@ Im **Mehrspielermodus** ist der Mod inaktiv.
 - Jedes System einzeln an- und ausschaltbar.
 - Lohnindex an/aus und Stärke, Budget- und Zeitskalierung, Börsenvolatilität, Katalogverkäufe.
 - Konjunkturstärke (0 = aus, 1 = historisch, 2 = doppelt).
+- `Systeme/Halbleiter` schaltet die Chipsparte samt drittem Reiter ab.
 
 ## Selbst bauen
 ```bash

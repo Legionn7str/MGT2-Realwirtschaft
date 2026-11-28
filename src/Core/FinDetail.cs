@@ -38,7 +38,7 @@ namespace Realwirtschaft
             return row < 50 ? Loc.T("Sonstiges", "Miscellaneous") : Loc.T("Sonstiges", "Miscellaneous");
         }
 
-        public static bool IsModIndex(int i) => (i >= 40 && i < 50) || (i >= 90 && i < 100);
+        public static bool IsModIndex(int i) => (i >= 30 && i < 50) || (i >= 80 && i < 100);
 
         /// <summary>Standardzeile eines Mod-Index in der Spielbilanz.</summary>
         public static int DefaultRow(int idx)
@@ -50,7 +50,16 @@ namespace Realwirtschaft
                 case (int)Book.PassLicenses: return 7;   // Lizenzen
                 case (int)Book.UpdateProjects: return 2; // Entwicklung
                 case (int)Book.LiveService: return 58;   // In-App-Käufe
+                case (int)Book.ChipCosts: return 12;     // Produktionskosten
+                case (int)Book.ChipRnD: return 3;        // Forschung
+                case (int)Book.FabOps: return 12;
+                case (int)Book.ChipStaff: return 4;      // Mitarbeiter
+                case (int)Book.ChipRoyalty: return 7;    // Lizenzen
+                case (int)Book.ChipPenalty: return 8;    // Vertragsstrafen
+                case (int)Book.ChipLicenseIncome: return 55;
             }
+            if (idx >= 30 && idx < 40) return 9;
+            if (idx >= 80 && idx < 90) return 56;
             if (idx >= 40 && idx < 50) return 9;
             if (idx >= 90 && idx < 100) return 56;
             return idx;
@@ -62,6 +71,7 @@ namespace Realwirtschaft
             ["board.salary"] = 4, ["remote.stipend"] = 4, ["equity.payout"] = 4, ["remote.equip"] = 1,
             ["studio.idle"] = 16, ["studio.found"] = 16, ["age.cut"] = 2, ["catalog.sale"] = 5,
             ["crowd.rewards"] = 12, ["crowd.campaign"] = 5, ["platform.breach"] = 8,
+            ["chip.patent"] = 9,
         };
 
         public static int RowFor(int idx, string key) => RowOverride.TryGetValue(key, out int r) ? r : DefaultRow(idx);
@@ -139,6 +149,29 @@ namespace Realwirtschaft
             ["legal.damages"] = new[] { "Schadensersatz (verloren)", "Damages (lost)" },
             ["legal.costs"] = new[] { "Prozesskosten der Gegenseite", "Opponent's court costs" },
             ["legal.award"] = new[] { "Schadensersatz (gewonnen)", "Damages (won)" },
+            // Halbleiter
+            ["chip.wafers"] = new[] { "Wafer beim Auftragsfertiger", "Foundry wafers" },
+            ["chip.fabvar"] = new[] { "Wafer aus eigener Fabrik (variabel)", "Own fab wafers (variable)" },
+            ["chip.pack"] = new[] { "Verpackung und Test", "Packaging and test" },
+            ["chip.spot"] = new[] { "Spotmarkt bei Engpässen", "Spot market during shortages" },
+            ["chip.design"] = new[] { "Chip-Entwürfe", "Chip designs" },
+            ["chip.staff"] = new[] { "Grundteam Halbleitersparte", "Semiconductor core team" },
+            ["chip.found"] = new[] { "Gründung Halbleitersparte", "Semiconductor division founding" },
+            ["chip.x86"] = new[] { "x86-Lizenzgebühren", "x86 royalties" },
+            ["chip.penalty"] = new[] { "Vertragsstrafen Lieferausfall", "Supply shortfall penalties" },
+            ["chip.patent"] = new[] { "Patentstreit Chips", "Chip patent dispute" },
+            ["chip.pc"] = new[] { "Chipverkäufe PC-Markt", "Chip sales PC market" },
+            ["chip.mobile"] = new[] { "Chipverkäufe Mobil/Handheld", "Chip sales mobile/handheld" },
+            ["chip.console"] = new[] { "Chiplieferungen an Konsolenhersteller", "Chip supply to console makers" },
+            ["chip.license"] = new[] { "Lizenzgebühren eigener Designs", "Royalties on own designs" },
+            ["chip.upfront"] = new[] { "Lizenz-Einmalzahlungen", "Upfront licence fees" },
+            ["fab.ops"] = new[] { "Fixkosten eigener Fabriken", "Own fab fixed costs" },
+            ["fab.depr"] = new[] { "Abschreibung Fabriken", "Fab depreciation" },
+            ["fab.close"] = new[] { "Stilllegung Fabrik", "Fab closure" },
+            ["fab.foundry"] = new[] { "Fremdaufträge eigener Fabriken", "Third-party wafers in own fabs" },
+            ["fab.spin"] = new[] { "Ausgliederung Fabrik (Buchgewinn)", "Fab spin-off (book gain)" },
+            ["fab.spinloss"] = new[] { "Ausgliederung Fabrik (Buchverlust)", "Fab spin-off (book loss)" },
+            ["fab.dividend"] = new[] { "Dividende ausgegliederter Fabriken", "Dividends from spun-off fabs" },
         };
 
         /// <summary>Namen der alten Sammelkategorien (Buchungen ohne Unterposten).</summary>
@@ -165,6 +198,17 @@ namespace Realwirtschaft
                 case Book.Crowdfunding: return Loc.T("Crowdfunding", "Crowdfunding");
                 case Book.DealIncome: return Loc.T("Deals und Verkäufe", "Deals and sales");
                 case Book.LiveService: return Loc.T("Live-Service", "Live service");
+                case Book.ChipCosts: return Loc.T("Chipfertigung", "Chip manufacturing");
+                case Book.ChipRnD: return Loc.T("Chip-Entwicklung", "Chip design");
+                case Book.FabOps: return Loc.T("Betrieb eigener Fabriken", "Own fab operations");
+                case Book.FabDepreciation: return Loc.T("Abschreibung Fabriken", "Fab depreciation");
+                case Book.ChipStaff: return Loc.T("Halbleitersparte (Grundteam)", "Semiconductor division (core team)");
+                case Book.ChipRoyalty: return Loc.T("Chip-Lizenzgebühren", "Chip royalties");
+                case Book.ChipPenalty: return Loc.T("Lieferausfälle und Patente", "Supply shortfalls and patents");
+                case Book.ChipSales: return Loc.T("Chipverkäufe", "Chip sales");
+                case Book.ChipLicenseIncome: return Loc.T("Chip-Lizenzen", "Chip licensing");
+                case Book.FoundryIncome: return Loc.T("Auftragsfertigung", "Foundry services");
+                case Book.ChipDeals: return Loc.T("Fabrik-Beteiligungen", "Fab holdings");
             }
             return Loc.T("Sonstiges", "Miscellaneous");
         }

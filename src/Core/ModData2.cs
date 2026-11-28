@@ -12,6 +12,9 @@ namespace Realwirtschaft
         // ---------------------------------------------------------- Bilanz-Unterposten (seit 1.2)
         public FinLog Fin = new FinLog();
 
+        // ---------------------------------------------------------- Halbleiter (seit 1.3)
+        public ChipState Chip = new ChipState();
+
         // ---------------------------------------------------------- Konjunktur
         public double Demand = 1.0;
         public string DemandPhase = "";

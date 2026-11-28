@@ -1,6 +1,6 @@
 # Konzept „Halbleiter“ – eigene Chip- und Hardwaresparte
 
-Stand: 27.11.2026 · Status: **Konzept, noch nicht umgesetzt** · Idee des Nutzers: selbst zum Chip-/Hardwarehersteller werden, Chips erforschen und dann selbst bauen oder fremdfertigen lassen.
+Stand: 29.11.2026 · Status: **in Version 1.3.0 umgesetzt** (Phasen 1–3 bis auf echte Chipfirmen an der Börse und den Bonus durch ein Hardware-Labor) · Idee des Nutzers: selbst zum Chip-/Hardwarehersteller werden, Chips erforschen und dann selbst bauen oder fremdfertigen lassen.
 
 ## Ausgangslage im Spiel (aus dem dekompilierten Code)
 - **Komponenten** (`hardware.cs`) werden aus `Mad Games Tycoon 2_Data/RealismMod/Text/DATA/Hardware.txt` geladen (UTF-8 mit BOM, CRLF). Der Realism Mod hat **221 Einträge** mit den Feldern `[ID] [TYP] [NAME xx] [DATE] [RES POINTS] [PRICE] [DEV COSTS] [TECHLEVEL]`.

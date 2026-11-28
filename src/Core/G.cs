@@ -12,6 +12,7 @@ namespace Realwirtschaft
     {
         public static bool De = true;
         public static string T(string de, string en) => De ? de : en;
+        public static System.Globalization.CultureInfo Culture => System.Globalization.CultureInfo.GetCultureInfo(De ? "de-DE" : "en-US");
 
         public static void Detect()
         {
@@ -25,6 +26,18 @@ namespace Realwirtschaft
     /// <summary>Buchungskategorien. 40-49 Ausgaben / 90-99 Einnahmen sind vom Spiel ungenutzt.</summary>
     public enum Book
     {
+        // Halbleiter (Indizes, die das Spiel nicht nutzt)
+        ChipCosts = 30,         // Wafer, Verpackung, Test, Spotmarkt
+        ChipRnD = 31,           // Chip-Entwürfe
+        FabOps = 32,            // Fixkosten eigener Fabriken
+        FabDepreciation = 33,   // Abschreibung (nicht zahlungswirksam)
+        ChipStaff = 34,         // Grundteam der Sparte
+        ChipRoyalty = 35,       // x86-Lizenzgebühren
+        ChipPenalty = 36,       // Lieferausfälle, Patentvergleiche
+        ChipSales = 80,
+        ChipLicenseIncome = 81,
+        FoundryIncome = 82,
+        ChipDeals = 83,         // Ausgliederung, Dividenden der Fabrik
         Taxes = 40,
         Fees = 41,
         PassLicenses = 42,
@@ -182,6 +195,26 @@ namespace Realwirtschaft
             if (a <= 0 || !M) return;
             M.Earn(a, what);
             if (detail != null) FinDetail.Record(FinDetail.EarnRow(what), detail, a);
+        }
+
+        /// <summary>Nicht zahlungswirksame Buchung (z. B. Abschreibung): erscheint in der Bilanz, ändert das Geld nicht.</summary>
+        public static void BookNonCash(double amount, Book cat, string detail = null)
+        {
+            long a = (long)Math.Round(amount);
+            if (a <= 0 || !M) return;
+            M.finanzenMonat[(int)cat] += a;
+            M.finanzenJahr[(int)cat] += a;
+            State.S?.Ledger.Add(cat.ToString(), (int)cat >= 50 ? a : -a);
+            FinDetail.Record((int)cat, detail ?? cat.ToString(), a);
+        }
+
+        public static IEnumerable<platformScript> Platforms
+        {
+            get
+            {
+                if (!M || M.arrayPlatformsScripts == null) yield break;
+                foreach (var p in M.arrayPlatformsScripts) if (p) yield return p;
+            }
         }
 
         /// <summary>Kapitalbewegung ohne Gewinn/Verlust (Aktienkauf, Kapitalerhöhung, Kredite).</summary>

@@ -6,6 +6,7 @@ Gewünscht: Aktiensystem mit Graphen, Beteiligungen, CEOs (echte Personen) und A
 Kosten sollen sich realistisch über die Jahre entwickeln.
 Zweite Ausbaustufe (Version 1.1.0, 27.11.): Jahresprognose, Kreditrating und Anleihen, eigener Vorstand, Manager abwerben, Auftragsarten Add-on/Port/GOTY/Season, Co-Development, Studios an echten Standorten, Releasekalender, Crowdfunding, Publishing-Vorschuss, konkurrierende Abodienste, Seasons für Katalogspiele, Jugendschutz je Land, Mitarbeiteraktien, Entlassungen mit Abfindung je Land, Remote-Arbeit, Konjunktur auf Verkäufe, Plattform-Deals, aktivere Rivalen, Rechtsstreitigkeiten, Branchenranking und Jahresbericht. Ausdrücklicher Wunsch: Alles soll sich ins Spiel einfügen, **die Zahlen sollen realistisch sein und keine Firma eine unsinnige Bewertung bekommen.**
 Der Chiphersteller ([KONZEPT_HALBLEITER.md](KONZEPT_HALBLEITER.md)) ist auf später verschoben.
+Version 1.3.0 (29.11.): **Halbleitersparte** nach [KONZEPT_HALBLEITER.md](KONZEPT_HALBLEITER.md), Phasen 1–3 weitgehend (ohne echte Chipfirmen an der Börse). Entscheidungen ohne Rückfrage getroffen: abstrakte Sparte, dritter Reiter „Halbleiter“, eigene Chips nur in den Mod-Daten.
 Version 1.2.0 (29.11.): Balancing-Durchsicht (Ziel: realistisch, auf Dauer weder zu schwer noch zu leicht) und bessere Eingliederung: aufklappbare Aufschlüsselung von „Sonstiges“ in den Bilanzfenstern, Mod-Buchungen in den passenden Spielzeilen.
 **Der Mod soll auf Deutsch sein.**
 
@@ -19,7 +20,7 @@ Version 1.2.0 (29.11.): Balancing-Durchsicht (Ziel: realistisch, auf Dauer weder
 
 ## Projekt
 Quellcode: `~/Dokumente/MGT2-Mods/MGT2_Realwirtschaft/` (seit 27.11. dauerhaft gesichert). Build: `dotnet build -c Release` → `bin/Release/net472/MGT2Realwirtschaft.dll` → nach `BepInEx/plugins/` kopieren.
-Rund 14.100 Zeilen C# (Version 1.2.0). Alle Texte laufen über `Loc.T("Deutsch", "English")`.
+Rund 15.600 Zeilen C# (Version 1.3.0). Alle Texte laufen über `Loc.T("Deutsch", "English")`.
 
 | Datei | Inhalt |
 |---|---|
@@ -30,6 +31,10 @@ Rund 14.100 Zeilen C# (Version 1.2.0). Alle Texte laufen über `Loc.T("Deutsch",
 | `src/Core/State.cs` | Speichern/Laden als JSON pro Slot: `persistentDataPath/Realwirtschaft/savegameN.json` |
 | `src/Core/Sim.cs` | Taktgeber Woche/Monat/Jahr, `EnsureInit` (Weltaufbau im ersten Frame im Spiel), `Runtime.Update` |
 | `src/Core/Hooks.cs` | Harmony-Patches der ersten Ausbaustufe (21) |
+| `src/Core/ModData3.cs` | `ChipState` (in `ExtState.Chip`): Sparte, `ChipDesign`, `Fab`, `ChipContract`, `OwnConsoleChip`, `ChipLicense` |
+| `src/Systems/ChipTech.cs` | Knoten und Einführungsjahre, Waferpreise, Fehlerdichte und Ausbeute (Poisson), Chipfläche, Entwurfskosten, Fabrikkosten, Marktspitze (Moore), Marktgrößen und Durchschnittspreise, Krisen, historische Konsolen-Lieferanten, Spitzenmodell aus `hardware`-Arrays |
+| `src/Systems/Chips.cs` | Sparte, Entwürfe (Tape-out/Respin), Produktion je Woche (Kapazität: Verträge vor eigenen Konsolen vor PC-Markt), Fabrikbau/-betrieb/Ausgliederung/Stilllegung, Ausschreibungen für NPC-Konsolen, Lizenzen, Patente, Ereignisse, `AssetValue` für die Bewertung, `AdjustProductionCost` |
+| `src/UI/ChipWindow.cs` | Fenster mit Gründung, Übersicht, Chips, Neuer Entwurf (Live-Prognose), Fertigung, Absatz & Konsolen, Lizenzen |
 | `src/Core/FinDetail.cs` | Unterposten aller Mod-Buchungen (`G.Pay/Earn(..., detail)`), Zuordnung zu Spielzeilen (`DefaultRow`, `RowOverride`), Rollen mit `ResetMonatsbilanz`/`ResetJahresbilanz`, `FoldInto` für die Bilanzanzeige |
 | `src/UI/FinancePanel.cs` | Klickfläche „Sonstiges [+]“ in Monats-/Jahresbilanz und Jahresabschluss, aufklappbares Seitenfenster mit Unterposten |
 | `src/Core/Hooks2.cs` | Transpiler auf `gameScript.SellGame` (hängt an das erste `ldc.r4 0.07` den Faktor `Macro.SellFactor` an, warnt im Log, wenn die Stelle fehlt), Bürokosten-Faktor auf `objectScript.Monatskosten`, Abfindung bei `characterScript.Entlassen` |
@@ -78,6 +83,9 @@ Rund 14.100 Zeilen C# (Version 1.2.0). Alle Texte laufen über `Loc.T("Deutsch",
 - **Wertung**: `gameScript.CalcReview` – Kategorie = Punkte / (14000·ReviewCurve/100) für NPC. Prognose über `CalcReview(true)` + `ClearReview()`.
 - **Verkauf**: `gameScript.SellGame` – Nachfrage sinkt quadratisch, bei 0 folgt `RemoveFromMarket` (unser Hook schickt das Spiel in den Katalog).
 - **Gamepass**: nur eigene IPs (`CanBeInGamePass`, unser Postfix erlaubt lizenzierte Spiele). Abos über `VerteileAbosAufServer`.
+- **Konsolen**: `platformScript.GetAktuellProductionsCosts()` (Stückkosten, Grenzen 59–2000; unser Postfix zieht die Chip-Ersparnis ab), `SellPlayer` bucht `units × Kosten` (Pay 23) und `units × verkaufspreis` (Earn 9). NPC-Konsolen erhöhen `units` in `SellNPC`. Komponenten: `component_cpu/gfx/…` (Index in `hardware`). Release: `date_year/date_month`, vorher `isUnlocked == false`. `GetManufacturer()`, `OwnerIsNPC()`.
+- **Hardware-Liste**: `mainScript.hardware_` mit `hardware_TYP` (0 CPU, 1 GPU, 4 Sound …), `hardware_TECH`, `hardware_DATE_YEAR/MONTH`, `GetName(i)`.
+- **Bilanz-Indizes der Chipsparte**: Ausgaben 30–36, Einnahmen 80–83 (vom Spiel ungenutzt), eingeordnet über `FinDetail.DefaultRow`. `G.BookNonCash` bucht Abschreibungen ohne Geldfluss, Fabrikbau läuft über `G.CapitalFlow`.
 - **Bewertung** (`Market.OperatingValue`): normalisierter Gewinn (TTM/Vorjahr/12 % Marge), KGV 5–40, EV/Umsatz 0,25–6, Pipeline ×0,3, IP höchstens 1,5× Umsatz. Jährlicher Log-Eintrag „Bewertungs-Check“.
 - **Altersfreigabe**: `usk` 0–5 (5 = drastisch). `portExist[0]` PC-Port, `[1]` Handy, `[2]` Arcade. `CalcReview` bricht ab, wenn `reviewTotal > 0` (GOTY übernimmt die Wertung). `publisher_` in `mainScript` ist privat (Traverse).
 - **UI**: Menüs sind direkte Kinder von `CanvasInGameMenu` (`GUI_Main`, `uiObjects[]`). Untere Leiste: `GUI_Main.guiMainButtons_` (HorizontalLayoutGroup). `setText` überschreibt Texte (wird entfernt), Tooltip-Komponente `tooltip.c`.
@@ -85,6 +93,7 @@ Rund 14.100 Zeilen C# (Version 1.2.0). Alle Texte laufen über `Loc.T("Deutsch",
 - **Referenzmaterial** liegt in `~/Dokumente/MGT2-Mods/Referenz/`: `Spielcode_Realism/` und `Spielcode_Vanilla/` (dekompiliertes Assembly-CSharp), `UI-Szene/` (UI-Baum `tree_canvas.txt` samt JSON-Rohdaten, `prefabs.txt`, `sprites.txt`) und `Skripte/` (UnityPy-Auswerteskripte). Nicht mitgesichert, weil jederzeit neu installierbar: ilspycmd (`dotnet tool install --tool-path <ordner> ilspycmd`) und die Python-venv mit UnityPy (`pip install UnityPy`).
 
 ## Status
+- **Version 1.3.0** (29.11.): Halbleitersparte. Build ohne Fehler, DLL installiert, **im Spiel noch nicht getestet**. Erwartet im Log: 27 Patches aktiv. Stückkosten und Margen außerhalb des Spiels nachgerechnet (Bruttomargen 40–74 % am Marktpreis, neuester Knoten weniger profitabel als der vorletzte).
 - **Version 1.2.0** (29.11.): Balancing-Patch und aufklappbare Bilanz-Aufschlüsselung. Build ohne Fehler, DLL installiert, **im Spiel noch nicht getestet** (die Klickfläche über „Sonstiges“ wird aus den Zeilen des Textgenerators berechnet, Position im Spiel prüfen). Erwartet im Log: 26 Patches aktiv.
 - **Version 1.1.0** (27.11., abends): alle Wünsche der zweiten Ausbaustufe umgesetzt, Build mit 0 Fehlern und 0 Warnungen, DLL bei geschlossenem Spiel installiert. **Im Spiel noch nicht getestet.** Erwartet im Log: 24 Patches aktiv, Zeilen „Bewertungs-Check“ zum Jahreswechsel, keine Warnung zum SellGame-Faktor.
 - Kompiliert ohne Fehler. Alle Hook-Ziele existieren in Vanilla und Realism.
@@ -95,6 +104,7 @@ Rund 14.100 Zeilen C# (Version 1.2.0). Alle Texte laufen über `Loc.T("Deutsch",
 - Rückmeldung des Nutzers zum Aussehen der Fenster und zum Balancing einarbeiten.
 - Lohnindex (Standard 0,45) und Steuern verändern bestehende Spielstände spürbar. Ggf. nachjustieren.
 - Version 1.1.0 im Spiel testen: neue Menüpunkte (Börse & Finanzen 10, Konzern 11), Auftragsformular mit neuen Arten und Co-Development, Konjunkturfaktor in den Verkäufen, Bewertungs-Check im Log.
-- Später: Chiphersteller ([KONZEPT_HALBLEITER.md](KONZEPT_HALBLEITER.md)), feindliche Übernahme gegen den Spieler, Leerverkäufe, Early Access, Tooltips/Hilfe.
+- Halbleiter offen: echte Chipfirmen (Intel, AMD, NVIDIA, TSMC …) als handelbare Firmen an der Börse, Hardware-Labor im Studio als Bonus.
+- Später: feindliche Übernahme gegen den Spieler, Leerverkäufe, Early Access, Tooltips/Hilfe.
 - Behoben (27.11., 17:32): Im Lade-/Neues-Spiel-Menü ist `uiObjects[151]` (Startmenü) schon aus, deshalb baute `Runtime.Update` per `State.Ensure()` eine leere Welt („1 Firmen“). Jetzt entsteht der Zustand nur noch über `savegameScript.Load`, `mainScript.InitNewGame` (nur aus `Menu_NewGameSettings` aufgerufen) oder den ersten Wochentakt.
 - Zweiter Testlauf (17:11–17:31): Slot 3 ohne Mod-Daten geladen (100 Firmen), danach neues Spiel (110 Firmen). Keine Fehler im Log.

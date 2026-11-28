@@ -65,6 +65,16 @@ namespace Realwirtschaft.UI
                 new KeyValuePair<string, Action>(Loc.T("Belegschaft: Entlassungen, Remote, Beteiligung", "Workforce: layoffs, remote, equity"), () => Windows.Workforce.Open()),
                 new KeyValuePair<string, Action>(Loc.T("Recht & Jugendschutz", "Legal & age ratings"), () => Windows.Legal.Open()),
             }));
+            if (Cfg.Chips.Value)
+                _buttons.Add(Create(stat, "RW_ButtonChips", "iconHardwareCPU", Loc.T("Halbleiter", "Semiconductors"), new List<KeyValuePair<string, Action>>
+                {
+                    new KeyValuePair<string, Action>(Loc.T("Übersicht der Chipsparte", "Chip division overview"), () => { Windows.Semi.SetTab(0); Windows.Semi.Open(); }),
+                    new KeyValuePair<string, Action>(Loc.T("Meine Chips", "My chips"), () => { Windows.Semi.SetTab(1); Windows.Semi.Open(); }),
+                    new KeyValuePair<string, Action>(Loc.T("Neuer Chip-Entwurf", "New chip design"), () => { Windows.Semi.SetTab(2); Windows.Semi.Open(); }),
+                    new KeyValuePair<string, Action>(Loc.T("Fertigung & Fabriken", "Manufacturing & fabs"), () => { Windows.Semi.SetTab(3); Windows.Semi.Open(); }),
+                    new KeyValuePair<string, Action>(Loc.T("Absatz, Konsolen & Verträge", "Sales, consoles & contracts"), () => { Windows.Semi.SetTab(4); Windows.Semi.Open(); }),
+                    new KeyValuePair<string, Action>(Loc.T("Lizenzen", "Licensing"), () => { Windows.Semi.SetTab(5); Windows.Semi.Open(); }),
+                }));
 
             // Leiste verbreitern, linke Kante bleibt stehen
             var rt = (RectTransform)_bar;

@@ -5,6 +5,16 @@ using HarmonyLib;
 
 namespace Realwirtschaft
 {
+    /// <summary>Eigene Chips in eigenen Konsolen senken (oder erhöhen) die Stückkosten.</summary>
+    [HarmonyPatch(typeof(platformScript), "GetAktuellProductionsCosts")]
+    static class P_ConsoleChipCost
+    {
+        static void Postfix(platformScript __instance, ref int __result)
+        {
+            try { if (State.Active) __result = Chips.AdjustProductionCost(__instance, __result); } catch { }
+        }
+    }
+
     // ======================================================================= Nachfrage (Konjunktur, Deals, Jugendschutz …)
     /// <summary>
     /// SellGame startet mit dem Grundfaktor <c>float num = 0.07f</c>, der später genau einmal auf die Nachfrage

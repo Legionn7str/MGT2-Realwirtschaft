@@ -182,6 +182,7 @@ namespace Realwirtschaft.UI
         public static readonly SeasonsWindow Seasons = new SeasonsWindow();
         public static readonly WorkforceWindow Workforce = new WorkforceWindow();
         public static readonly LegalWindow Legal = new LegalWindow();
+        public static readonly ChipWindow Semi = new ChipWindow();
 
         static ModWindow _scrollWin; static float _scrollPos = -1; static int _scrollFrames;
         static float _tickTimer;
