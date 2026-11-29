@@ -3,15 +3,18 @@
 Ein großer Wirtschafts-Mod (BepInEx 5), der die Sandbox näher an die Realität bringt. Er läuft mit dem Spiel **und** mit dem Realism Mod.
 Alle Fenster bestehen aus Original-Bauteilen des Spiels (geklonte Fensterrahmen, Tabs, Knöpfe, Listenzeilen, Dropdowns, Schieberegler). Geöffnet werden sie über **neue Reiter in der unteren Leiste** rechts neben „Statistik“, nicht über F-Tasten.
 
+Seit 1.8 ist die Leiste nach Fragen sortiert. In jedem Menü gliedern blaue Zwischenüberschriften die Einträge, rote Zahlen auf den Knöpfen zeigen, wo etwas ansteht.
+
 | Reiter | Inhalt |
 |---|---|
-| **Börse & Finanzen** (Aktien-Symbol) | Aktienmarkt · Mein Depot · Meine Firma an der Börse · CEOs & Vorstände · Prognose, Rating & Anleihen · Finanzierungsrunden · Crowdfunding & Publishing · Steuern · Branchenranking & Konjunktur · Wirtschaftsnachrichten |
+| **Übersicht** (Statistik-Symbol, seit 1.8) | Cockpit: was ansteht · Wochenberichte · Jahresbilanzen (Archiv) · Spiel-Details · Features dieses Spielstands |
+| **Finanzen** (Aktien-Symbol) | *Börse*: Aktienmarkt · Mein Depot & Leerverkäufe · CEOs & Vorstände · Wirtschaftsnachrichten · *Kapital*: Meine Firma an der Börse · Finanzierungsrunden · Prognose, Rating & Anleihen · Crowdfunding & Publishing · *Staat & Markt*: Steuern · Branchenranking & Konjunktur |
+| **Konzern** (Tochterfirmen-Symbol) | *Firmen*: Tochterfirmen-Aufträge · Studios gründen · Tochter an die Börse bringen · Vorstand & Führungskräfte · Konzernabteilungen · *Personal*: Personal & Tarif · Belegschaft · *Recht*: Recht & Jugendschutz |
+| **Spiele & Vertrieb** (Spiele-Symbol, seit 1.8) | *Planung*: Releasekalender · *Vertrieb*: PC-Stores · Meine Spiele in den Stores · Eigener Store · Plattform-Deals & Abodienste · Gamepass-Lizenzen · *Nach dem Release*: Katalog & Updates · Live-Service & Seasons · Steam-Sales · Mod-Support & Workshop · IPs kaufen & verkaufen (Spielmenü) |
+| **Markt & Branche** (Online-Vertrieb-Symbol) | Messen & Ankündigungen · Game Awards · Insolvenzauktionen · Wertungsboni · Genre-Kompass (mit Sandbox-Wissen) |
+| **Fans & Medien** (Messe-Symbol) | *Medien*: Streamer & Let's Plays · Reviews & Early Access · Verfilmungen & Serien · Fan-Convention · *E-Sport*: Übersicht & Weltmarkt · Turniere · Ligen · Szene & Lizenzen · Eigenes Team |
+| **Produktion** (Grafikstudio-Symbol) | *Auslagerung*: Übersicht & Kosten · Dienstleister-Markt · Laufende Aufträge · Server & Live-Betrieb · Tochterstudios helfen mit · IP-Aufträge an Fremdstudios · Support & Fanshop · Werbeagenturen · Alle Verträge · *Technik*: KI-Werkzeuge |
 | **Halbleiter** (CPU-Symbol) | Übersicht der Chipsparte · Meine Chips · Neuer Chip-Entwurf · Fertigung & Fabriken · Absatz, Konsolen & Verträge · Lizenzen |
-| **Auslagerung** (Grafikstudio-Symbol) | Übersicht & Kosten · Dienstleister-Markt · Laufende Aufträge · Server mieten & Live-Betrieb · Tochterstudios helfen mit · IP-Aufträge an Fremdstudios · Support & Fanshop auslagern · Werbeagenturen · Alle Verträge steuern |
-| **Branche** (Online-Vertrieb-Symbol) | PC-Stores & Marktanteile · Meine Spiele in den Stores · Eigener Store · Messen & Ankündigungen · Game Awards · Streamer & Let's Plays · Insolvenzauktionen · Wertungsboni · Genre-Kompass (mit Sandbox-Wissen) |
-| **E-Sport** (Meisterschafts-Symbol) | Übersicht & Weltmarkt · Turniere ausrichten · Ligen · Szene & Lizenzen · Eigenes Team |
-| **Medien & Fans** (Messe-Symbol, seit 1.7) | Verfilmungen & Serien · Reviews & Early Access · KI-Werkzeuge · Fan-Convention |
-| **Konzern** (Tochterfirmen-Symbol) | Tochterfirmen-Aufträge · Studios gründen · Releasekalender · Vorstand & Führungskräfte · Gamepass-Lizenzen · Plattform-Deals & Abodienste · Katalog & Updates · Live-Service & Seasons · Personal & Tarif · Belegschaft · Recht & Jugendschutz · Konzernabteilungen: Marketing & Recht · Features dieses Spielstands |
 
 Entscheidungen (Meilensteine, Shitstorms, Gewerkschaft, Betriebsprüfung …) erscheinen als Ereignisfenster im Spielstil.
 
@@ -294,6 +297,47 @@ Entscheidungen (Meilensteine, Shitstorms, Gewerkschaft, Betriebsprüfung …) er
 - **Wirkung wie die Plätze 1–4**: Je nach Komplexität steigt der Entwicklungsaufwand um 10, 30 oder 60 % der Grundpunkte. Die Verkäufe steigen nach Marktanteil und Genre-Eignung, gerechnet mit der Formel des Spiels (höchstens verdoppelt). Bei neuen Spielen wird das Devkit-Entgelt beim Entwicklungsstart fällig, während der Entwicklung sofort. Beim Entfernen gibt es nichts zurück, der Mehraufwand entfällt.
 - Die Plätze 5–8 gibt es erst, wenn der vierte Plattform-Platz erforscht ist. Sie gelten nicht für Auftragsspiele, Add-ons, Bundles und Budget-Versionen. Das Spiel kennt fest vier Plätze, deshalb führt die Mod die Zusatzplätze selbst; das Spiel selbst listet sie nicht.
 
+## 40. Cockpit, Wochenberichte und Jahresbilanzen (seit 1.8)
+- **Cockpit** (Übersicht → Cockpit): Kasse, Firmenwert, Aktienkurs, Spiele, Mitarbeiter und das Jahresergebnis bis heute auf einen Blick. Darunter steht, **was ansteht** (offene Angebote, Nachschussforderungen, Messen ohne Ankündigung, fertige Spiele, schwache Starts, auslaufende Raten …), dazu die nächsten Termine und Schnellzugriffe. Jede Zeile führt per Klick ins passende Fenster.
+- **Wochenberichte**: Jede Woche entsteht ein Bericht mit Geldbewegung, Einnahmen, Ausgaben, Kurs und drei Abschnitten: Wichtig, Deine Spiele (Topseller, Releases) und Meldungen. Alte Berichte lassen sich jederzeit wieder öffnen (Jahr wählen, vor/zurück blättern), jede Zeile ist ein Link ins passende Fenster. Die Ticker-Meldungen der Mod landen gebündelt im Bericht statt einzeln auf dem Bildschirm (Schalter `Systeme/TickerImWochenbericht`). Berichte älter als zehn Jahre werden auf das Wichtigste gekürzt.
+- **Jahresbilanzen**: Zum Jahreswechsel archiviert die Mod die komplette Jahresbilanz – **alle Posten des Spiels und alle Unterposten der Mod**, dazu Kennzahlen (Kasse, Firmenwert, Kurs, Marktkapitalisierung, Schulden, Mitarbeiter, Releases, Awards, Fans, Durchschnittswertung, Steuern, Rang), die Top-Spiele und eine Tabelle **nach System** (Stores, E-Sport, Halbleiter, Auslagerung, Börse …, sortierbar). Ein Diagramm zeigt Umsatz und Ergebnis über alle Jahre, jede Kennzahl steht mit der Änderung zum Vorjahr da. Das Archiv bleibt für immer im Spielstand: 2050 lässt sich die Bilanz von 2000 noch öffnen. Das laufende Jahr erscheint als vorläufige Bilanz. Archiviert wird ab der Installation von 1.8, ältere Jahre gibt es nicht.
+- Die rote Zahl auf „Übersicht“ zählt Hinweise und ungelesene Wochenberichte.
+
+## 41. Spiel-Details (seit 1.8)
+- Alles zu einem Spiel auf einer Seite: Entwicklungsstand oder Wertung, Spielerwertung, Verkäufe, Umsatz, Kosten, Ergebnis, Preis, IP-Punkte, warum sich das Spiel gerade besser oder schlechter verkauft, alle Plattformen (auch 5–8) und Karten für Stores, Steam-Sales, Mod-Support, Katalog, Awards, Verfilmungen, Reviews/Early Access und E-Sport, jeweils mit Knopf „Öffnen“.
+- Erreichbar über Übersicht → Spiel-Details oder über den neuen Knopf **„Details“ im Umsatzfenster** eines Spiels. Von den Details geht es zurück in die Umsatzansicht des Spiels und zum IP-Handel.
+- Plattformen 5–8 erscheinen jetzt auch im Tooltip eines Spiels und im Umsatzfenster unter Entwickler/Publisher.
+
+## 42. Steam-Sales (seit 1.8)
+- Winter-Sale ab 2007, Sommer-Sale ab 2010 (je zwei Wochen), Herbst-Sale ab 2013 und Frühlings-Sale ab 2021 (je eine Woche). Vier Wochen vorher kommt eine Erinnerung.
+- Unter Spiele & Vertrieb → Steam-Sales meldest du eigene PC-Spiele mit 10–90 % Rabatt an (Spiele im Handel seit mindestens vier Wochen und Katalogspiele, nicht Free-to-Play). Wahlweise nimmt die Mod automatisch alle Spiele mit einem Standardrabatt.
+- Wirkung: höhere Nachfrage je nach Rabatt und Wertung, mit Glück ein Platz auf der Startseite. Nach dem Sale sinkt die Nachfrage kurz, weil viele schon gekauft haben. Die Preise werden danach wiederhergestellt, jeder Sale steht mit Verkäufen und Umsatz in der Historie.
+
+## 43. Mod-Support und Workshop (seit 1.8)
+- Ab 1993 lassen sich **Mod-Tools** veröffentlichen, ab 2011 zusätzlich **Mod-Portal und Workshop**. Beides kostet einmalig (nach Spielgröße) und monatlich für die Community-Betreuung.
+- Die Zahl der Fan-Mods wächst mit Verkäufen und Wertung; Mods halten das Spiel länger im Verkauf (bis +25 %, mit Workshop mehr). Gute Spiele mit vielen Mods können einen **Mod-Hit** bekommen, den du fördern kannst (kurzer, starker Verkaufsschub). Einstellen kostet Ansehen.
+
+## 44. Leerverkäufe (seit 1.8)
+- In der Firmenansicht jeder börsennotierten Fremdfirma: Aktien leihen und verkaufen, später günstiger zurückkaufen („eindecken“). Nötig ist die Hälfte des Erlöses als Sicherheit; leihbar sind höchstens 25 % der handelbaren Aktien.
+- Kosten: Leihgebühr je nach Firmengröße und Short-Quote (1–8 % p. a.), dazu der Dividendenausgleich. Steigt der Kurs 50 % über den Einstieg, kommt eine **Nachschussforderung** (zahlen oder eindecken), ab +150 % wird zwangsweise eingedeckt. Bei hoher Short-Quote droht ein **Short Squeeze**. Geht die Firma pleite, gehört dir der ganze Erlös.
+- Nicht möglich bei der eigenen Firma, eigenen Töchtern und Firmen, an denen du 25 % oder mehr hältst. Alle Positionen stehen im Depot.
+
+## 45. Tochterfirmen an die Börse bringen (seit 1.8)
+- Konzern → Tochter an die Börse bringen: 10–49 % einer Tochter (ab 1980) an der Börse platzieren. Der Erlös fließt dir zu (Emissionskosten 6 %, Veräußerungsgewinn versteuert), die Mehrheit bleibt bei dir. Später lassen sich weitere 5 %-Pakete verkaufen.
+- Die Minderheitsaktionäre bekommen jeden Monat ihren Anteil am Umsatz der Tochter, gebucht als Umsatzbeteiligung.
+
+## 46. Rückkauf in Raten oder mit Aktien (seit 1.8)
+- Investorenanteile lassen sich jetzt auf drei Arten zurückkaufen (Meine Firma an der Börse → Bezahlung): **bar**, **in Raten** (25 % sofort, der Rest in 24 Monaten mit Zins) oder **mit Aktien aus deinem Depot** (5 % Abschlag auf den Kurs). Laufende Raten stehen darunter.
+
+## 47. IP-Handel
+- IPs kaufen und verkaufen kann das Spiel selbst. Die Mod verlinkt das Spielmenü unter Spiele & Vertrieb und in den Spiel-Details.
+
+## Version 1.8: Bedienung
+- Jedes Mod-Fenster hat oben rechts ein **„?“** mit einer kurzen Erklärung.
+- Fenster merken sich den zuletzt gewählten Reiter und die Sortierung, getrennt pro Spielstand.
+- Tabellen lassen sich über die Spaltenköpfe sortieren (▼/▲), zum Beispiel der Aktienmarkt, die Systeme der Jahresbilanz, Steam-Sales, Mods und Tochter-Börsengänge.
+- Listenzeilen sind etwas höher und luftiger.
+
 ## Version 1.7.3: Bedienung
 - Tooltips zeigen keine Zeile „Shortcut: <Taste>“ mehr. Bei den Mod-Menüs wuchs sie mit jedem Überfahren weiter. Die Tastenkürzel selbst funktionieren weiter.
 - Die Menüs der unteren Leiste werden so breit, dass kein Eintrag verkleinert werden muss, und bleiben am Bildschirmrand vollständig sichtbar.
@@ -332,6 +376,7 @@ Im **Mehrspielermodus** ist der Mod inaktiv.
 - `Systeme/PCStores`, `KonsolenUndMobileStores`, `SteamGehoertZuValve`, `Messen`, `GameAwards`, `Streamer`, `Insolvenzauktionen`, `Wertungsboni` schalten die Systeme der Version 1.5 einzeln ab. Ohne `Messen` und `GameAwards` laufen wieder Mad Games Convention und Mad Games Awards des Spiels.
 - Neu in 1.6: `Systeme/EchteStreamer`, `ESport`, `KonzernAbteilungen` und `Realismus/Kostendeckel`.
 - Neu in 1.7: `Systeme/Verfilmungen`, `ReviewsUndEarlyAccess`, `KIWerkzeuge` und `FanConvention`; in 1.7.1 `Sandbox/SandboxWissen`, in 1.7.2 `Sandbox/MitarbeiterSkill100` (beide Vorgabe aus), in 1.7.3 `Systeme/PlattformenFlexibel` (Vorgabe an).
+- Neu in 1.8 (alle Vorgabe an): `Systeme/TickerImWochenbericht`, `SteamSales`, `ModSupport`, `Leerverkaeufe` und `TochterBoersengang`.
 
 ## Selbst bauen
 ```bash

@@ -83,6 +83,28 @@ namespace Realwirtschaft.UI
             if (dev) UiKit.Label(left, Loc.T("In Entwicklung: ", "In development: ") + (dev.angekuendigt ? dev.GetNameSimple() : Loc.T("unangekündigtes Projekt", "unannounced project")) + " (" + G.SizeName(dev.gameSize) + ")", 13);
         }
 
+        void ShortSection(RectTransform rc, Company c)
+        {
+            UiKit.Header(rc, Loc.T("Leerverkauf", "Short selling"), "iconKreditMinus");
+            var pos = ShortSelling.Of(c);
+            string why = ShortSelling.CanShort(c);
+            UiKit.Label(rc, Tbl.Gray(Loc.T($"Leihgebühr {G.Pct(ShortSelling.FeeRate(c), 1)} p. a. · leerverkauft {G.Pct(ShortSelling.ShortInterest(c), 1)} der handelbaren Aktien · noch leihbar {G.Num(ShortSelling.Borrowable(c))}",
+                $"Borrow fee {G.Pct(ShortSelling.FeeRate(c), 1)} p.a. · {G.Pct(ShortSelling.ShortInterest(c), 1)} of tradable shares sold short · still borrowable {G.Num(ShortSelling.Borrowable(c))}")), 12);
+            if (pos != null)
+            {
+                double pnl = ShortSelling.Pnl(pos);
+                UiKit.Label(rc, Loc.T($"Deine Position: {G.Num(pos.Shares)} Aktien zu {G.Price(pos.EntryPrice)} · Ergebnis ", $"Your position: {G.Num(pos.Shares)} shares at {G.Price(pos.EntryPrice)} · result ") + G.Colored(G.MoneyShort(pnl), pnl) + Tbl.Gray(Loc.T($" (Gebühren {G.MoneyShort(pos.FeesPaid)})", $" (fees {G.MoneyShort(pos.FeesPaid)})")), 13);
+                var cr = UiKit.HBox(rc, 34, 8);
+                UiKit.Button(cr, Loc.T("Hälfte eindecken", "Cover half"), () => Result(ShortSelling.Cover(pos, pos.Shares / 2), Loc.T("Eingedeckt.", "Covered.")), 180, 32);
+                UiKit.Button(cr, Loc.T("Alles eindecken", "Cover all"), () => Result(ShortSelling.Cover(pos, pos.Shares), Loc.T("Position geschlossen.", "Position closed.")), 180, 32);
+            }
+            if (why != null) { UiKit.Label(rc, Tbl.Gray(why), 12); return; }
+            var sr = UiKit.HBox(rc, 34, 8);
+            UiKit.Button(sr, Loc.T("Leerverkaufen (Menge vom Regler)", "Sell short (slider amount)"), () => Result(ShortSelling.Open(c, Math.Min(ShortSelling.Borrowable(c), (long)(c.Shares * _qty))), Loc.T("Leerverkauf ausgeführt.", "Short sale executed.")), 330, 32,
+                Loc.T("Menge wie beim Regler oben. Du brauchst die Hälfte des Erlöses als Sicherheit. Steigt der Kurs 50 % über den Einstieg, kommt ein Nachschuss; ab +150 % wird zwangsweise eingedeckt.", "Amount as set with the slider above. You need half the proceeds as collateral. If the price rises 50% above entry a margin call follows; at +150% the position is closed by force."));
+            UiKit.Separator(rc);
+        }
+
         void BuildRight(RectTransform rc, Company c, publisherScript p)
         {
             long mine = c.Held(G.PlayerId);
@@ -171,6 +193,9 @@ namespace Realwirtschaft.UI
                 UiKit.Button(tr, Loc.T("Verkaufen", "Sell"), () => Result(Market.Sell(c, Math.Min(mine, (long)(c.Shares * _qty))), Loc.T("Verkauf ausgeführt.", "Sale executed.")), 150, 32);
                 UiKit.Button(tr, Loc.T("Alles verkaufen", "Sell all"), () => Result(Market.Sell(c, mine), Loc.T("Position verkauft.", "Position sold.")), 160, 32);
                 UiKit.Separator(rc);
+
+                // ---------------- Leerverkauf (seit 1.8)
+                if (ShortSelling.On) ShortSection(rc, c);
 
                 // ---------------- Übernahme
                 UiKit.Header(rc, _takeoverFocus ? Loc.T("Pflicht-/Übernahmeangebot", "Mandatory / takeover offer") : Loc.T("Übernahmeangebot an alle Aktionäre", "Tender offer to all shareholders"), "iconFirmaAufwerten");

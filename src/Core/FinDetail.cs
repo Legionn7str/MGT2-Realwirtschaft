@@ -278,6 +278,15 @@ namespace Realwirtschaft
             ["esport.teamsponsor"] = new[] { "E-Sport: Sponsoren des eigenen Teams", "Esports: own team sponsors" },
             ["esport.transferin"] = new[] { "E-Sport: Ablösen", "Esports: transfer fees received" },
             // seit 1.7
+            ["short.fee"] = new[] { "Leihgebühren für Leerverkäufe", "Borrow fees for short sales" },
+            ["short.dividend"] = new[] { "Dividendenausgleich für Leerverkäufe", "Dividend compensation on short sales" },
+            ["short.margin"] = new[] { "Nachschuss bei Leerverkäufen", "Margin calls on short sales" },
+            ["buyback.interest"] = new[] { "Zinsen auf Rückkauf-Raten", "Interest on buyback instalments" },
+            ["sub.minority"] = new[] { "Gewinnanteil der Minderheitsaktionäre (Töchter)", "Minority shareholders' profit share (subsidiaries)" },
+            ["ipo.sub"] = new[] { "Bankgebühren Tochter-Börsengang", "Bank fees for subsidiary IPOs" },
+            ["mod.tools"] = new[] { "Mod-Tools & Workshop", "Mod tools & workshop" },
+            ["mod.community"] = new[] { "Mod-Community & Support", "Mod community & support" },
+            ["mod.hit"] = new[] { "Fan-Mod unter Vertrag", "Fan mod signed" },
             ["platform.extra"] = new[] { "Plattformen 5–8: Devkit-Lizenzen", "Platforms 5–8: devkit licences" },
             ["adapt.fee"] = new[] { "Verfilmungen: Lizenzgebühren", "Adaptations: licence fees" },
             ["adapt.backend"] = new[] { "Verfilmungen: Beteiligung & Boni", "Adaptations: backend & bonuses" },
@@ -408,12 +417,13 @@ namespace Realwirtschaft
         /// Bestandteile einer Anzeigezeile: Spielanteil, Mod-Unterposten und nicht zugeordnete ältere Mod-Buchungen.
         /// Die Summe entspricht genau dem Wert, den die Spielbilanz nach dem Einsortieren zeigt.
         /// </summary>
-        public static List<Part> Parts(int row, int period)
+        public static List<Part> Parts(int row, int period) => Parts(row, Array(period), Log(period));
+
+        /// <summary>Wie oben, für beliebige Arrays (z. B. archivierte Jahresbilanzen, seit 1.8).</summary>
+        public static List<Part> Parts(int row, long[] arr, Dictionary<string, double> log)
         {
             var res = new List<Part>();
-            var arr = Array(period);
             if (arr == null || arr.Length < 100) return res;
-            var log = Log(period);
             var items = Items(log).ToList();
             // 1) Spielzeile selbst (abzüglich der Mod-Buchungen, die über die Spielfunktion gebucht wurden)
             if (!IsModIndex(row))
@@ -467,10 +477,12 @@ namespace Realwirtschaft
 
         // ------------------------------------------------------------------ Einsortieren für die Spielfenster
         /// <summary>Rechnet die Mod-Indizes eines Spielarrays in die Anzeigezeilen ein (das Array wird verändert).</summary>
-        public static void FoldInto(long[] arr, int period)
+        public static void FoldInto(long[] arr, int period) => FoldInto(arr, Log(period));
+
+        public static void FoldInto(long[] arr, Dictionary<string, double> log)
         {
             if (arr == null || arr.Length < 100) return;
-            var items = Items(Log(period)).Where(i => IsModIndex(i.Idx)).ToList();
+            var items = Items(log).Where(i => IsModIndex(i.Idx)).ToList();
             for (int idx = 0; idx < 100; idx++)
             {
                 if (!IsModIndex(idx)) continue;

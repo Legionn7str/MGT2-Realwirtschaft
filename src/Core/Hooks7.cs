@@ -1,6 +1,9 @@
 using System;
+using System.Linq;
 using HarmonyLib;
 using Realwirtschaft.UI;
+using UnityEngine;
+using UnityEngine.UI;
 
 namespace Realwirtschaft
 {
@@ -73,5 +76,107 @@ namespace Realwirtschaft
     static class P_FlexCreate
     {
         static void Postfix(gameScript __result) { try { ExtraPlatforms.Created(__result); } catch (Exception e) { Plugin.Err("Flex.Create", e); } }
+    }
+
+    // ======================================================================= Spiel-Details (seit 1.8)
+
+    /// <summary>Umsatzfenster eines Spiels: Knopf „Details“ und die Plattformen 5–8 unter Entwickler/Publisher.</summary>
+    [HarmonyPatch(typeof(Menu_Game_Umsatz), "Init", new[] { typeof(gameScript) })]
+    static class P_GameUmsatzInit
+    {
+        const string Name = "RW_GameDetails";
+
+        static void Postfix(Menu_Game_Umsatz __instance, gameScript game_)
+        {
+            try
+            {
+                var g = game_; if (!g || !__instance) return;
+                var m = __instance;
+                // Plattformen 5–8
+                string extra = ExtraPlatforms.Names(g);
+                if (extra.Length > 0 && m.uiObjects != null && m.uiObjects.Length > 1 && m.uiObjects[1])
+                {
+                    var t = m.uiObjects[1].GetComponent<Text>();
+                    if (t) { t.supportRichText = true; t.text += "\n<color=grey>" + Loc.T("+ Plattformen 5–8: ", "+ Platforms 5–8: ") + extra + "</color>"; }
+                }
+                Inject(m, g);
+            }
+            catch (Exception e) { Plugin.Err("GameDetails.Inject", e); }
+        }
+
+        static void Inject(Menu_Game_Umsatz m, gameScript g)
+        {
+            var ex = m.GetComponentsInChildren<Transform>(true).FirstOrDefault(x => x.name == Name);
+            GameObject go = ex ? ex.gameObject : null;
+            if (!go)
+            {
+                // Vorlage: der Schließen-Knopf mit Beschriftung (nicht das „X“)
+                Button orig = null; float best = 0;
+                foreach (var b in m.GetComponentsInChildren<Button>(true))
+                {
+                    if (!b.gameObject.activeInHierarchy) continue;
+                    bool close = false;
+                    for (int i = 0; i < b.onClick.GetPersistentEventCount(); i++) if (b.onClick.GetPersistentMethodName(i) == "BUTTON_Close") close = true;
+                    if (!close) continue;
+                    var tx = b.GetComponentInChildren<Text>(true);
+                    if (!tx || string.IsNullOrEmpty(tx.text)) continue;
+                    var r = ((RectTransform)b.transform).rect; float area = r.width * r.height;
+                    if (area > best) { best = area; orig = b; }
+                }
+                if (!orig) { Plugin.Log.LogWarning("Spiel-Details: kein beschrifteter Schließen-Knopf im Umsatzfenster gefunden – Details über Übersicht → Spiel-Details."); return; }
+                var o = (RectTransform)orig.transform;
+                var parent = (RectTransform)o.parent;
+                go = UnityEngine.Object.Instantiate(orig.gameObject, parent, false);
+                go.name = Name;
+                UiKit.Strip(go);
+                var lbl = go.GetComponentInChildren<Text>(true);
+                string text = Loc.T("Details", "Details");
+                if (lbl) { lbl.supportRichText = true; lbl.text = text; }
+                UiKit.Tooltip(go, Loc.T("Alle Zahlen und Systeme dieses Spiels (Realwirtschaft): Stores, Sales, Mods, Katalog, Awards, Reviews …", "All figures and systems of this game (Realwirtschaft): stores, sales, mods, catalog, awards, reviews …"));
+                PlatButton.Place(o, (RectTransform)go.transform, parent, lbl, text, "Spiel-Details");
+            }
+            go.SetActive(true);
+            var btn = go.GetComponent<Button>();
+            btn.onClick = new Button.ButtonClickedEvent();
+            int id = g.myID;
+            btn.onClick.AddListener(() =>
+            {
+                G.Sound(3);
+                try { m.BUTTON_Close(); Windows.GameInfo.Show(id); } catch (Exception e) { Plugin.Err("Spiel-Details", e); }
+            });
+            btn.interactable = true;
+        }
+    }
+
+    /// <summary>Tooltip eines Spiels: Plattformen 5–8 direkt unter den Plätzen 1–4.</summary>
+    [HarmonyPatch(typeof(gameScript), "GetTooltip")]
+    static class P_GameTooltipPlatforms
+    {
+        static void Postfix(gameScript __instance, ref string __result)
+        {
+            try
+            {
+                if (!ExtraPlatforms.On || __result == null) return;
+                var l = ExtraPlatforms.Of(__instance.myID);
+                if (l.Count == 0) return;
+                int at = -1;
+                foreach (var p in __instance.gamePlatformScript)
+                {
+                    if (!p) continue;
+                    string n = p.GetName() + "</color>\n";
+                    int i = __result.LastIndexOf(n, StringComparison.Ordinal);
+                    if (i >= 0) at = Math.Max(at, i + n.Length);
+                }
+                if (at < 0) return;
+                var sb = new System.Text.StringBuilder();
+                foreach (int pid in l)
+                {
+                    var p = ExtraPlatforms.P(pid); if (!p) continue;
+                    sb.Append(p.IsVerfuegbar() ? "<color=grey>" : "<color=red>").Append(p.GetName()).Append("</color>\n");
+                }
+                __result = __result.Insert(at, sb.ToString());
+            }
+            catch { }
+        }
     }
 }

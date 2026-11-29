@@ -11,8 +11,9 @@ namespace Realwirtschaft.UI
     {
         protected override string Title => Loc.T("Börse", "Stock Market") + " – " + (State.S?.Market.Phase ?? "");
         protected override string IconName => "iconAktien";
-        int _sort; bool _onlyMine; string _search = "";
+        bool _onlyMine; string _search = "";
         double _ipoFloat = 0.25, _payout = -1, _buyback = 0.02, _capInc = 0.1;
+        int _payMode;
 
 
         protected override void Build(RectTransform body)
@@ -53,26 +54,38 @@ namespace Realwirtschaft.UI
             UiKit.KV(info, Loc.T("Börsennotierte Firmen", "Listed companies"), Market.Listed.Count().ToString(), 170);
 
             var filter = UiKit.HBox(body, 32, 8);
-            UiKit.Label(filter, Loc.T("Sortieren:", "Sort:"), 14, 80);
-            UiKit.Dropdown(filter, new[] { Loc.T("Marktkapitalisierung", "Market cap"), Loc.T("Kursänderung Woche", "Change week"), Loc.T("Kursänderung 52 W.", "Change 52 wk"), Loc.T("Name", "Name"), Loc.T("Mein Anteil", "My stake"), Loc.T("Dividendenrendite", "Dividend yield") }, _sort, i => { _sort = i; Rebuild(); }, 220);
+            UiKit.Label(filter, Tbl.Gray(Loc.T("Spaltenköpfe anklicken zum Sortieren", "Click column headers to sort")), 13, 300);
             UiKit.Toggle(filter, Loc.T("Nur meine Beteiligungen", "Only my holdings"), _onlyMine, v => { _onlyMine = v; Rebuild(); }, 230);
             UiKit.Input(filter, _search, s => { _search = s ?? ""; Rebuild(); }, 220, 30, Loc.T("Suchen…", "Search…"));
 
-            var head = UiKit.HBox(body, 22, 8, TextAnchor.MiddleLeft, 8);
-            ColHead(head);
+            var head = UiKit.HBox(body, 26, 8, TextAnchor.MiddleLeft, 8);
+            UiKit.Label(head, "", 12, 26);
+            SortHead(head, Loc.T("Firma", "Company"), 250, "market", 1);
+            SortHead(head, Loc.T("Kurs", "Price"), 90, "market", 2, TextAnchor.MiddleRight);
+            SortHead(head, Loc.T("Woche", "Week"), 75, "market", 3, TextAnchor.MiddleRight);
+            SortHead(head, "52 W.", 75, "market", 4, TextAnchor.MiddleRight);
+            SortHead(head, Loc.T("Marktkap.", "Mkt cap"), 120, "market", 5, TextAnchor.MiddleRight);
+            SortHead(head, Loc.T("KGV", "P/E"), 60, "market", 6, TextAnchor.MiddleRight);
+            SortHead(head, Loc.T("Div.", "Div."), 60, "market", 7, TextAnchor.MiddleRight);
+            SortHead(head, Loc.T("Mein Anteil", "My stake"), 95, "market", 8, TextAnchor.MiddleRight);
+            UiKit.Label(head, "<b>CEO</b>", 13, -1);
             UiKit.Scroll(body, out var content);
             var list = Market.Listed.Where(c => !c.IsPlayer || OwnCorp.IsPublic).ToList();
             if (OwnCorp.IsPublic && !list.Contains(Market.Player)) list.Add(Market.Player);
             if (_onlyMine) list = list.Where(c => c.Held(G.PlayerId) > 0 || c.IsPlayer).ToList();
             if (!string.IsNullOrEmpty(_search)) list = list.Where(c => Market.NameOf(c).IndexOf(_search, StringComparison.OrdinalIgnoreCase) >= 0 || c.Ticker.IndexOf(_search, StringComparison.OrdinalIgnoreCase) >= 0).ToList();
-            switch (_sort)
+            int sk = SortKey("market", 5, out bool desc);
+            double Pe(Company c) { double e = (c.IsPlayer ? Market.PlayerProfitTTM() : c.ProfitTTM) / Math.Max(1, c.Shares); return e > 0 ? c.Price / e : 9999; }
+            switch (sk)
             {
-                case 1: list = list.OrderByDescending(c => c.PrevPrice > 0 ? c.Price / c.PrevPrice : 1).ToList(); break;
-                case 2: list = list.OrderByDescending(c => Change52(c)).ToList(); break;
-                case 3: list = list.OrderBy(c => Market.NameOf(c)).ToList(); break;
-                case 4: list = list.OrderByDescending(c => c.Stake(G.PlayerId)).ToList(); break;
-                case 5: list = list.OrderByDescending(c => c.Price > 0 ? c.DPS / c.Price : 0).ToList(); break;
-                default: list = list.OrderByDescending(c => c.MarketCap).ToList(); break;
+                case 1: list = Order(list, c => Market.NameOf(c), !desc).ToList(); break;
+                case 2: list = Order(list, c => c.Price, desc).ToList(); break;
+                case 3: list = Order(list, c => c.PrevPrice > 0 ? c.Price / c.PrevPrice : 1, desc).ToList(); break;
+                case 4: list = Order(list, c => Change52(c), desc).ToList(); break;
+                case 6: list = Order(list, Pe, !desc).ToList(); break;
+                case 7: list = Order(list, c => c.Price > 0 ? c.DPS / c.Price : 0, desc).ToList(); break;
+                case 8: list = Order(list, c => c.Stake(G.PlayerId), desc).ToList(); break;
+                default: list = Order(list, c => c.MarketCap, desc).ToList(); break;
             }
             if (list.Count == 0) UiKit.NoEntry(content, Loc.T("Keine börsennotierten Firmen gefunden.", "No listed companies found."));
             foreach (var c in list.Take(150)) CompanyRow(content, c);
@@ -83,20 +96,6 @@ namespace Realwirtschaft.UI
             if (c.HistW.Count < 2) return 0;
             float then = c.HistW[Math.Max(0, c.HistW.Count - 48)];
             return then > 0 ? c.Price / then - 1 : 0;
-        }
-
-        static void ColHead(Transform head)
-        {
-            UiKit.Label(head, "", 12, 26);
-            UiKit.Label(head, "<b>" + Loc.T("Firma", "Company") + "</b>", 13, 250);
-            UiKit.Label(head, "<b>" + Loc.T("Kurs", "Price") + "</b>", 13, 90, TextAnchor.MiddleRight);
-            UiKit.Label(head, "<b>" + Loc.T("Woche", "Week") + "</b>", 13, 75, TextAnchor.MiddleRight);
-            UiKit.Label(head, "<b>52 W.</b>", 13, 75, TextAnchor.MiddleRight);
-            UiKit.Label(head, "<b>" + Loc.T("Marktkap.", "Mkt cap") + "</b>", 13, 120, TextAnchor.MiddleRight);
-            UiKit.Label(head, "<b>" + Loc.T("KGV", "P/E") + "</b>", 13, 60, TextAnchor.MiddleRight);
-            UiKit.Label(head, "<b>" + Loc.T("Div.", "Div.") + "</b>", 13, 60, TextAnchor.MiddleRight);
-            UiKit.Label(head, "<b>" + Loc.T("Mein Anteil", "My stake") + "</b>", 13, 95, TextAnchor.MiddleRight);
-            UiKit.Label(head, "<b>CEO</b>", 13, -1);
         }
 
         public static void CompanyRow(Transform parent, Company c)
@@ -158,6 +157,24 @@ namespace Realwirtschaft.UI
                 if (c.Stake(G.PlayerId) >= 0.5) st += Loc.T(" · Tochter", " · subsidiary");
                 UiKit.Label(row, st, 12, -1);
             }
+            var shorts = ShortSelling.Positions;
+            if (shorts.Count > 0)
+            {
+                UiKit.Header(content, Loc.T("Leerverkäufe", "Short positions"), "iconKreditMinus");
+                foreach (var sp in shorts.ToList())
+                {
+                    var c = Market.Get(sp.CompanyId); if (c == null) continue;
+                    var spos = sp;
+                    double pnl = ShortSelling.Pnl(sp);
+                    var row = UiKit.Row(content, 34, () => Windows.Company.Show(c.Id), false, null, pnl < 0 ? new Color(1f, 0.9f, 0.88f) : new Color(0.88f, 0.96f, 0.86f));
+                    UiKit.Icon(row, G.PubLogo(c.Id), 26);
+                    UiKit.Label(row, Market.NameOf(c) + Tbl.Gray(Loc.T(" · leer", " · short")), 14, 240);
+                    UiKit.Label(row, "−" + G.Num(sp.Shares), 13, 110, TextAnchor.MiddleRight);
+                    UiKit.Label(row, G.Price(sp.EntryPrice) + " → " + G.Price(c.Price), 13, 200, TextAnchor.MiddleRight);
+                    UiKit.Label(row, G.Colored(G.MoneyShort(pnl), pnl), 13, 120, TextAnchor.MiddleRight);
+                    UiKit.Button(row, Loc.T("Eindecken", "Cover"), () => Result(ShortSelling.Cover(spos, spos.Shares), Loc.T("Position geschlossen.", "Position closed.")), 130, 28);
+                }
+            }
             var contracts = State.S.Contracts.Where(k => k.Active && k.Investor == G.PlayerId && k.Kind != Realwirtschaft.Funding.Equity).ToList();
             if (contracts.Count > 0)
             {
@@ -205,14 +222,30 @@ namespace Realwirtschaft.UI
             {
                 UiKit.Separator(body);
                 UiKit.Header(body, Loc.T("Anteile von Investoren zurückkaufen", "Buy back investor stakes"), "iconKreditMinus");
+                var payStocks = Realwirtschaft.Funding.PayableStocks().OrderByDescending(x => x.Held(G.PlayerId) * x.Price).Take(12).ToList();
+                var modes = new List<string> { Loc.T("Bar bezahlen", "Pay cash"), Loc.T($"In Raten: {G.Pct(Realwirtschaft.Funding.DownPayment, 0)} sofort, Rest in {Realwirtschaft.Funding.InstallmentMonths} Monaten ({G.Pct(Realwirtschaft.Funding.InstallmentRate(), 1)} Zins)", $"Instalments: {G.Pct(Realwirtschaft.Funding.DownPayment, 0)} now, rest over {Realwirtschaft.Funding.InstallmentMonths} months ({G.Pct(Realwirtschaft.Funding.InstallmentRate(), 1)} interest)") };
+                modes.AddRange(payStocks.Select(x => Loc.T("Mit Aktien von ", "With shares of ") + Market.NameOf(x) + " (" + G.MoneyShort(x.Held(G.PlayerId) * x.Price) + ")"));
+                if (_payMode >= modes.Count) _payMode = 0;
+                DropRow(body, Loc.T("Bezahlung", "Payment"), modes, _payMode, v => { _payMode = v; Rebuild(); }, 120, 520);
                 foreach (var h in me.Holders.Where(x => Realwirtschaft.Funding.CanBuyBackFrom(x.Key)).OrderByDescending(x => x.Value).ToList())
                 {
                     int id = h.Key;
                     var row = UiKit.HBox(body, 32, 8);
                     UiKit.Label(row, $"<b>{G.HolderName(id)}</b> · {G.Pct(me.Stake(id))}" + Tbl.Gray(Loc.T($" · Aufschlag {G.Pct(Realwirtschaft.Funding.BuybackPremium(id), 0)}", $" · premium {G.Pct(Realwirtschaft.Funding.BuybackPremium(id), 0)}")), 13, 360);
-                    UiKit.Button(row, Loc.T($"Hälfte ({G.MoneyShort(Realwirtschaft.Funding.BuybackPrice(id, 0.5))})", $"Half ({G.MoneyShort(Realwirtschaft.Funding.BuybackPrice(id, 0.5))})"), () => Result(Realwirtschaft.Funding.BuyBack(id, 0.5), Loc.T("Anteile zurückgekauft.", "Stake bought back.")), 200, 30);
-                    UiKit.Button(row, Loc.T($"Alles ({G.MoneyShort(Realwirtschaft.Funding.BuybackPrice(id, 1))})", $"All ({G.MoneyShort(Realwirtschaft.Funding.BuybackPrice(id, 1))})"), () => Result(Realwirtschaft.Funding.BuyBack(id, 1), Loc.T("Anteile zurückgekauft.", "Stake bought back.")), 200, 30);
+                    foreach (double part in new[] { 0.5, 1.0 })
+                    {
+                        double pp = part; double price = Realwirtschaft.Funding.BuybackPrice(id, part);
+                        string lbl = (part < 1 ? Loc.T("Hälfte", "Half") : Loc.T("Alles", "All")) + " (" + G.MoneyShort(price) + ")";
+                        string tip = _payMode >= 2 ? Loc.T($"Kostet {G.Num(Realwirtschaft.Funding.SharesNeeded(payStocks[_payMode - 2], price))} Aktien von {Market.NameOf(payStocks[_payMode - 2])} (5 % Abschlag auf den Kurs).", $"Costs {G.Num(Realwirtschaft.Funding.SharesNeeded(payStocks[_payMode - 2], price))} shares of {Market.NameOf(payStocks[_payMode - 2])} (5% below the price).") : null;
+                        UiKit.Button(row, lbl, () =>
+                        {
+                            string err = _payMode == 0 ? Realwirtschaft.Funding.BuyBack(id, pp) : _payMode == 1 ? Realwirtschaft.Funding.BuyBackInstallments(id, pp) : Realwirtschaft.Funding.BuyBackWithShares(id, pp, payStocks[_payMode - 2].Id);
+                            Result(err, Loc.T("Anteile zurückgekauft.", "Stake bought back."));
+                        }, 200, 30, tip);
+                    }
                 }
+                foreach (var it in State.S.X.Installments)
+                    UiKit.Label(body, Tbl.Gray(Loc.T($"Raten an {it.Name}: noch {G.MoneyShort(it.Rest)} in {it.MonthsLeft} Monaten", $"Instalments to {it.Name}: {G.MoneyShort(it.Rest)} left over {it.MonthsLeft} months")), 12);
                 UiKit.Para(body, Tbl.Gray(Loc.T("Investoren verkaufen zum geschätzten Unternehmenswert plus Aufschlag: im ersten Jahr 60 %, nach fünf Jahren nur noch 15 %. Der Rückkauf läuft als Kapitalfluss, nicht als Ausgabe.", "Investors sell at the estimated company value plus a premium: 60% in the first year, only 15% after five years. The buyback is a capital flow, not an expense.")), 11);
             }
             UiKit.Separator(body);

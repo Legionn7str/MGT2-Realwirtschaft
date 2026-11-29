@@ -140,6 +140,11 @@ namespace Realwirtschaft
             { "KIWerkzeuge", new[] { "KI-Werkzeuge (ab 2021)", "AI tools (from 2021)" } },
             { "FanConvention", new[] { "Eigene Fan-Convention", "Own fan convention" } },
             { "MitarbeiterSkill100", new[] { "Neue Mitarbeiter mit Skill 100 in allem", "New staff with skill 100 in everything" } },
+            { "TickerImWochenbericht", new[] { "Tickermeldungen im Wochenbericht bündeln", "Bundle ticker messages in the weekly report" } },
+            { "SteamSales", new[] { "Steam-Sales (ab 2007)", "Steam sales (from 2007)" } },
+            { "ModSupport", new[] { "Mod-Support & Workshop", "Mod support & workshop" } },
+            { "Leerverkaeufe", new[] { "Leerverkäufe", "Short selling" } },
+            { "TochterBoersengang", new[] { "Tochterfirmen an die Börse bringen", "Take subsidiaries public" } },
             { "PlattformenFlexibel", new[] { "Plattformen tauschen & bis zu 8 Plattformen", "Swap platforms & up to 8 platforms" } },
             { "SandboxWissen", new[] { "Sandbox-Wissen: alle Kombinationen & Idealwerte", "Sandbox knowledge: all combinations & ideal values" } },
             { "KonzernAbteilungen", new[] { "Konzern-Marketing & Rechtsabteilung", "Corporate marketing & legal" } },
@@ -158,9 +163,9 @@ namespace Realwirtschaft
         /// <summary>Gruppen für die Anzeige.</summary>
         public static readonly string[][] Groups =
         {
-            new[] { "Wirtschaft & Börse", "Economy & stock market", "Aktienmarkt", "Finanzierungsrunden", "PrognoseRatingAnleihen", "Konjunktur", "Steuern", "Lohnnebenkosten", "AktivereRivalen", "RankingUndJahresbericht", "Insolvenzauktionen" },
-            new[] { "Konzern & Personal", "Group & staff", "TochterfirmenSteuerung", "StudioStandorte", "Vorstand", "KonzernAbteilungen", "PersonalUndTarif", "Belegschaft", "Rechtsstreitigkeiten", "Jugendschutz", "Halbleiter", "Auslagerung" },
-            new[] { "Spiele & Vertrieb", "Games & distribution", "Katalog", "KatalogAuchFuerNPC", "GamepassLizenzen", "PlattformUndAbodienste", "Seasons", "Releasekalender", "CrowdfundingUndPublishing", "Wertungsboni", "PCStores", "KonsolenUndMobileStores", "SteamGehoertZuValve", "PlattformenFlexibel" },
+            new[] { "Wirtschaft & Börse", "Economy & stock market", "Aktienmarkt", "Finanzierungsrunden", "PrognoseRatingAnleihen", "Konjunktur", "Steuern", "Lohnnebenkosten", "AktivereRivalen", "RankingUndJahresbericht", "Insolvenzauktionen", "Leerverkaeufe", "TickerImWochenbericht" },
+            new[] { "Konzern & Personal", "Group & staff", "TochterfirmenSteuerung", "StudioStandorte", "Vorstand", "KonzernAbteilungen", "PersonalUndTarif", "Belegschaft", "Rechtsstreitigkeiten", "Jugendschutz", "Halbleiter", "Auslagerung", "TochterBoersengang" },
+            new[] { "Spiele & Vertrieb", "Games & distribution", "Katalog", "KatalogAuchFuerNPC", "GamepassLizenzen", "PlattformUndAbodienste", "Seasons", "Releasekalender", "CrowdfundingUndPublishing", "Wertungsboni", "PCStores", "KonsolenUndMobileStores", "SteamGehoertZuValve", "PlattformenFlexibel", "SteamSales", "ModSupport" },
             new[] { "Branche & Medien", "Industry & media", "Messen", "GameAwards", "Streamer", "EchteStreamer", "ESport", "Verfilmungen", "ReviewsUndEarlyAccess", "KIWerkzeuge", "FanConvention" },
             new[] { "Sandbox", "Sandbox", "SandboxWissen", "MitarbeiterSkill100" },
             new[] { "Realismus", "Realism", "Lohnindex", "Kostendeckel", "KonjunkturStaerke", "LohnindexStaerke", "BudgetSkalierung", "EntwicklungszeitSkalierung", "Boersenvolatilitaet", "KatalogVerkaufsSkalierung" },

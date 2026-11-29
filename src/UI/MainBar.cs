@@ -14,7 +14,152 @@ namespace Realwirtschaft.UI
     {
         class BarButton
         {
-            public GameObject Go, Dropdown, Pressed;
+            public GameObject Go, Dropdown, Pressed, Badge;
+            public Text BadgeText;
+            public string Key;
+            public int Shown = -1;
+        }
+
+        class BarDef { public string Key, Name, Icon, Title; public List<KeyValuePair<string, Action>> Items; }
+
+        static KeyValuePair<string, Action> E(string de, string en, Action a) => new KeyValuePair<string, Action>(Loc.T(de, en), a);
+        static KeyValuePair<string, Action> H(string de, string en) => new KeyValuePair<string, Action>(Loc.T(de, en), null);
+        static Action W(ModWindow w, int tab = -1) => () => { if (tab >= 0) w.SetTab(tab); w.Open(); };
+
+        /// <summary>Überschriften ohne Einträge darunter weglassen.</summary>
+        static List<KeyValuePair<string, Action>> Clean(List<KeyValuePair<string, Action>> l)
+        {
+            var r = new List<KeyValuePair<string, Action>>();
+            for (int i = 0; i < l.Count; i++)
+            {
+                if (l[i].Value == null && (i + 1 >= l.Count || l[i + 1].Value == null)) continue;
+                r.Add(l[i]);
+            }
+            return r;
+        }
+
+        static List<BarDef> Layout()
+        {
+            bool ind = Cfg.Stores.Value || Cfg.Fairs.Value || Cfg.Awards.Value || Cfg.Streamers.Value || Cfg.Auctions.Value || Cfg.ReviewBonus.Value;
+            var l = new List<BarDef>();
+            var ov = new List<KeyValuePair<string, Action>>
+            {
+                E("Cockpit: was ansteht", "Cockpit: what's next", W(Windows.Overview, 0)),
+                E("Wochenberichte", "Weekly reports", W(Windows.Overview, 1)),
+                E("Jahresbilanzen (Archiv)", "Annual reports (archive)", W(Windows.Overview, 2)),
+                E("Spiel-Details", "Game details", () => Windows.GameInfo.Show(-1)),
+                E("Features dieses Spielstands", "Features of this save", W(Windows.Features)),
+            };
+            l.Add(new BarDef { Key = "ov", Name = "RW_ButtonOverview", Icon = "iconStatistics2", Title = Loc.T("Übersicht", "Overview"), Items = ov });
+
+            var fin = new List<KeyValuePair<string, Action>> { H("Börse", "Stock market") };
+            if (Cfg.StockMarket.Value)
+            {
+                fin.Add(E("Aktienmarkt", "Stock market", W(Windows.Stock, 0)));
+                fin.Add(E("Mein Depot & Leerverkäufe", "My portfolio & short sales", W(Windows.Stock, 1)));
+                fin.Add(E("CEOs & Vorstände", "CEOs & boards", W(Windows.Stock, 3)));
+                fin.Add(E("Wirtschaftsnachrichten", "Business news", W(Windows.Stock, 4)));
+            }
+            fin.Add(H("Kapital", "Capital"));
+            fin.Add(E("Meine Firma an der Börse", "My company on the market", W(Windows.Stock, 2)));
+            fin.Add(E("Finanzierungsrunden", "Funding rounds", W(Windows.Funding)));
+            fin.Add(E("Prognose, Rating & Anleihen", "Guidance, rating & bonds", W(Windows.Capital)));
+            fin.Add(E("Crowdfunding & Publishing", "Crowdfunding & publishing", W(Windows.ProjectFinance)));
+            fin.Add(H("Staat & Markt", "State & market"));
+            fin.Add(E("Steuern", "Taxes", W(Windows.Tax)));
+            fin.Add(E("Branchenranking & Konjunktur", "Industry ranking & economy", W(Windows.Ranking)));
+            l.Add(new BarDef { Key = "fin", Name = "RW_ButtonFinance", Icon = "iconAktien", Title = Loc.T("Finanzen", "Finance"), Items = fin });
+
+            var grp = new List<KeyValuePair<string, Action>>
+            {
+                H("Firmen", "Companies"),
+                E("Tochterfirmen-Aufträge", "Subsidiary orders", W(Windows.Subs)),
+                E("Studios gründen", "Found studios", W(Windows.Studios)),
+            };
+            if (Cfg.SubIpo.Value && Cfg.StockMarket.Value) grp.Add(E("Tochter an die Börse bringen", "Take a subsidiary public", W(Windows.SubIpo)));
+            grp.Add(E("Vorstand & Führungskräfte", "Board & executives", W(Windows.Board)));
+            grp.Add(E("Konzernabteilungen: Marketing & Recht", "Corporate departments: marketing & legal", W(Windows.Dept)));
+            grp.Add(H("Personal", "Staff"));
+            grp.Add(E("Personal & Tarif", "Staff & wages", W(Windows.Staff)));
+            grp.Add(E("Belegschaft: Entlassungen, Remote, Beteiligung", "Workforce: layoffs, remote, equity", W(Windows.Workforce)));
+            grp.Add(H("Recht", "Legal"));
+            grp.Add(E("Recht & Jugendschutz", "Legal & age ratings", W(Windows.Legal)));
+            l.Add(new BarDef { Key = "grp", Name = "RW_ButtonGroup", Icon = "iconTochterfirma", Title = Loc.T("Konzern", "Group"), Items = grp });
+
+            var games = new List<KeyValuePair<string, Action>>
+            {
+                H("Planung", "Planning"),
+                E("Releasekalender", "Release calendar", W(Windows.Calendar)),
+                H("Vertrieb", "Distribution"),
+            };
+            if (Cfg.Stores.Value)
+            {
+                games.Add(E("PC-Stores & Marktanteile", "PC stores & market shares", W(Windows.Industry, 0)));
+                games.Add(E("Meine Spiele in den Stores", "My games in the stores", W(Windows.Industry, 1)));
+                games.Add(E("Eigener Store", "Own store", W(Windows.Industry, 2)));
+            }
+            games.Add(E("Plattform-Deals & Abodienste", "Platform deals & subscriptions", W(Windows.Platforms)));
+            games.Add(E("Gamepass-Lizenzen", "Game pass licensing", W(Windows.Pass)));
+            games.Add(H("Nach dem Release", "After release"));
+            games.Add(E("Katalog & Updates", "Back catalogue & updates", W(Windows.Catalog)));
+            games.Add(E("Live-Service & Seasons", "Live service & seasons", W(Windows.Seasons)));
+            if (Cfg.SteamSalesOpt.Value) games.Add(E("Steam-Sales", "Steam sales", W(Windows.Sales, 0)));
+            if (Cfg.ModSupportOpt.Value) games.Add(E("Mod-Support & Workshop", "Mod support & workshop", W(Windows.Sales, 1)));
+            games.Add(E("IPs kaufen & verkaufen (Spielmenü)", "Buy & sell IPs (game menu)", () => Nav.OpenGameMenu("Menu_IpHandel_Sell")));
+            l.Add(new BarDef { Key = "games", Name = "RW_ButtonGames", Icon = "iconGames", Title = Loc.T("Spiele & Vertrieb", "Games & distribution"), Items = games });
+
+            var mk = new List<KeyValuePair<string, Action>>();
+            if (Cfg.Fairs.Value) mk.Add(E("Messen & Ankündigungen", "Fairs & announcements", W(Windows.Industry, 3)));
+            if (Cfg.Awards.Value) mk.Add(E("Game Awards", "Game awards", W(Windows.Industry, 4)));
+            if (Cfg.Auctions.Value) mk.Add(E("Insolvenzauktionen", "Insolvency auctions", W(Windows.Industry, 6)));
+            if (Cfg.ReviewBonus.Value) mk.Add(E("Wertungsboni", "Rating bonuses", W(Windows.Industry, 7)));
+            if (Cfg.SandboxKnowledge.Value) mk.Add(E("Genre-Kompass (Sandbox-Wissen)", "Genre compass (sandbox knowledge)", W(Windows.Compass)));
+            if (ind || Cfg.SandboxKnowledge.Value) l.Add(new BarDef { Key = "market", Name = "RW_ButtonIndustry", Icon = "iconOnlineVertrieb", Title = Loc.T("Markt & Branche", "Market & industry"), Items = mk });
+
+            var fans = new List<KeyValuePair<string, Action>> { H("Medien", "Media") };
+            if (Cfg.Streamers.Value) fans.Add(E("Streamer & Let's Plays", "Streamers & let's plays", W(Windows.Industry, 5)));
+            if (Cfg.ReviewsEA.Value) fans.Add(E("Reviews & Early Access", "Reviews & early access", W(Windows.Media, 1)));
+            if (Cfg.Adaptations.Value) fans.Add(E("Verfilmungen & Serien", "Film & TV adaptations", W(Windows.Media, 0)));
+            if (Cfg.Conventions.Value) fans.Add(E("Fan-Convention", "Fan convention", W(Windows.Media, 3)));
+            if (Cfg.Esports.Value)
+            {
+                fans.Add(H("E-Sport", "Esports"));
+                fans.Add(E("Übersicht & Weltmarkt", "Overview & world market", W(Windows.Esport, 0)));
+                fans.Add(E("Turniere ausrichten", "Host tournaments", W(Windows.Esport, 1)));
+                fans.Add(E("Ligen", "Leagues", W(Windows.Esport, 2)));
+                fans.Add(E("Szene & Lizenzen", "Scene & licences", W(Windows.Esport, 3)));
+                fans.Add(E("Eigenes Team", "Own team", W(Windows.Esport, 4)));
+            }
+            l.Add(new BarDef { Key = "fans", Name = "RW_ButtonMedia", Icon = "iconFanEvent_Messe", Title = Loc.T("Fans & Medien", "Fans & media"), Items = fans });
+
+            var prod = new List<KeyValuePair<string, Action>>();
+            if (Cfg.Outsourcing.Value)
+            {
+                prod.Add(H("Auslagerung", "Outsourcing"));
+                prod.Add(E("Übersicht & Kosten", "Overview & costs", W(Windows.Out, 0)));
+                prod.Add(E("Dienstleister-Markt", "Vendor market", W(Windows.Out, 1)));
+                prod.Add(E("Laufende Aufträge", "Running jobs", W(Windows.Out, 2)));
+                prod.Add(E("Server mieten & Live-Betrieb", "Rent servers & live ops", W(Windows.Out, 3)));
+                prod.Add(E("Tochterstudios helfen mit", "Subsidiaries help out", W(Windows.Out, 4)));
+                prod.Add(E("IP-Aufträge an Fremdstudios", "IP deals with external studios", W(Windows.Out, 5)));
+                prod.Add(E("Support & Fanshop auslagern", "Outsource support & fan shop", W(Windows.Out, 6)));
+                prod.Add(E("Werbeagenturen", "Ad agencies", W(Windows.Out, 7)));
+                prod.Add(E("Alle Verträge steuern", "Manage all contracts", W(Windows.Out, 8)));
+            }
+            if (Cfg.AiTools.Value) { prod.Add(H("Technik", "Technology")); prod.Add(E("KI-Werkzeuge", "AI tools", W(Windows.Media, 2))); }
+            l.Add(new BarDef { Key = "prod", Name = "RW_ButtonOutsource", Icon = "iconGrafikstudio", Title = Loc.T("Produktion", "Production"), Items = prod });
+
+            if (Cfg.Chips.Value)
+                l.Add(new BarDef { Key = "chips", Name = "RW_ButtonChips", Icon = "iconHardwareCPU", Title = Loc.T("Halbleiter", "Semiconductors"), Items = new List<KeyValuePair<string, Action>>
+                {
+                    E("Übersicht der Chipsparte", "Chip division overview", W(Windows.Semi, 0)),
+                    E("Meine Chips", "My chips", W(Windows.Semi, 1)),
+                    E("Neuer Chip-Entwurf", "New chip design", W(Windows.Semi, 2)),
+                    E("Fertigung & Fabriken", "Manufacturing & fabs", W(Windows.Semi, 3)),
+                    E("Absatz, Konsolen & Verträge", "Sales, consoles & contracts", W(Windows.Semi, 4)),
+                    E("Lizenzen", "Licensing", W(Windows.Semi, 5)),
+                } });
+            return l;
         }
 
         static readonly List<BarButton> _buttons = new List<BarButton>();
@@ -36,7 +181,7 @@ namespace Realwirtschaft.UI
 
         public static void EnsureInjected()
         {
-            if (_injected && _bar && _buttons.All(b => b.Go)) { UpdatePressed(); return; }
+            if (_injected && _bar && _buttons.All(b => b.Go)) { UpdatePressed(); try { UpdateBadges(); } catch { } return; }
             if (!G.Gui || !G.Gui.guiMainButtons_) return;
             _bar = G.Gui.guiMainButtons_.transform;
             var stat = _bar.Find("ButtonStatistics");
@@ -44,93 +189,15 @@ namespace Realwirtschaft.UI
             foreach (Transform ch in _bar.Cast<Transform>().ToList()) if (ch.name.StartsWith("RW_")) UnityEngine.Object.Destroy(ch.gameObject);
             _buttons.Clear();
 
-            _buttons.Add(Create(stat, "RW_ButtonFinance", "iconAktien", Loc.T("Börse & Finanzen", "Stock market & finance"), new List<KeyValuePair<string, Action>>
+            // Seit 1.8 nach Fragen geordnet: Was steht an? Geld? Konzern? Meine Spiele? Markt? Fans? Produktion?
+            foreach (var def in Layout())
             {
-                new KeyValuePair<string, Action>(Loc.T("Aktienmarkt", "Stock market"), () => { Windows.Stock.SetTab(0); Windows.Stock.Open(); }),
-                new KeyValuePair<string, Action>(Loc.T("Mein Depot", "My portfolio"), () => { Windows.Stock.SetTab(1); Windows.Stock.Open(); }),
-                new KeyValuePair<string, Action>(Loc.T("Meine Firma an der Börse", "My company on the market"), () => { Windows.Stock.SetTab(2); Windows.Stock.Open(); }),
-                new KeyValuePair<string, Action>(Loc.T("CEOs & Vorstände", "CEOs & boards"), () => { Windows.Stock.SetTab(3); Windows.Stock.Open(); }),
-                new KeyValuePair<string, Action>(Loc.T("Prognose, Rating & Anleihen", "Guidance, rating & bonds"), () => Windows.Capital.Open()),
-                new KeyValuePair<string, Action>(Loc.T("Finanzierungsrunden", "Funding rounds"), () => Windows.Funding.Open()),
-                new KeyValuePair<string, Action>(Loc.T("Crowdfunding & Publishing", "Crowdfunding & publishing"), () => Windows.ProjectFinance.Open()),
-                new KeyValuePair<string, Action>(Loc.T("Steuern", "Taxes"), () => Windows.Tax.Open()),
-                new KeyValuePair<string, Action>(Loc.T("Branchenranking & Konjunktur", "Industry ranking & economy"), () => Windows.Ranking.Open()),
-                new KeyValuePair<string, Action>(Loc.T("Wirtschaftsnachrichten", "Business news"), () => { Windows.Stock.SetTab(4); Windows.Stock.Open(); }),
-            }));
-            _buttons.Add(Create(stat, "RW_ButtonGroup", "iconTochterfirma", Loc.T("Konzern", "Group"), new List<KeyValuePair<string, Action>>
-            {
-                new KeyValuePair<string, Action>(Loc.T("Tochterfirmen-Aufträge", "Subsidiary orders"), () => Windows.Subs.Open()),
-                new KeyValuePair<string, Action>(Loc.T("Studios gründen", "Found studios"), () => Windows.Studios.Open()),
-                new KeyValuePair<string, Action>(Loc.T("Releasekalender", "Release calendar"), () => Windows.Calendar.Open()),
-                new KeyValuePair<string, Action>(Loc.T("Vorstand & Führungskräfte", "Board & executives"), () => Windows.Board.Open()),
-                new KeyValuePair<string, Action>(Loc.T("Gamepass-Lizenzen", "Game pass licensing"), () => Windows.Pass.Open()),
-                new KeyValuePair<string, Action>(Loc.T("Plattform-Deals & Abodienste", "Platform deals & subscriptions"), () => Windows.Platforms.Open()),
-                new KeyValuePair<string, Action>(Loc.T("Katalog & Updates", "Back catalogue & updates"), () => Windows.Catalog.Open()),
-                new KeyValuePair<string, Action>(Loc.T("Live-Service & Seasons", "Live service & seasons"), () => Windows.Seasons.Open()),
-                new KeyValuePair<string, Action>(Loc.T("Personal & Tarif", "Staff & wages"), () => Windows.Staff.Open()),
-                new KeyValuePair<string, Action>(Loc.T("Belegschaft: Entlassungen, Remote, Beteiligung", "Workforce: layoffs, remote, equity"), () => Windows.Workforce.Open()),
-                new KeyValuePair<string, Action>(Loc.T("Recht & Jugendschutz", "Legal & age ratings"), () => Windows.Legal.Open()),
-                new KeyValuePair<string, Action>(Loc.T("Konzernabteilungen: Marketing & Recht", "Corporate departments: marketing & legal"), () => Windows.Dept.Open()),
-                new KeyValuePair<string, Action>(Loc.T("Features dieses Spielstands", "Features of this save"), () => Windows.Features.Open()),
-            }));
-            if (Cfg.Chips.Value)
-                _buttons.Add(Create(stat, "RW_ButtonChips", "iconHardwareCPU", Loc.T("Halbleiter", "Semiconductors"), new List<KeyValuePair<string, Action>>
-                {
-                    new KeyValuePair<string, Action>(Loc.T("Übersicht der Chipsparte", "Chip division overview"), () => { Windows.Semi.SetTab(0); Windows.Semi.Open(); }),
-                    new KeyValuePair<string, Action>(Loc.T("Meine Chips", "My chips"), () => { Windows.Semi.SetTab(1); Windows.Semi.Open(); }),
-                    new KeyValuePair<string, Action>(Loc.T("Neuer Chip-Entwurf", "New chip design"), () => { Windows.Semi.SetTab(2); Windows.Semi.Open(); }),
-                    new KeyValuePair<string, Action>(Loc.T("Fertigung & Fabriken", "Manufacturing & fabs"), () => { Windows.Semi.SetTab(3); Windows.Semi.Open(); }),
-                    new KeyValuePair<string, Action>(Loc.T("Absatz, Konsolen & Verträge", "Sales, consoles & contracts"), () => { Windows.Semi.SetTab(4); Windows.Semi.Open(); }),
-                    new KeyValuePair<string, Action>(Loc.T("Lizenzen", "Licensing"), () => { Windows.Semi.SetTab(5); Windows.Semi.Open(); }),
-                }));
-
-            if (Cfg.Outsourcing.Value)
-                _buttons.Add(Create(stat, "RW_ButtonOutsource", "iconGrafikstudio", Loc.T("Auslagerung", "Outsourcing"), new List<KeyValuePair<string, Action>>
-                {
-                    new KeyValuePair<string, Action>(Loc.T("Übersicht & Kosten", "Overview & costs"), () => { Windows.Out.SetTab(0); Windows.Out.Open(); }),
-                    new KeyValuePair<string, Action>(Loc.T("Dienstleister-Markt", "Vendor market"), () => { Windows.Out.SetTab(1); Windows.Out.Open(); }),
-                    new KeyValuePair<string, Action>(Loc.T("Laufende Aufträge", "Running jobs"), () => { Windows.Out.SetTab(2); Windows.Out.Open(); }),
-                    new KeyValuePair<string, Action>(Loc.T("Server mieten & Live-Betrieb", "Rent servers & live ops"), () => { Windows.Out.SetTab(3); Windows.Out.Open(); }),
-                    new KeyValuePair<string, Action>(Loc.T("Tochterstudios helfen mit", "Subsidiaries help out"), () => { Windows.Out.SetTab(4); Windows.Out.Open(); }),
-                    new KeyValuePair<string, Action>(Loc.T("IP-Aufträge an Fremdstudios", "IP deals with external studios"), () => { Windows.Out.SetTab(5); Windows.Out.Open(); }),
-                    new KeyValuePair<string, Action>(Loc.T("Support & Fanshop auslagern", "Outsource support & fan shop"), () => { Windows.Out.SetTab(6); Windows.Out.Open(); }),
-                    new KeyValuePair<string, Action>(Loc.T("Werbeagenturen", "Ad agencies"), () => { Windows.Out.SetTab(7); Windows.Out.Open(); }),
-                    new KeyValuePair<string, Action>(Loc.T("Alle Verträge steuern", "Manage all contracts"), () => { Windows.Out.SetTab(8); Windows.Out.Open(); }),
-                }));
-
-            if (Cfg.Stores.Value || Cfg.Fairs.Value || Cfg.Awards.Value || Cfg.Streamers.Value || Cfg.Auctions.Value || Cfg.ReviewBonus.Value || Cfg.SandboxKnowledge.Value)
-                _buttons.Add(Create(stat, "RW_ButtonIndustry", "iconOnlineVertrieb", Loc.T("Branche", "Industry"), new List<KeyValuePair<string, Action>>
-                {
-                    new KeyValuePair<string, Action>(Loc.T("PC-Stores & Marktanteile", "PC stores & market shares"), () => { Windows.Industry.SetTab(0); Windows.Industry.Open(); }),
-                    new KeyValuePair<string, Action>(Loc.T("Meine Spiele in den Stores", "My games in the stores"), () => { Windows.Industry.SetTab(1); Windows.Industry.Open(); }),
-                    new KeyValuePair<string, Action>(Loc.T("Eigener Store", "Own store"), () => { Windows.Industry.SetTab(2); Windows.Industry.Open(); }),
-                    new KeyValuePair<string, Action>(Loc.T("Messen & Ankündigungen", "Fairs & announcements"), () => { Windows.Industry.SetTab(3); Windows.Industry.Open(); }),
-                    new KeyValuePair<string, Action>(Loc.T("Game Awards", "Game awards"), () => { Windows.Industry.SetTab(4); Windows.Industry.Open(); }),
-                    new KeyValuePair<string, Action>(Loc.T("Streamer & Let's Plays", "Streamers & let's plays"), () => { Windows.Industry.SetTab(5); Windows.Industry.Open(); }),
-                    new KeyValuePair<string, Action>(Loc.T("Insolvenzauktionen", "Insolvency auctions"), () => { Windows.Industry.SetTab(6); Windows.Industry.Open(); }),
-                    new KeyValuePair<string, Action>(Loc.T("Wertungsboni", "Rating bonuses"), () => { Windows.Industry.SetTab(7); Windows.Industry.Open(); }),
-                }.Concat(Cfg.SandboxKnowledge.Value
-                    ? new[] { new KeyValuePair<string, Action>(Loc.T("Genre-Kompass (Sandbox-Wissen)", "Genre compass (sandbox knowledge)"), () => Windows.Compass.Open()) }
-                    : new KeyValuePair<string, Action>[0]).ToList()));
-
-            if (Cfg.Esports.Value)
-                _buttons.Add(Create(stat, "RW_ButtonEsport", "iconFanEvent_Meisterschaft", Loc.T("E-Sport", "Esports"), new List<KeyValuePair<string, Action>>
-                {
-                    new KeyValuePair<string, Action>(Loc.T("Übersicht & Weltmarkt", "Overview & world market"), () => { Windows.Esport.SetTab(0); Windows.Esport.Open(); }),
-                    new KeyValuePair<string, Action>(Loc.T("Turniere ausrichten", "Host tournaments"), () => { Windows.Esport.SetTab(1); Windows.Esport.Open(); }),
-                    new KeyValuePair<string, Action>(Loc.T("Ligen", "Leagues"), () => { Windows.Esport.SetTab(2); Windows.Esport.Open(); }),
-                    new KeyValuePair<string, Action>(Loc.T("Szene & Lizenzen", "Scene & licences"), () => { Windows.Esport.SetTab(3); Windows.Esport.Open(); }),
-                    new KeyValuePair<string, Action>(Loc.T("Eigenes Team", "Own team"), () => { Windows.Esport.SetTab(4); Windows.Esport.Open(); }),
-                }));
-
-            if (Cfg.Adaptations.Value || Cfg.ReviewsEA.Value || Cfg.AiTools.Value || Cfg.Conventions.Value)
-                _buttons.Add(Create(stat, "RW_ButtonMedia", "iconFanEvent_Messe", Loc.T("Medien & Fans", "Media & fans"), new List<KeyValuePair<string, Action>>
-                {
-                    new KeyValuePair<string, Action>(Loc.T("Verfilmungen & Serien", "Film & TV adaptations"), () => { Windows.Media.SetTab(0); Windows.Media.Open(); }),
-                    new KeyValuePair<string, Action>(Loc.T("Reviews & Early Access", "Reviews & early access"), () => { Windows.Media.SetTab(1); Windows.Media.Open(); }),
-                    new KeyValuePair<string, Action>(Loc.T("KI-Werkzeuge", "AI tools"), () => { Windows.Media.SetTab(2); Windows.Media.Open(); }),
-                    new KeyValuePair<string, Action>(Loc.T("Fan-Convention", "Fan convention"), () => { Windows.Media.SetTab(3); Windows.Media.Open(); }),
-                }));
+                var opts = Clean(def.Items);
+                if (opts.Count == 0) continue;
+                var bb = Create(stat, def.Name, def.Icon, def.Title, opts);
+                bb.Key = def.Key;
+                _buttons.Add(bb);
+            }
 
             // Leiste verbreitern, linke Kante bleibt stehen
             var rt = (RectTransform)_bar;
@@ -195,6 +262,13 @@ namespace Realwirtschaft.UI
                     var txt = opt.Find("Text")?.GetComponent<Text>(); if (txt) txt.text = options[i - 1].Key;
                     var ob = opt.GetComponent<Button>();
                     var action = options[i - 1].Value;
+                    if (action == null)
+                    {
+                        // Zwischenüberschrift: nicht anklickbar, fett und farbig
+                        if (txt) { txt.supportRichText = true; txt.text = "<b><color=#2A5DA8>" + options[i - 1].Key.ToUpperInvariant() + "</color></b>"; }
+                        if (ob) { ob.onClick = new Button.ButtonClickedEvent(); ob.interactable = false; var cb = ob.colors; cb.disabledColor = new Color(0.86f, 0.9f, 0.97f, 1f); ob.colors = cb; }
+                        continue;
+                    }
                     if (ob)
                     {
                         ob.onClick = new Button.ButtonClickedEvent();
@@ -207,7 +281,41 @@ namespace Realwirtschaft.UI
             var btn = go.GetComponent<Button>();
             btn.onClick = new Button.ButtonClickedEvent();
             btn.onClick.AddListener(() => Toggle(bb));
+            try { MakeBadge(bb); } catch (Exception e) { Plugin.Err("Badge", e); }
             return bb;
+        }
+
+        /// <summary>Roter Punkt mit Zahl oben rechts am Knopf (seit 1.8).</summary>
+        static void MakeBadge(BarButton bb)
+        {
+            var rt = UiKit.Rect("RW_Badge", bb.Go.transform);
+            rt.anchorMin = rt.anchorMax = new Vector2(1, 1); rt.pivot = new Vector2(1, 1);
+            rt.anchoredPosition = new Vector2(-2, -2); rt.sizeDelta = new Vector2(22, 22);
+            var img = rt.gameObject.AddComponent<Image>();
+            var sp = UiKit.Sprite("Ellipse 4") ?? UiKit.Sprite("Ellipse"); if (sp) img.sprite = sp;
+            img.color = new Color(0.85f, 0.1f, 0.1f, 1f); img.raycastTarget = false;
+            bb.BadgeText = UiKit.Label(rt, "", 13, -1, TextAnchor.MiddleCenter, Color.white, true);
+            UiKit.Stretch(bb.BadgeText.rectTransform);
+            bb.Badge = rt.gameObject;
+            bb.Badge.SetActive(false);
+        }
+
+        static float _badgeTimer;
+        static void UpdateBadges()
+        {
+            _badgeTimer += Time.unscaledDeltaTime;
+            if (_badgeTimer < 1f) return;
+            _badgeTimer = 0;
+            foreach (var b in _buttons)
+            {
+                if (!b.Badge || b.Key == null) continue;
+                int n = Reports.BadgeCount(b.Key);
+                if (b.Key == "ov") n += Reports.Unread > 0 ? 1 : 0;
+                if (n == b.Shown) continue;
+                b.Shown = n;
+                b.Badge.SetActive(n > 0);
+                if (b.BadgeText) b.BadgeText.text = n > 9 ? "9+" : n.ToString();
+            }
         }
 
         /// <summary>Menü so breit machen, dass kein Eintrag verkleinert werden muss (Best Fit des Spiels).</summary>

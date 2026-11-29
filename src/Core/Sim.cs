@@ -35,6 +35,8 @@ namespace Realwirtschaft
             Esports.RegisterHandlers();
             Adaptations.RegisterHandlers();
             AiTools.RegisterHandlers();
+            Modding.RegisterHandlers();
+            ShortSelling.RegisterHandlers();
             Decisions.Register("ceo_vacant", (d, o) => { });
         }
 
@@ -65,6 +67,11 @@ namespace Realwirtschaft
             if (S.X.Es == null) S.X.Es = new EsportState();
             if (S.X.Media == null) S.X.Media = new MediaState();
             if (S.X.ExtraPlat == null) S.X.ExtraPlat = new System.Collections.Generic.Dictionary<int, System.Collections.Generic.List<int>>();
+            if (S.X.Arch == null) S.X.Arch = new ArchiveState();
+            if (S.X.Sales == null) S.X.Sales = new SalesState();
+            if (S.X.Mods == null) S.X.Mods = new ModdingState();
+            if (S.X.Shorts == null) S.X.Shorts = new System.Collections.Generic.List<ShortPos>();
+            if (S.X.Installments == null) S.X.Installments = new System.Collections.Generic.List<Installment>();
             RegisterHandlers();
             G.InvalidateCaches();
             Step("Chips.AfterLoad", Chips.AfterLoad);
@@ -118,6 +125,11 @@ namespace Realwirtschaft
             if (S.X.Es == null) S.X.Es = new EsportState();
             if (S.X.Media == null) S.X.Media = new MediaState();
             if (S.X.ExtraPlat == null) S.X.ExtraPlat = new System.Collections.Generic.Dictionary<int, System.Collections.Generic.List<int>>();
+            if (S.X.Arch == null) S.X.Arch = new ArchiveState();
+            if (S.X.Sales == null) S.X.Sales = new SalesState();
+            if (S.X.Mods == null) S.X.Mods = new ModdingState();
+            if (S.X.Shorts == null) S.X.Shorts = new System.Collections.Generic.List<ShortPos>();
+            if (S.X.Installments == null) S.X.Installments = new System.Collections.Generic.List<Installment>();
             RegisterHandlers();
             G.InvalidateCaches();
             Step("Chips.AfterLoad", Chips.AfterLoad);
@@ -125,6 +137,7 @@ namespace Realwirtschaft
             Step("Stores.AfterLoad", Stores.AfterLoad);
             Step("Fairs.AfterLoad", Fairs.AfterLoad);
             Step("Esports.AfterLoad", Esports.AfterLoad);
+            Step("SteamSales.AfterLoad", SteamSales.AfterLoad);
             if (S.Investors.Count == 0) Step("Funding.Init", Funding.Init);
             Step("Sync", () => Market.SyncCompanies());
             if (!S.Companies.ContainsKey(G.PlayerId)) Step("Player", () => Market.CreatePlayer());
@@ -171,6 +184,9 @@ namespace Realwirtschaft
             Step("AiTools", AiTools.Weekly);
             Step("Conventions", Conventions.Weekly);
             Step("Auctions", Auctions.Weekly);
+            Step("SteamSales", SteamSales.Weekly);
+            Step("Modding", Modding.Weekly);
+            Step("Shorts", ShortSelling.Weekly);
             Step("ReviewBonus", ReviewBonus.Weekly);
             Step("ProjectFinance", ProjectFinance.Weekly);
             Step("PlatformDeals", PlatformDeals.Weekly);
@@ -179,6 +195,7 @@ namespace Realwirtschaft
             Step("Calendar", Calendar.Weekly);
             Step("Reputation", Reputation.Weekly);
             Step("DemandMods", Macro.RebuildMods);
+            Step("Reports", Reports.Weekly);
             Step("UI", () => UI.Windows.RefreshOpen());
         }
 
@@ -235,6 +252,10 @@ namespace Realwirtschaft
             Step("Brands.Monthly", Brands.Monthly);
             Step("Adaptations.Monthly", Adaptations.Monthly);
             Step("AiTools.Monthly", AiTools.Monthly);
+            Step("Modding.Monthly", Modding.Monthly);
+            Step("Shorts.Monthly", ShortSelling.Monthly);
+            Step("Installments", Funding.InstallmentsMonthly);
+            Step("SubIpo.Monthly", SubIpo.Monthly);
             if (Cfg.StockMarket.Value) Step("Deals", Market.CheckHistoricalDeals);
             if (G.Month == 1)
             {

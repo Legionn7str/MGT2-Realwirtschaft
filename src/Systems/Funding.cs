@@ -212,19 +212,24 @@ namespace Realwirtschaft
             return BuybackShares(holder, part) / (double)Math.Max(1, me.Shares) * Market.PlayerValuation() * (1 + BuybackPremium(holder));
         }
 
-        public static string BuyBack(int holder, double part)
+        static string CheckBuyBack(int holder, double part, out long sh, out double price)
         {
+            sh = 0; price = 0;
             var me = Market.Player;
             if (me.Listed) return Loc.T("An der Börse geht das über den Aktienrückkauf.", "When listed, use the share buyback.");
             if (!CanBuyBackFrom(holder)) return Loc.T("Von diesem Anteilseigner kannst du nichts zurückkaufen.", "You can't buy back from this shareholder.");
-            long sh = BuybackShares(holder, part);
+            sh = BuybackShares(holder, part);
             if (sh <= 0) return Loc.T("Zu wenige Anteile.", "Too few shares.");
-            double price = BuybackPrice(holder, part);
-            if (!G.CanPay(price)) return Loc.T($"Dafür fehlen dir {G.MoneyShort(price - G.Money)}.", $"You are {G.MoneyShort(price - G.Money)} short.");
+            price = BuybackPrice(holder, part);
+            return null;
+        }
+
+        /// <summary>Anteile übertragen, Verträge und Ausstiegsforderungen bereinigen, Meldung.</summary>
+        static void ApplyBuyBack(int holder, long sh, double price, string how)
+        {
+            var me = Market.Player;
             double before = me.Stake(G.PlayerId);
-            G.CapitalFlow(-price, Loc.T("Rückkauf Investorenanteil", "Investor stake buyback"));
             me.AddHolding(holder, -sh); me.Shares -= sh;
-            if (holder >= 0) { var ic = Market.Get(holder); if (ic != null) ic.Cash += price; }
             foreach (var k in S.Contracts.Where(x => x.Active && x.Kind == Equity && x.Investee == G.PlayerId && x.Investor == holder))
             {
                 if (me.Held(holder) <= 0) k.Active = false; else k.EquityPct = me.Stake(holder);
@@ -234,8 +239,74 @@ namespace Realwirtschaft
                 var kk = S.Contracts.FirstOrDefault(x => x.Id == d.A);
                 if (kk != null && kk.Investor == holder && me.Held(holder) <= 0) S.Decisions.Remove(d);
             }
-            News.Add(Loc.T($"{G.CompanyName} kauft {InvestorName(holder)} Anteile für {G.MoneyShort(price)} ab. Dein Anteil steigt von {G.Pct(before)} auf {G.Pct(me.Stake(G.PlayerId))}.",
-                           $"{G.CompanyName} buys back shares from {InvestorName(holder)} for {G.MoneyShort(price)}. Your stake rises from {G.Pct(before)} to {G.Pct(me.Stake(G.PlayerId))}."), News.Funding, G.PlayerId, true);
+            News.Add(Loc.T($"{G.CompanyName} kauft {InvestorName(holder)} Anteile für {G.MoneyShort(price)} ab ({how}). Dein Anteil steigt von {G.Pct(before)} auf {G.Pct(me.Stake(G.PlayerId))}.",
+                           $"{G.CompanyName} buys back shares from {InvestorName(holder)} for {G.MoneyShort(price)} ({how}). Your stake rises from {G.Pct(before)} to {G.Pct(me.Stake(G.PlayerId))}."), News.Funding, G.PlayerId, true);
+        }
+
+        public static string BuyBack(int holder, double part)
+        {
+            string err = CheckBuyBack(holder, part, out long sh, out double price); if (err != null) return err;
+            if (!G.CanPay(price)) return Loc.T($"Dafür fehlen dir {G.MoneyShort(price - G.Money)}.", $"You are {G.MoneyShort(price - G.Money)} short.");
+            G.CapitalFlow(-price, Loc.T("Rückkauf Investorenanteil", "Investor stake buyback"));
+            if (holder >= 0) { var ic = Market.Get(holder); if (ic != null) ic.Cash += price; }
+            ApplyBuyBack(holder, sh, price, Loc.T("bar", "cash"));
+            return null;
+        }
+
+        // ------------------------------------------------------------------ Rückkauf in Raten (seit 1.8)
+        public const int InstallmentMonths = 24;
+        public const double DownPayment = 0.25;
+        public static double InstallmentRate() => Market.InterestRate(G.YearF) + 0.03;
+
+        public static string BuyBackInstallments(int holder, double part)
+        {
+            string err = CheckBuyBack(holder, part, out long sh, out double price); if (err != null) return err;
+            double down = price * DownPayment;
+            if (!G.CanPay(down)) return Loc.T($"Für die Anzahlung fehlen dir {G.MoneyShort(down - G.Money)}.", $"You are {G.MoneyShort(down - G.Money)} short of the down payment.");
+            G.CapitalFlow(-down, Loc.T("Rückkauf Anzahlung", "Buyback down payment"));
+            if (holder >= 0) { var ic = Market.Get(holder); if (ic != null) ic.Cash += down; }
+            S.X.Installments.Add(new Installment { Holder = holder, Rest = price - down, Rate = InstallmentRate(), MonthsLeft = InstallmentMonths, Name = InvestorName(holder) });
+            ApplyBuyBack(holder, sh, price, Loc.T($"{G.Pct(DownPayment, 0)} sofort, Rest in {InstallmentMonths} Monatsraten", $"{G.Pct(DownPayment, 0)} now, the rest in {InstallmentMonths} monthly instalments"));
+            return null;
+        }
+
+        public static void InstallmentsMonthly()
+        {
+            if (State.S == null) return;
+            foreach (var it in S.X.Installments.ToList())
+            {
+                if (it.MonthsLeft <= 0 || it.Rest <= 1) { S.X.Installments.Remove(it); continue; }
+                double interest = it.Rest * it.Rate / 12.0, principal = it.Rest / it.MonthsLeft;
+                G.Pay(interest, Book.Interest, "buyback.interest");
+                G.CapitalFlow(-principal, Loc.T("Rückkauf-Rate", "Buyback instalment"));
+                if (it.Holder >= 0) { var ic = Market.Get(it.Holder); if (ic != null) ic.Cash += interest + principal; }
+                it.Rest -= principal; it.Paid += interest + principal; it.MonthsLeft--;
+                if (it.MonthsLeft <= 0)
+                {
+                    News.Add(Loc.T($"Letzte Rückkauf-Rate an {it.Name} bezahlt.", $"Last buyback instalment paid to {it.Name}."), News.Funding, G.PlayerId);
+                    S.X.Installments.Remove(it);
+                }
+            }
+        }
+
+        // ------------------------------------------------------------------ Rückkauf mit Depot-Aktien (seit 1.8)
+        /// <summary>Aktien aus dem Depot, mit denen der Investor sich bezahlen lässt (5 % Abschlag auf den Kurs).</summary>
+        public static IEnumerable<Company> PayableStocks() => Market.Listed.Where(c => !c.IsPlayer && c.Held(G.PlayerId) > 0 && c.Stake(G.PlayerId) < 0.5 && c.Price > 0);
+        public static long SharesNeeded(Company pay, double price) => (long)Math.Ceiling(price / Math.Max(0.0001, pay.Price * 0.95));
+
+        public static string BuyBackWithShares(int holder, double part, int payCompanyId)
+        {
+            string err = CheckBuyBack(holder, part, out long sh, out double price); if (err != null) return err;
+            var pay = Market.Get(payCompanyId);
+            if (pay == null || !PayableStocks().Contains(pay)) return Loc.T("Diese Aktien kannst du nicht dafür einsetzen.", "You can't use these shares for it.");
+            long need = SharesNeeded(pay, price), held = pay.Held(G.PlayerId);
+            if (need > held) return Loc.T($"Dafür brauchst du {need:N0} Aktien von {Market.NameOf(pay)}, du hast {held:N0}.", $"You need {need:N0} shares of {Market.NameOf(pay)}, you hold {held:N0}.");
+            double costPart = pay.MyCost * need / Math.Max(1, held);
+            pay.MyCost -= costPart;
+            pay.AddHolding(G.PlayerId, -need);
+            pay.AddHolding(holder, need);
+            Taxes.AddGain(need * pay.Price - costPart);
+            ApplyBuyBack(holder, sh, price, Loc.T($"bezahlt mit {need:N0} Aktien von {Market.NameOf(pay)}", $"paid with {need:N0} shares of {Market.NameOf(pay)}"));
             return null;
         }
 

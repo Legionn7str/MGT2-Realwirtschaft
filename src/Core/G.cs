@@ -395,6 +395,12 @@ namespace Realwirtschaft
         // ------------------------------------------------------------ Nachrichten
         public static void Ticker(string text)
         {
+            if (Reports.Collect(text)) return;   // seit 1.8: gebündelt im Wochenbericht
+            TickerNow(text);
+        }
+
+        public static void TickerNow(string text)
+        {
             try { if (Gui && InGame) Gui.CreateTopNewsInfo(text); } catch (Exception e) { Plugin.Err("Ticker", e); }
         }
 

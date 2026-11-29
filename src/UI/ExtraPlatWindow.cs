@@ -181,7 +181,7 @@ namespace Realwirtschaft.UI
         }
 
         /// <summary>Freien Platz neben dem Original suchen (rechts, links, darunter, darüber), ohne andere Elemente zu verdecken.</summary>
-        static void Place(RectTransform o, RectTransform c, RectTransform parent, Text lbl, string text)
+        internal static void Place(RectTransform o, RectTransform c, RectTransform parent, Text lbl, string text, string what = null)
         {
             Rect R(RectTransform rt)
             {
@@ -237,7 +237,7 @@ namespace Realwirtschaft.UI
                 if (others.Any(x => x.Overlaps(inner))) continue;
                 pick = r; found = true; break;
             }
-            if (!found) Plugin.Log.LogWarning($"Plattformen 5–8: kein freier Platz neben „Plattform kaufen“ ({ro}) – Knopf darunter gesetzt.");
+            if (!found) Plugin.Log.LogWarning($"{what ?? "Plattformen 5–8"}: kein freier Platz neben dem Originalknopf ({ro}) – Knopf darunter gesetzt.");
             bool fixedW = Math.Abs(o.anchorMin.x - o.anchorMax.x) < 1e-4f;
             var size = new Vector2(fixedW ? pick.width : o.sizeDelta.x, o.sizeDelta.y);
             if (fixedW) c.sizeDelta = size;

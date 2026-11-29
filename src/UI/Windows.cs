@@ -13,7 +13,19 @@ namespace Realwirtschaft.UI
         public RectTransform Main, Body;
         Text _title; Image _icon;
         protected int Tab;
-        public void SetTab(int t) { Tab = t; }
+        bool _tabForced, _showHelp;
+        public void SetTab(int t) { Tab = t; _tabForced = true; SetPref("tab", t); }
+
+        // ------------------------------------------------------------ Einstellungen je Fenster (seit 1.8, im Spielstand)
+        string PrefKey(string k) => GetType().Name + "." + k;
+        protected int Pref(string k, int def)
+        {
+            var a = Reports.Archive; return a != null && a.Prefs.TryGetValue(PrefKey(k), out int v) ? v : def;
+        }
+        protected void SetPref(string k, int v) { var a = Reports.Archive; if (a != null) a.Prefs[PrefKey(k)] = v; }
+
+        /// <summary>Kurze Erklärung für den „?“-Knopf (Texte in <c>Help</c>).</summary>
+        protected virtual string HelpText => Help.For(GetType().Name);
         protected virtual Vector2 Size => new Vector2(1080, 760);
         protected abstract string Title { get; }
         protected virtual string IconName => "iconStatistics2";
@@ -27,6 +39,8 @@ namespace Realwirtschaft.UI
             if (!UiKit.Ready || !UiKit.TplWindow) return;
             if (!Root) Create();
             bool was = IsOpen;
+            if (!was && !_tabForced) Tab = Pref("tab", Tab);
+            _tabForced = false;
             Root.SetActive(true);
             Root.transform.SetAsLastSibling();
             if (!was) Windows.OnOpen(this);
@@ -59,6 +73,21 @@ namespace Realwirtschaft.UI
             _icon = Main.Find("Titelleiste/Icon")?.GetComponent<Image>();
             var close = Main.Find("Titelleiste/Button_Close")?.GetComponent<Button>();
             if (close) { close.onClick = new Button.ButtonClickedEvent(); close.onClick.AddListener(() => { G.Sound(3); Close(); }); }
+            if (close && HelpText != null)
+            {
+                // „?“ neben dem Schließen-Knopf
+                var hb = UnityEngine.Object.Instantiate(close.gameObject, close.transform.parent, false);
+                hb.name = "Button_Help";
+                UiKit.Strip(hb);
+                var hrt = (RectTransform)hb.transform; var crt = (RectTransform)close.transform;
+                hrt.anchoredPosition = crt.anchoredPosition - new Vector2(crt.rect.width + 10, 0);
+                var himg = hb.GetComponent<Image>(); var hs = UiKit.Sprite("iconHelpTooltip") ?? UiKit.Sprite("iconInfo");
+                if (himg && hs) { himg.sprite = hs; himg.preserveAspect = true; }
+                UiKit.Tooltip(hb, Loc.T("Erklärung zu diesem Fenster ein- oder ausblenden", "Show or hide an explanation of this window"));
+                var hbtn = hb.GetComponent<Button>();
+                hbtn.onClick = new Button.ButtonClickedEvent();
+                hbtn.onClick.AddListener(() => { G.Sound(3); _showHelp = !_showHelp; Rebuild(); });
+            }
             Body = UiKit.Rect("Body", Main);
             UiKit.Stretch(Body, 16, 82, 16, 16);
             var v = Body.gameObject.AddComponent<VerticalLayoutGroup>();
@@ -82,6 +111,11 @@ namespace Realwirtschaft.UI
             var sr = Body.GetComponentInChildren<ScrollRect>();
             if (sr) scroll = sr.verticalNormalizedPosition;
             UiKit.Clear(Body);
+            if (_showHelp && HelpText != null)
+            {
+                var box = UiKit.Panel(Body, new Color(1f, 0.97f, 0.82f, 1f), 12);
+                UiKit.Para(box, "<b>" + Loc.T("So funktioniert's", "How it works") + "</b>\n" + HelpText, 14);
+            }
             try { Build(Body); }
             catch (Exception e) { Plugin.Err(GetType().Name + ".Build", e); UiKit.Label(Body, Loc.T("Fehler beim Aufbau: ", "Build error: ") + e.Message, 14); }
             if (scroll >= 0) Windows.RestoreScroll(this, scroll);
@@ -136,7 +170,7 @@ namespace Realwirtschaft.UI
                 var img = go.GetComponent<Image>(); if (img) img.color = i == Tab ? UiKit.TabActive : Color.white;
                 var b = go.GetComponent<Button>();
                 b.onClick = new Button.ButtonClickedEvent();
-                b.onClick.AddListener(() => { G.Sound(3); Tab = idx; onSelect?.Invoke(idx); Rebuild(); });
+                b.onClick.AddListener(() => { G.Sound(3); Tab = idx; SetPref("tab", idx); onSelect?.Invoke(idx); Rebuild(); });
                 UiKit.LE(go.transform, w, 34, 0, 0);
             }
         }
@@ -151,6 +185,26 @@ namespace Realwirtschaft.UI
             val = UiKit.Label(row, fmt(value), 14, -1);
             return val;
         }
+
+        /// <summary>Anklickbarer Spaltenkopf: Klick sortiert nach dieser Spalte, erneuter Klick dreht die Richtung (seit 1.8).</summary>
+        protected void SortHead(Transform row, string text, float width, string table, int key, TextAnchor align = TextAnchor.MiddleLeft)
+        {
+            int cur = Pref("sort." + table, 0), dir = Pref("dir." + table, 0);
+            bool on = Math.Abs(cur) == key;
+            var cell = UiKit.Rect("Head", row);
+            UiKit.LE(cell, width, 24, width < 0 ? 1 : 0, 0);
+            var img = cell.gameObject.AddComponent<Image>(); img.color = on ? new Color(0.55f, 0.8f, 1f, 0.45f) : new Color(1, 1, 1, 0.01f);
+            var b = cell.gameObject.AddComponent<Button>();
+            b.onClick.AddListener(() => { G.Sound(3); if (on) SetPref("dir." + table, 1 - dir); else { SetPref("sort." + table, key); SetPref("dir." + table, 0); } Rebuild(); });
+            var t = UiKit.Label(cell, "<b>" + text + "</b>" + (on ? (dir == 0 ? " ▼" : " ▲") : ""), 13, -1, align);
+            UiKit.Stretch(t.rectTransform, 2, 0, 2, 0);
+            UiKit.Tooltip(cell.gameObject, Loc.T("Klicken zum Sortieren", "Click to sort"));
+        }
+
+        /// <summary>Gewählte Sortierspalte und Richtung (true = absteigend).</summary>
+        protected int SortKey(string table, int def, out bool desc) { int k = Pref("sort." + table, def); desc = Pref("dir." + table, 0) == 0; return k == 0 ? def : k; }
+
+        protected static IEnumerable<T> Order<T, K>(IEnumerable<T> src, Func<T, K> key, bool desc) => desc ? src.OrderByDescending(key) : src.OrderBy(key);
 
         protected Dropdown DropRow(Transform parent, string label, IList<string> opts, int value, Action<int> onChange, float labelWidth = 230, float width = 280)
         {
@@ -193,6 +247,10 @@ namespace Realwirtschaft.UI
         public static readonly MediaWindow Media = new MediaWindow();
         public static readonly CompassWindow Compass = new CompassWindow();
         public static readonly ExtraPlatWindow ExtraPlat = new ExtraPlatWindow();
+        public static readonly OverviewWindow Overview = new OverviewWindow();
+        public static readonly GameInfoWindow GameInfo = new GameInfoWindow();
+        public static readonly SalesWindow Sales = new SalesWindow();
+        public static readonly SubIpoWindow SubIpo = new SubIpoWindow();
 
         static ModWindow _scrollWin; static float _scrollPos = -1; static int _scrollFrames;
         static float _tickTimer;

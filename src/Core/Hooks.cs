@@ -276,7 +276,11 @@ namespace Realwirtschaft
     [HarmonyPatch(typeof(mainScript), "ResetJahresbilanz")]
     static class P_ResetYear
     {
-        static void Prefix() { try { if (State.Active) FinDetail.RollYear(); } catch (Exception e) { Plugin.Err("RollYear", e); } }
+        static void Prefix()
+        {
+            try { if (State.Active) Reports.SnapshotYear(); } catch (Exception e) { Plugin.Err("YearArchive", e); }
+            try { if (State.Active) FinDetail.RollYear(); } catch (Exception e) { Plugin.Err("RollYear", e); }
+        }
     }
 
     // ======================================================================= UI

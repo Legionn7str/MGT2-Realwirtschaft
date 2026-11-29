@@ -160,6 +160,8 @@ namespace Realwirtschaft
         public double MyDividends;       // erhaltene Dividenden
         public int LastDisclosure;       // zuletzt gemeldete Schwelle in %
         public bool ViaStock;            // Kontrolle über Aktien erlangt
+        public long SubUmsatzSeen = -1;  // seit 1.8: Gewinnabführung der börsennotierten Tochter (für Minderheitsaktionäre)
+        public double MinorityPaid;
         public double WeekRev;           // Umsatz der laufenden Woche (temporär)
         public int Country;
         public int FoundedYear;

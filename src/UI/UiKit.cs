@@ -239,6 +239,19 @@ namespace Realwirtschaft.UI
             return img;
         }
 
+        /// <summary>Farbige Fläche mit senkrechtem Layout (seit 1.8, ohne Spielvorlage).</summary>
+        public static RectTransform Panel(Transform parent, Color color, int pad = 10, float width = -1, float height = -1)
+        {
+            var rt = Rect("Panel", parent);
+            var img = rt.gameObject.AddComponent<Image>(); img.color = color; img.raycastTarget = false;
+            if (_btnSprite != null) { img.sprite = _btnSprite; img.type = _btnType; }
+            var v = rt.gameObject.AddComponent<VerticalLayoutGroup>();
+            v.padding = new RectOffset(pad, pad, pad / 2 + 2, pad / 2 + 2); v.spacing = 2;
+            v.childControlWidth = true; v.childControlHeight = true; v.childForceExpandWidth = true; v.childForceExpandHeight = false;
+            LE(rt, width, height, width < 0 ? 1 : 0, 0);
+            return rt;
+        }
+
         public static void Tooltip(GameObject go, string text)
         {
             if (string.IsNullOrEmpty(text)) return;
@@ -406,7 +419,10 @@ namespace Realwirtschaft.UI
                 b.interactable = onClick != null || tip != null;
             }
             var h = go.GetComponent<HorizontalLayoutGroup>() ?? go.AddComponent<HorizontalLayoutGroup>();
-            h.spacing = 8; h.childAlignment = TextAnchor.MiddleLeft; h.padding = new RectOffset(8, 8, 2, 2);
+            // Seit 1.8 etwas luftiger: niedrige Zeilen +4 px, Inhalt behält seine Höhe
+            int pad = 2;
+            if (height > 0 && height < 32) { height += 4; pad = 4; }
+            h.spacing = 8; h.childAlignment = TextAnchor.MiddleLeft; h.padding = new RectOffset(8, 8, pad, pad);
             h.childControlWidth = true; h.childControlHeight = true; h.childForceExpandWidth = false; h.childForceExpandHeight = true;
             var le = LE(go.transform, -1, height, 1, 0);
             if (tip != null) Tooltip(go, tip);
