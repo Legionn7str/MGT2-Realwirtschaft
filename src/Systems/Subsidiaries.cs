@@ -116,6 +116,7 @@ namespace Realwirtschaft
             {
                 var sp = G.Pub(sid);
                 if (!sp || !G.IsMySub(sp) || sid == o.PubId) return Loc.T("Ein Support-Studio ist keine Tochter mehr.", "A support studio is no longer a subsidiary.");
+                if (Outsource.IsHelping(sid)) return Loc.T($"{sp.GetName()} hilft gerade bei einem eigenen Spiel.", $"{sp.GetName()} is currently helping with an own game.");
                 if (ActiveOrder(sid) != null || sp.FindGameInDevelopment()) return Loc.T($"{sp.GetName()} ist beschäftigt und kann nicht unterstützen.", $"{sp.GetName()} is busy and can't support.");
             }
             if (o.Support.Count > 0 && o.Kind >= 4) return Loc.T("Co-Development gibt es nur für neue Spiele, Fortsetzungen, Spin-offs und Remaster.", "Co-development is only for new games, sequels, spin-offs and remasters.");
@@ -132,7 +133,7 @@ namespace Realwirtschaft
             o.RefWeeks = Econ.RefWeeks(o.Size);
             S.Orders.Add(o);
             var p = G.Pub(o.PubId);
-            if (ActiveOrder(o.PubId) == null) Start(o, p);
+            if (ActiveOrder(o.PubId) == null && !Outsource.IsHelping(o.PubId)) Start(o, p);
             else News.Add(Loc.T($"Auftrag „{OrderTitle(o)}“ für {p.GetName()} in die Warteschlange gestellt.", $"Order \"{OrderTitle(o)}\" queued for {p.GetName()}."), News.Subs, o.PubId);
         }
 
@@ -215,12 +216,15 @@ namespace Realwirtschaft
 
         static void CallRelease(publisherScript p) => Inv(p, "ReleaseGameInDevelopment");
 
-        static void CreateGame(Order o, publisherScript p)
+        static void CreateGame(Order o, publisherScript p) => BuildGame(o, p, true, p.myID);
+
+        /// <summary>Legt das Spielobjekt für einen Auftrag an. <paramref name="schedule"/>: Releasetermin des Studios steuern (nur Töchter).</summary>
+        internal static gameScript BuildGame(Order o, publisherScript p, bool schedule, int ownerId)
         {
             var g = G.Games.CreateNewGame(false, true);
             g.inDevelopment = false;
             g.developerID = p.myID;
-            g.ownerID = p.myID;
+            g.ownerID = ownerId;
             g.hype = 0;
             g.costs_marketing = 0;
             g.mainIP = g.myID;
@@ -314,9 +318,13 @@ namespace Realwirtschaft
             g.gameSize = o.Size;
             g.SetAsGameInDevelopmentNPC();
             o.GameId = g.myID;
-            p.newGameInWeeksORG = o.TotalWeeks;
-            p.newGameInWeeks = o.TotalWeeks;
+            if (schedule)
+            {
+                p.newGameInWeeksORG = o.TotalWeeks;
+                p.newGameInWeeks = o.TotalWeeks;
+            }
             G.InvalidateCaches();
+            return g;
         }
 
         /// <summary>Übernimmt Genre, Thema, Plattformen, Sprachen und Engine vom Basisspiel (Add-on, Port, GOTY).</summary>
@@ -464,7 +472,7 @@ namespace Realwirtschaft
         }
 
         /// <summary>Setzt die Punktewerte des Spiels gemäß Modell und berechnet über das Spiel die erwartete Wertung.</summary>
-        static int ProbeReview(Order o, gameScript g, double target)
+        internal static int ProbeReview(Order o, gameScript g, double target)
         {
             ApplyPoints(o, g, target);
             int old = g.reviewTotal;
@@ -479,7 +487,7 @@ namespace Realwirtschaft
             catch { return (int)target; }
         }
 
-        static void ApplyPoints(Order o, gameScript g, double target)
+        internal static void ApplyPoints(Order o, gameScript g, double target)
         {
             double num = 14000.0 * G.Games.GetReviewCurve();
             if (g.retro) num = 4000.0 * G.Games.GetReviewCurve();
@@ -621,7 +629,7 @@ namespace Realwirtschaft
                 if (IsControlled(p.myID) && ActiveOrder(p.myID) == null)
                 {
                     var next = Queued(p.myID).FirstOrDefault();
-                    if (next != null && !p.FindGameInDevelopment()) Start(next, p);
+                    if (next != null && !p.FindGameInDevelopment() && !Outsource.IsHelping(p.myID)) Start(next, p);
                 }
             // Moral erholt sich langsam
             foreach (var sub in S.Subs.Values) sub.Morale = G.Clamp(sub.Morale + (65 - sub.Morale) * 0.02, 0, 100);

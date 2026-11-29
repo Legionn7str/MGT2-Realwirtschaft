@@ -57,6 +57,10 @@ namespace Realwirtschaft
                 case (int)Book.ChipRoyalty: return 7;    // Lizenzen
                 case (int)Book.ChipPenalty: return 8;    // Vertragsstrafen
                 case (int)Book.ChipLicenseIncome: return 55;
+                case (int)Book.OutsourceDev: return 2;   // Entwicklung
+                case (int)Book.Hosting: return 17;       // Serverkosten
+                case (int)Book.PartnerShare: return 6;   // ThirdParty-Produkte
+                case (int)Book.IpIncome: return 55;      // Lizenzen
             }
             if (idx >= 30 && idx < 40) return 9;
             if (idx >= 80 && idx < 90) return 56;
@@ -72,6 +76,7 @@ namespace Realwirtschaft
             ["studio.idle"] = 16, ["studio.found"] = 16, ["age.cut"] = 2, ["catalog.sale"] = 5,
             ["crowd.rewards"] = 12, ["crowd.campaign"] = 5, ["platform.breach"] = 8,
             ["chip.patent"] = 9,
+            ["help.sub"] = 16, ["ip.break"] = 8,
         };
 
         public static int RowFor(int idx, string key) => RowOverride.TryGetValue(key, out int r) ? r : DefaultRow(idx);
@@ -172,6 +177,26 @@ namespace Realwirtschaft
             ["fab.spin"] = new[] { "Ausgliederung Fabrik (Buchgewinn)", "Fab spin-off (book gain)" },
             ["fab.spinloss"] = new[] { "Ausgliederung Fabrik (Buchverlust)", "Fab spin-off (book loss)" },
             ["fab.dividend"] = new[] { "Dividende ausgegliederter Fabriken", "Dividends from spun-off fabs" },
+            // Auslagerung
+            ["out.gfx"] = new[] { "Grafik extern", "External art" },
+            ["out.sfx"] = new[] { "Sound und Musik extern", "External sound and music" },
+            ["out.mocap"] = new[] { "Motion Capture extern", "External motion capture" },
+            ["out.qa"] = new[] { "Qualitätssicherung extern", "External QA" },
+            ["out.rework"] = new[] { "Nacharbeit Dienstleister", "Vendor rework" },
+            ["help.sub"] = new[] { "Tochterstudios helfen bei eigenen Spielen", "Subsidiaries helping own games" },
+            ["host.dc"] = new[] { "Server im Rechenzentrum (Miete)", "Data centre servers (rent)" },
+            ["host.cloud"] = new[] { "Cloud-Server", "Cloud servers" },
+            ["host.setup"] = new[] { "Einrichtung Mietserver", "Hosting setup" },
+            ["host.sla"] = new[] { "SLA-Gutschrift nach Serverausfall", "SLA credit after outage" },
+            ["liveops.share"] = new[] { "Umsatzanteil Live-Betreiber", "Live-ops partner revenue share" },
+            ["liveops.fee"] = new[] { "Gebühr Live-Betreiber", "Live-ops partner fee" },
+            ["liveops.buyout"] = new[] { "Rückkauf von Betriebsrechten", "Buy-back of operating rights" },
+            ["ip.advance"] = new[] { "Vorschüsse an Fremdentwickler", "Advances to external developers" },
+            ["ip.extra"] = new[] { "Nachforderungen Fremdentwickler", "External developer overruns" },
+            ["ip.royalty"] = new[] { "Tantiemen an Fremdentwickler", "Royalties to external developers" },
+            ["ip.break"] = new[] { "Vertragsauflösung Fremdentwickler", "External developer contract termination" },
+            ["ip.upfront"] = new[] { "IP-Lizenzen: Einmalzahlungen", "IP licences: upfront fees" },
+            ["ip.license"] = new[] { "IP-Lizenzen: Umsatzbeteiligung", "IP licences: revenue share" },
         };
 
         /// <summary>Namen der alten Sammelkategorien (Buchungen ohne Unterposten).</summary>
@@ -209,6 +234,11 @@ namespace Realwirtschaft
                 case Book.ChipLicenseIncome: return Loc.T("Chip-Lizenzen", "Chip licensing");
                 case Book.FoundryIncome: return Loc.T("Auftragsfertigung", "Foundry services");
                 case Book.ChipDeals: return Loc.T("Fabrik-Beteiligungen", "Fab holdings");
+                case Book.OutsourceDev: return Loc.T("Auslagerung (Entwicklung)", "Outsourcing (development)");
+                case Book.Hosting: return Loc.T("Gemietete Server", "Rented servers");
+                case Book.PartnerShare: return Loc.T("Partner-Anteile", "Partner shares");
+                case Book.IpIncome: return Loc.T("IP-Lizenzen", "IP licensing");
+                case Book.OutsourceRefund: return Loc.T("Gutschriften Dienstleister", "Vendor credits");
             }
             return Loc.T("Sonstiges", "Miscellaneous");
         }

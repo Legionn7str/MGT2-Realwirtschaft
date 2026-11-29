@@ -12,7 +12,7 @@ namespace Realwirtschaft
     {
         public const string GUID = "de.mgt2.realwirtschaft";
         public const string NAME = "Realwirtschaft";
-        public const string VERSION = "1.3.0";
+        public const string VERSION = "1.4.0";
 
         public static Plugin I;
         public static BepInEx.Logging.ManualLogSource Log;
@@ -60,6 +60,7 @@ namespace Realwirtschaft
 
         public static ConfigEntry<bool> StockMarket;
         public static ConfigEntry<bool> Chips;
+        public static ConfigEntry<bool> Outsourcing;
         public static ConfigEntry<bool> SubsidiaryControl;
         public static ConfigEntry<bool> Funding;
         public static ConfigEntry<bool> GamePassDeals;
@@ -118,6 +119,7 @@ namespace Realwirtschaft
             Legal = c.Bind("Systeme", "Rechtsstreitigkeiten", true, "Klone, Markenstreit, Sammelklagen, Patente");
             Ranking = c.Bind("Systeme", "RankingUndJahresbericht", true, "Branchenranking und Jahresbericht zum Jahreswechsel");
             Chips = c.Bind("Systeme", "Halbleiter", true, "Eigene Halbleitersparte: Chips entwerfen, fertigen, verkaufen, Fabriken bauen");
+            Outsourcing = c.Bind("Systeme", "Auslagerung", true, "Dienstleister (Grafik, Sound, Mocap, QA), Server-Miete, Live-Betrieb, Tochter-Hilfe, IP-Aufträge an Fremdentwickler");
             MacroStrength = c.Bind("Realismus", "KonjunkturStaerke", 1f, new ConfigDescription("Wie stark Konjunkturphasen die Verkäufe bewegen (0 = aus, 1 = historisch)", new AcceptableValueRange<float>(0f, 2f)));
 
             WageIndex = c.Bind("Realismus", "Lohnindex", true, "Gehälter entwickeln sich mit der Inflation (früher günstiger, später teurer)");

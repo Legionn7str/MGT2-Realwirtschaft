@@ -38,6 +38,12 @@ namespace Realwirtschaft
         ChipLicenseIncome = 81,
         FoundryIncome = 82,
         ChipDeals = 83,         // Ausgliederung, Dividenden der Fabrik
+        // Auslagerung (seit 1.4)
+        OutsourceDev = 37,      // Grafik, Sound, Mocap, QA extern; Tochter-Hilfe; Vorschüsse an Fremdentwickler
+        Hosting = 38,           // gemietete Server
+        PartnerShare = 39,      // Tantiemen an Fremdentwickler, Live-Betrieb durch Partner
+        IpIncome = 84,          // Lizenzgebühren und Tantiemen aus lizenzierten IPs
+        OutsourceRefund = 85,   // Gutschriften (SLA, Rückerstattungen)
         Taxes = 40,
         Fees = 41,
         PassLicenses = 42,

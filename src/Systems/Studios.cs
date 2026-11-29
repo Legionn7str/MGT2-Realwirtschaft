@@ -200,7 +200,7 @@ namespace Realwirtschaft
             {
                 var p = G.Pub(kv.Key);
                 if (!p || !G.IsMySub(p)) { X.Sites.Remove(kv.Key); continue; }
-                if (Subsidiaries.ActiveOrder(kv.Key) == null)
+                if (Subsidiaries.ActiveOrder(kv.Key) == null && !Outsource.IsHelping(kv.Key))
                 {
                     double idle = IdleCostMonthly(kv.Value);
                     G.Pay(idle, Book.MiscExpense, "studio.idle");

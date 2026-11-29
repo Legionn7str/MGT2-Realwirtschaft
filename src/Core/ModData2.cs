@@ -15,6 +15,9 @@ namespace Realwirtschaft
         // ---------------------------------------------------------- Halbleiter (seit 1.3)
         public ChipState Chip = new ChipState();
 
+        // ---------------------------------------------------------- Auslagerung (seit 1.4)
+        public OutState Out = new OutState();
+
         // ---------------------------------------------------------- Konjunktur
         public double Demand = 1.0;
         public string DemandPhase = "";

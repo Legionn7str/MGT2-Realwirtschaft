@@ -1,12 +1,13 @@
 # Realwirtschaft – Mod für Mad Games Tycoon 2
 
 Ein großer Wirtschafts-Mod (BepInEx 5), der die Sandbox näher an die Realität bringt. Er läuft mit dem Spiel **und** mit dem Realism Mod.
-Alle Fenster bestehen aus Original-Bauteilen des Spiels (geklonte Fensterrahmen, Tabs, Knöpfe, Listenzeilen, Dropdowns, Schieberegler). Geöffnet werden sie über **zwei neue Reiter in der unteren Leiste** rechts neben „Statistik“, nicht über F-Tasten.
+Alle Fenster bestehen aus Original-Bauteilen des Spiels (geklonte Fensterrahmen, Tabs, Knöpfe, Listenzeilen, Dropdowns, Schieberegler). Geöffnet werden sie über **neue Reiter in der unteren Leiste** rechts neben „Statistik“, nicht über F-Tasten.
 
 | Reiter | Inhalt |
 |---|---|
 | **Börse & Finanzen** (Aktien-Symbol) | Aktienmarkt · Mein Depot · Meine Firma an der Börse · CEOs & Vorstände · Prognose, Rating & Anleihen · Finanzierungsrunden · Crowdfunding & Publishing · Steuern · Branchenranking & Konjunktur · Wirtschaftsnachrichten |
 | **Halbleiter** (CPU-Symbol) | Übersicht der Chipsparte · Meine Chips · Neuer Chip-Entwurf · Fertigung & Fabriken · Absatz, Konsolen & Verträge · Lizenzen |
+| **Auslagerung** (Grafikstudio-Symbol) | Übersicht & Kosten · Dienstleister: Grafik, Sound, Mocap, QA · Laufende Aufträge · Server mieten & Live-Betrieb · Tochterstudios helfen mit · IP-Aufträge an Fremdstudios |
 | **Konzern** (Tochterfirmen-Symbol) | Tochterfirmen-Aufträge · Studios gründen · Releasekalender · Vorstand & Führungskräfte · Gamepass-Lizenzen · Plattform-Deals & Abodienste · Katalog & Updates · Live-Service & Seasons · Personal & Tarif · Belegschaft · Recht & Jugendschutz |
 
 Entscheidungen (Meilensteine, Shitstorms, Gewerkschaft, Betriebsprüfung …) erscheinen als Ereignisfenster im Spielstil.
@@ -177,6 +178,19 @@ Entscheidungen (Meilensteine, Shitstorms, Gewerkschaft, Betriebsprüfung …) er
 - **Ereignisse**: Erdbeben in Taiwan 1999, Tōhoku 2011, Chipkrise 2020–2022 (Zuteilung −30 %, Waferpreise +15 %), Exportkontrollen für chinesische Firmen ab 2020, Patentklagen der Platzhirsche bei hohem Marktanteil.
 - **Bilanz**: Chipfertigung unter „Produktionskosten“, Entwürfe unter „Forschung“, Grundteam unter „Mitarbeiter“, Lizenzgebühren unter „Lizenzen“, Lieferausfälle unter „Vertragsstrafen“, Chipverkäufe und Auftragsfertigung unter „Sonstiges“ (aufklappbar). Fabrikbau ist eine Investition und wird abgeschrieben. In der Bewertung zählen Fabriken im Bau voll, laufende Fabriken anteilig.
 
+## 23. Auslagerung: Dienstleister, Server, Live-Betrieb, Tochter-Hilfe und IP-Aufträge
+- **Dienstleister** für Grafik (ab 1982), Sound & Musik (ab 1985), Motion Capture (sobald freigeschaltet) und Qualitätssicherung (ab 1988). Sie erledigen genau die Arbeitspakete, die sonst dein Grafik-, Sound-, Mocap- oder QA-Raum macht: gleiche sechs Pakete je Bereich, gleiche Wirkung auf die Wertung (fehlende Pakete kosten Punkte), Punkte in Grafik, Sound, Technik bzw. Gameplay. QA kann zusätzlich Bugs suchen. Du brauchst dafür keinen Raum und kein Personal.
+- **Markt**: fiktive Firmen an echten Standorten (Los Angeles, London, Montréal, Tokio … ab den 90ern Warschau, Krakau, Bukarest, ab 2002 Shanghai, später Chengdu, Bangalore, Kuala Lumpur, Manila). Jede Firma hat Qualität, Preisaufschlag, Termintreue und begrenzte Kapazität. Niedriglohnstandorte sind günstig, holen bei der Qualität aber erst über etwa 15 Jahre auf und arbeiten in anderen Zeitzonen (+20 % Zeit). Jedes Jahr schließen Firmen und neue entstehen; deine Erfahrungen mit einer Firma machen sie besser oder schlechter (und teurer).
+- **Preis** = Sachkosten deines eigenen Raums für dieselben Pakete × Aufschlag (etwa ×0,7 in Niedriglohnländern bis ×2,2 bei Spitzenstudios in teuren Städten). 25 % sofort, der Rest wöchentlich. Risiken: Verzug, schwankende Qualität, Nacharbeit (zahlen, beenden oder hinnehmen). Erscheint das Spiel vorher, endet der Auftrag mit dem bis dahin Gelieferten.
+- **Server mieten**: Rechenzentrum ab 1995 (12 Monate fest, Einrichtung ein Monatspreis) oder Cloud ab 2006 (monatlich kündbar, 30 % teurer). Pakete von 10.000 bis 5 Mio. Serverplätzen, Preise je 1.000 Plätze von etwa 2.600 $ (1995) bis 260 $ (2025) im Monat. Die Kapazität wird in einen eigenen Serverraum eingerechnet (einer muss vorhanden sein). Seltene Störungen halbieren die Mietkapazität für eine Woche, dafür gibt es eine SLA-Gutschrift. Die Kosten werden auf deine Online-Spiele verteilt.
+- **Live-Betrieb abgeben** (ab 2000): Ein Betreiber übernimmt ein eigenes MMO oder F2P-Spiel nach dem Release (wie Broadsword bei Ultima Online). Er pflegt das Interesse jeden Monat und bringt alle 3–5 Monate Content-Updates. Bezahlt wird mit 25–45 % vom Abo- und In-App-Umsatz oder einer festen Monatsgebühr. Zurückholen kostet etwa drei Monatszahlungen.
+- **Tochterstudios helfen bei deinem Spiel**: Ein freies Tochterstudio arbeitet mit 25–100 % seiner Kapazität an einem deiner Spiele mit. Es verkürzt die Entwicklung, bringt Punkte und hilft am Ende beim Bugfixen. Du zahlst die Gehälter des Studios (gehen in die Kosten des Spiels). Jedes weitere Studio am selben Spiel bringt weniger (Abstimmung: 2. Studio 80 %, 3. Studio 60 %), fremde Projekte drücken leicht auf die Stimmung. Mehrere Töchter an einem Tochter-Auftrag gibt es weiterhin über „Co-Development“.
+- **IP-Aufträge an Fremdstudios**: Ein unabhängiges Studio entwickelt eine Fortsetzung, ein Spin-off, ein Remaster oder einen Port (auch Handy-Port ab 2008) deiner IP.
+  - **Publisher-Modell** (Vorschuss gegen Tantiemen): Du legst Budget und Zeit fest und zahlst in vier Raten (Vertrag, Vertical Slice, Alpha, Gold). Bei den Meilensteinen entscheidest du über Politur, mehr Budget oder Abbruch (Ausfallhonorar). Ist das Spiel fertig, veröffentlichst du es selbst über den normalen Verpackungs- und Release-Dialog. Das Studio bekommt 10–25 % vom Umsatz, aber erst, wenn dein Vorschuss eingespielt ist.
+  - **Lizenzmodell**: Das Studio finanziert und veröffentlicht selbst. Du bekommst eine Einmalzahlung (je nach Stärke der IP) und 5–13 % vom Umsatz. Bei schwachen IPs lehnen Studios ab.
+  - Die Qualität hängt an Sternen, Genre-Erfahrung, Kenntnis der IP, Budget und Zeit; die Streuung ist größer als bei eigenen Töchtern. Ereignisse: Nachverhandlung, Verzug, Insolvenz des Studios (Übergabe an ein anderes Studio oder Abbruch). Die IP bleibt immer bei dir.
+- **Bilanz**: Dienstleister, Tochter-Hilfe und Vorschüsse unter „Entwicklung“ bzw. „Tochterfirmen“, Mietserver unter „Serverkosten“, Tantiemen und Live-Betreiber unter „ThirdParty-Produkte“, Ausfallhonorare unter „Vertragsstrafen“, Lizenzeinnahmen unter „Lizenzen“. Alles mit Unterposten zum Aufklappen. Das Fenster zeigt die Ausgaben je Bereich (Jahr, Vorjahr, gesamt) und den Aufpreis gegenüber dem eigenen Raum.
+
 ## Balancing (Version 1.2)
 - **Seasons und Battle Pass**: Einnahmen nach Abzug der Store-Gebühr (30 %). Für reine Einzelspieler-Titel lohnen sich Seasons selten, für MMOs und Free-to-Play deutlich mehr.
 - **Crowdfunding**: Bekanntheit wirkt logarithmisch, Rekorde liegen wie in echt bei einigen Millionen Dollar (weiche Obergrenze etwa 7 Mio. $ in heutigen Preisen).
@@ -203,7 +217,8 @@ Im **Mehrspielermodus** ist der Mod inaktiv.
 - Jedes System einzeln an- und ausschaltbar.
 - Lohnindex an/aus und Stärke, Budget- und Zeitskalierung, Börsenvolatilität, Katalogverkäufe.
 - Konjunkturstärke (0 = aus, 1 = historisch, 2 = doppelt).
-- `Systeme/Halbleiter` schaltet die Chipsparte samt drittem Reiter ab.
+- `Systeme/Halbleiter` schaltet die Chipsparte samt ihrem Reiter ab.
+- `Systeme/Auslagerung` schaltet Dienstleister, Server-Miete, Live-Betrieb, Tochter-Hilfe und IP-Aufträge samt Reiter ab.
 
 ## Selbst bauen
 ```bash

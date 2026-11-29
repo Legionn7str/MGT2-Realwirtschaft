@@ -27,6 +27,7 @@ namespace Realwirtschaft
             AgeRating.RegisterHandlers();
             Legal.RegisterHandlers();
             Chips.RegisterHandlers();
+            Outsource.RegisterHandlers();
             Rivals.RegisterHandlers();
             Ranking.RegisterHandlers();
             Decisions.Register("ceo_vacant", (d, o) => { });
@@ -53,9 +54,11 @@ namespace Realwirtschaft
             if (S.X == null) S.X = new ExtState();
             if (S.X.Chip == null) S.X.Chip = new ChipState();
             if (S.X.Fin == null) S.X.Fin = new FinLog();
+            if (S.X.Out == null) S.X.Out = new OutState();
             RegisterHandlers();
             G.InvalidateCaches();
             Step("Chips.AfterLoad", Chips.AfterLoad);
+            Step("Outsource.AfterLoad", Outsource.AfterLoad);
             Step("Funding.Init", Funding.Init);
             Step("Market.Init", Market.Init);
             Step("Tracks", () =>
@@ -98,8 +101,11 @@ namespace Realwirtschaft
         public static void AfterLoad()
         {
             if (S.X == null) S.X = new ExtState();
+            if (S.X.Out == null) S.X.Out = new OutState();
             RegisterHandlers();
             G.InvalidateCaches();
+            Step("Chips.AfterLoad", Chips.AfterLoad);
+            Step("Outsource.AfterLoad", Outsource.AfterLoad);
             if (S.Investors.Count == 0) Step("Funding.Init", Funding.Init);
             Step("Sync", () => Market.SyncCompanies());
             if (!S.Companies.ContainsKey(G.PlayerId)) Step("Player", () => Market.CreatePlayer());
@@ -135,6 +141,7 @@ namespace Realwirtschaft
             Step("Workforce", Workforce.Weekly);
             Step("Seasons", Seasons.Weekly);
             Step("Chips", Chips.Weekly);
+            Step("Outsource", Outsource.Weekly);
             Step("ProjectFinance", ProjectFinance.Weekly);
             Step("PlatformDeals", PlatformDeals.Weekly);
             Step("AgeRating", AgeRating.Weekly);
@@ -190,6 +197,7 @@ namespace Realwirtschaft
             Step("Legal.Monthly", Legal.Monthly);
             Step("Rivals.Monthly", Rivals.Monthly);
             Step("Chips.Monthly", Chips.Monthly);
+            Step("Outsource.Monthly", Outsource.Monthly);
             if (Cfg.StockMarket.Value) Step("Deals", Market.CheckHistoricalDeals);
             if (G.Month == 1)
             {
@@ -205,6 +213,7 @@ namespace Realwirtschaft
                 Step("Guidance.YearStart", Guidance.YearStart);
                 Step("Studios.YearStart", Studios.YearStart);
                 Step("Chips.YearStart", Chips.YearStart);
+                Step("Outsource.YearStart", Outsource.YearStart);
                 Step("Workforce.YearStart", Workforce.YearStart);
                 Step("ValuationCheck", Market.LogValuationCheck);
             }

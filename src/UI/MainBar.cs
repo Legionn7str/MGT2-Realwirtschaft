@@ -76,6 +76,17 @@ namespace Realwirtschaft.UI
                     new KeyValuePair<string, Action>(Loc.T("Lizenzen", "Licensing"), () => { Windows.Semi.SetTab(5); Windows.Semi.Open(); }),
                 }));
 
+            if (Cfg.Outsourcing.Value)
+                _buttons.Add(Create(stat, "RW_ButtonOutsource", "iconGrafikstudio", Loc.T("Auslagerung", "Outsourcing"), new List<KeyValuePair<string, Action>>
+                {
+                    new KeyValuePair<string, Action>(Loc.T("Übersicht & Kosten", "Overview & costs"), () => { Windows.Out.SetTab(0); Windows.Out.Open(); }),
+                    new KeyValuePair<string, Action>(Loc.T("Dienstleister: Grafik, Sound, Mocap, QA", "Vendors: art, sound, mocap, QA"), () => { Windows.Out.SetTab(1); Windows.Out.Open(); }),
+                    new KeyValuePair<string, Action>(Loc.T("Laufende Aufträge", "Running jobs"), () => { Windows.Out.SetTab(2); Windows.Out.Open(); }),
+                    new KeyValuePair<string, Action>(Loc.T("Server mieten & Live-Betrieb", "Rent servers & live ops"), () => { Windows.Out.SetTab(3); Windows.Out.Open(); }),
+                    new KeyValuePair<string, Action>(Loc.T("Tochterstudios helfen mit", "Subsidiaries help out"), () => { Windows.Out.SetTab(4); Windows.Out.Open(); }),
+                    new KeyValuePair<string, Action>(Loc.T("IP-Aufträge an Fremdstudios", "IP deals with external studios"), () => { Windows.Out.SetTab(5); Windows.Out.Open(); }),
+                }));
+
             // Leiste verbreitern, linke Kante bleibt stehen
             var rt = (RectTransform)_bar;
             float spacing = 0;

@@ -331,7 +331,7 @@ namespace Realwirtschaft.UI
 
         void CoDevRow(RectTransform left, Order o)
         {
-            var cands = Subsidiaries.MySubs.Where(p => p.myID != o.PubId && Subsidiaries.ActiveOrder(p.myID) == null && !p.FindGameInDevelopment()).ToList();
+            var cands = Subsidiaries.MySubs.Where(p => p.myID != o.PubId && Subsidiaries.ActiveOrder(p.myID) == null && !p.FindGameInDevelopment() && !Outsource.IsHelping(p.myID)).ToList();
             if (cands.Count == 0 && o.Support.Count == 0) return;
             UiKit.Label(left, "<b>" + Loc.T("Co-Development (Support-Studios)", "Co-development (support studios)") + "</b>", 13);
             var row = UiKit.HBox(left, 26, 6);

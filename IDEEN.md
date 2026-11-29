@@ -1,6 +1,6 @@
 # Ideen für weitere Features
 
-Stand: 27.11.2026 · Sammlung aus dem Gespräch mit dem Nutzer. Mit ✅ markierte Punkte sind seit Version 1.1.0 umgesetzt (Details in der README).
+Stand: 29.11.2026 · Sammlung aus dem Gespräch mit dem Nutzer. Mit ✅ markierte Punkte sind seit Version 1.1.0 umgesetzt (Details in der README).
 Noch offen und empfohlen: **feindliche Übernahme gegen dich**, **Leerverkäufe**, **Early Access**. Das größte neue Vorhaben ist der Wunsch des Nutzers, Chiphersteller zu werden: siehe [KONZEPT_HALBLEITER.md](KONZEPT_HALBLEITER.md).
 
 ## Weiterentwicklung bestehender Systeme
@@ -42,6 +42,13 @@ Noch offen und empfohlen: **feindliche Übernahme gegen dich**, **Leerverkäufe*
 - ✅ **Aktivere Rivalen**: NPC-Übernahmen nach 2026, Konsolidierungswellen, Bietergefechte.
 - ✅ **Rechtsstreitigkeiten**: Klone, Markenstreit, Sammelklagen.
 - ✅ **Branchenranking und Jahresbericht**: Top 25 der Publisher nach Umsatz zum Jahresende.
+
+### Auslagerung (Version 1.4)
+- ✅ **Dienstleister** für Grafik, Sound, Motion Capture und QA mit Standorten, Qualität, Preisaufschlag und Termintreue.
+- ✅ **Server mieten** (Rechenzentrum ab 1995, Cloud ab 2006) und **Live-Betrieb** von MMOs/F2P durch Partner.
+- ✅ **Tochterstudios helfen bei eigenen Spielen**, Co-Development zwischen Töchtern gab es schon.
+- ✅ **IP-Aufträge an Fremdstudios** (Publisher-Modell mit Recoup oder Lizenzmodell).
+- Offen: Lokalisierung als eigener Dienstleister, Wertungs-Bonus im Vertrag mit Fremdstudios, erfolgreiches Fremdstudio direkt kaufen.
 
 ## Komfort
 - Tooltips und Hilfe in allen Fenstern, Schwierigkeitsstufen als Einstellungspakete, Filter für pausierende Ereignisse.
