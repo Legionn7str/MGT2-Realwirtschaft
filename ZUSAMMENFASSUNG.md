@@ -78,7 +78,7 @@ Rund 17.800 Zeilen C# (Version 1.4.0). Alle Texte laufen über `Loc.T("Deutsch",
 | `KONZEPT_HALBLEITER.md` | Konzept „Chip- und Hardwarehersteller“ (Wunsch des Nutzers) mit Spielcode-Ansatzpunkten, Phasen 1–3, noch nicht umgesetzt |
 | `IDEEN.md` | Weitere Feature-Ideen mit empfohlener Reihenfolge, noch nicht umgesetzt |
 
-**Versionsverwaltung**: Git-Repository in diesem Ordner (Branch `main`, `bin/` und `obj/` ignoriert, lokale Identität `legionl <legionl@localhost>`, kein Remote). Der Ordner `../Referenz/` mit dem dekompilierten Spielcode liegt bewusst **außerhalb** des Repos, damit er nie versehentlich veröffentlicht wird.
+**Versionsverwaltung**: Git-Repository in diesem Ordner (Branch `main`, `bin/` und `obj/` ignoriert, lokale Identität `legionl <legionl@localhost>`, Remote `origin` = öffentliches Repo https://github.com/Legionn7str/MGT2-Realwirtschaft, Anmeldung über `gh` mit HTTPS). Der Ordner `../Referenz/` mit dem dekompilierten Spielcode liegt bewusst **außerhalb** des Repos, damit er nie versehentlich veröffentlicht wird.
 
 ## Wichtige Erkenntnisse aus dem Spielcode (für Korrekturen)
 - **Zeit**: 48 Wochen pro Jahr. `mainScript.WochenUpdates` erhöht `week` (2–5), bei `week>=5` folgt `MonatlicheUpdates` (setzt `week=1`, `month++`). Deshalb gilt `G.Week = clamp(week-1, 1, 4)`.
