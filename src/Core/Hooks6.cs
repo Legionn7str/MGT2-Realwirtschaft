@@ -79,6 +79,30 @@ namespace Realwirtschaft
         }
     }
 
+    // ======================================================================= Mitarbeiter mit Skill 100 (seit 1.7.2)
+
+    /// <summary>Alle Einstellungswege (Arbeitsmarkt, Mitarbeitersuche, Mehrfachauswahl) kopieren die Daten über diese Funktion.</summary>
+    [HarmonyPatch(typeof(mainScript), "CopyArbeitsmarktCharacterData")]
+    static class P_SbHireSkill100
+    {
+        static void Postfix(characterScript cS_) { try { SandboxKnow.MaxSkills(cS_); } catch (Exception e) { Plugin.Err("Sandbox.Skill100", e); } }
+    }
+
+    /// <summary>Keine Lerngrenze von 50/60 für fachfremde Fähigkeiten (sonst kappt das Spiel beim nächsten Lernschritt).</summary>
+    [HarmonyPatch(typeof(characterScript), "GetSkillCap")]
+    static class P_SbSkillCap
+    {
+        static bool Prefix(ref float __result) { if (!SandboxKnow.Skill100) return true; __result = 100f; return false; }
+    }
+
+    /// <summary>Balken in der Mitarbeiteransicht zeigen die volle Obergrenze.</summary>
+    [HarmonyPatch(typeof(GUI_Main), "SetBalkenEmployee")]
+    static class P_SbSkillBar
+    {
+        static void Prefix(out bool[] __state) { __state = null; try { __state = SandboxKnow.ForceSkill(); } catch (Exception e) { Plugin.Err("Sandbox.SkillBar", e); } }
+        static Exception Finalizer(Exception __exception, bool[] __state) { SandboxKnow.RestoreSkill(__state); return __exception; }
+    }
+
     /// <summary>Add-ons und MMO-Erweiterungen.</summary>
     [HarmonyPatch(typeof(Menu_Dev_AddonDo), "UpdateGesamtArbeitsprioritaet")]
     static class P_SbAddonAp

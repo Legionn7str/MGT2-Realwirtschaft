@@ -283,6 +283,7 @@ Entscheidungen (Meilensteine, Shitstorms, Gewerkschaft, Betriebsprüfung …) er
 - Beim Erstellen eines Spielstands unter „Realwirtschaft-Features“ → Gruppe **Sandbox** einschaltbar (Standard: aus; „Alle Systeme an“ lässt es aus). Anders als der Sandbox-Modus des Spiels gibt es **kein** unbegrenztes Geld und keine Personalvorteile – nur das Wissen.
 - **Entwicklungsmenü**: Themen und Zielgruppen sind grün (passt) oder rot (passt nicht) markiert, in der Genreliste auch die Kombination aus Haupt- und Subgenre; das gewählte Subgenre erscheint grün oder rot. Die idealen **Designschwerpunkte** und die **Ausrichtung** stehen in Klammern neben den Reglern.
 - **Arbeitsprioritäten**: Neben Gameplay, Grafik, Sound und Technik steht der Idealwert für das Hauptgenre (grün, wenn er erreicht ist) – auch beim Ändern während der Entwicklung und bei Add-ons. Der Knopf „Konzept automatisch“ setzt zusätzlich die Prioritäten ideal (Summe genau 100 %).
+- **Mitarbeiter mit Skill 100** (seit 1.7.2, eigener Schalter in der Gruppe Sandbox): Jeder neu eingestellte Mitarbeiter hat in allen acht Fähigkeiten Stufe 100 – egal ob über den Arbeitsmarkt, die Mitarbeitersuche oder die Mehrfachauswahl. Die Lerngrenze von 50/60 für fachfremde Fähigkeiten entfällt. Das Gehalt richtet sich wie im Spiel nach den Fähigkeiten (also Spitzengehalt); die Spielfigur selbst bleibt unverändert.
 - **Genre-Kompass** (Branche): Haupt- und Subgenre wählen und alles nachschlagen – ideale Prioritäten mit ihrem Gewicht in der Wertung, Designschwerpunkte, Ausrichtung, passende Zielgruppen, Subgenres (in beide Richtungen) und Themen (noch nicht erforschte grau).
 
 ## Version 1.6: Fenster
@@ -318,7 +319,7 @@ Im **Mehrspielermodus** ist der Mod inaktiv.
 - `Systeme/Auslagerung` schaltet Dienstleister (auch Support, Agenturen und Fanshop), Server-Miete, Live-Betrieb, Tochter-Hilfe und IP-Aufträge samt Reiter ab.
 - `Systeme/PCStores`, `KonsolenUndMobileStores`, `SteamGehoertZuValve`, `Messen`, `GameAwards`, `Streamer`, `Insolvenzauktionen`, `Wertungsboni` schalten die Systeme der Version 1.5 einzeln ab. Ohne `Messen` und `GameAwards` laufen wieder Mad Games Convention und Mad Games Awards des Spiels.
 - Neu in 1.6: `Systeme/EchteStreamer`, `ESport`, `KonzernAbteilungen` und `Realismus/Kostendeckel`.
-- Neu in 1.7: `Systeme/Verfilmungen`, `ReviewsUndEarlyAccess`, `KIWerkzeuge` und `FanConvention`; in 1.7.1 `Sandbox/SandboxWissen` (Vorgabe aus).
+- Neu in 1.7: `Systeme/Verfilmungen`, `ReviewsUndEarlyAccess`, `KIWerkzeuge` und `FanConvention`; in 1.7.1 `Sandbox/SandboxWissen`, in 1.7.2 `Sandbox/MitarbeiterSkill100` (beide Vorgabe aus).
 
 ## Selbst bauen
 ```bash

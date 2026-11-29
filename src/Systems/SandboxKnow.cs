@@ -126,6 +126,34 @@ namespace Realwirtschaft
             G.M.settings_sandbox = st[0]; G.M.sandbox_fitTopicToGenre = st[1];
         }
 
+        // ------------------------------------------------------------ Mitarbeiter mit Skill 100 (seit 1.7.2)
+        public static bool Skill100 { get { try { return Cfg.SandboxSkill100.Value && G.M && !G.M.multiplayer; } catch { return false; } } }
+
+        /// <summary>Alle Fähigkeiten eines frisch eingestellten Mitarbeiters auf 100 setzen.</summary>
+        public static void MaxSkills(characterScript c)
+        {
+            if (!Skill100 || !c) return;
+            try { if (c.perks != null && c.perks.Length > 0 && c.perks[0]) return; } catch { }
+            c.s_gamedesign = 100f; c.s_programmieren = 100f; c.s_grafik = 100f; c.s_sound = 100f;
+            c.s_pr = 100f; c.s_gametests = 100f; c.s_technik = 100f; c.s_forschen = 100f;
+            c.gehalt = 0;   // Gehalt wird vom Spiel beim nächsten Abruf aus den Fähigkeiten berechnet
+        }
+
+        public static bool[] ForceSkill()
+        {
+            if (!Skill100) return null;
+            var m = G.M;
+            var st = new[] { m.settings_sandbox, m.sandbox_mitarbeiterSkill100 };
+            m.settings_sandbox = true; m.sandbox_mitarbeiterSkill100 = true;
+            return st;
+        }
+
+        public static void RestoreSkill(bool[] st)
+        {
+            if (st == null || !G.M) return;
+            G.M.settings_sandbox = st[0]; G.M.sandbox_mitarbeiterSkill100 = st[1];
+        }
+
         // ------------------------------------------------------------ Namen
         static readonly string[] FocusDe = { "Spiellänge", "Spieltiefe", "Einsteigerfreundlichkeit", "Innovation", "Story", "Charakterdesign", "Leveldesign", "Missionsdesign" };
         static readonly string[] FocusEn = { "Game length", "Game depth", "Beginner-friendliness", "Innovation", "Story", "Character design", "Level design", "Mission design" };

@@ -139,6 +139,7 @@ namespace Realwirtschaft
             { "ReviewsUndEarlyAccess", new[] { "Reviews, Embargos & Early Access", "Reviews, embargoes & early access" } },
             { "KIWerkzeuge", new[] { "KI-Werkzeuge (ab 2021)", "AI tools (from 2021)" } },
             { "FanConvention", new[] { "Eigene Fan-Convention", "Own fan convention" } },
+            { "MitarbeiterSkill100", new[] { "Neue Mitarbeiter mit Skill 100 in allem", "New staff with skill 100 in everything" } },
             { "SandboxWissen", new[] { "Sandbox-Wissen: alle Kombinationen & Idealwerte", "Sandbox knowledge: all combinations & ideal values" } },
             { "KonzernAbteilungen", new[] { "Konzern-Marketing & Rechtsabteilung", "Corporate marketing & legal" } },
             { "Kostendeckel", new[] { "Kostendeckel (AAAA max. 2 Mrd. $)", "Cost cap (AAAA max $2bn)" } },
@@ -160,7 +161,7 @@ namespace Realwirtschaft
             new[] { "Konzern & Personal", "Group & staff", "TochterfirmenSteuerung", "StudioStandorte", "Vorstand", "KonzernAbteilungen", "PersonalUndTarif", "Belegschaft", "Rechtsstreitigkeiten", "Jugendschutz", "Halbleiter", "Auslagerung" },
             new[] { "Spiele & Vertrieb", "Games & distribution", "Katalog", "KatalogAuchFuerNPC", "GamepassLizenzen", "PlattformUndAbodienste", "Seasons", "Releasekalender", "CrowdfundingUndPublishing", "Wertungsboni", "PCStores", "KonsolenUndMobileStores", "SteamGehoertZuValve" },
             new[] { "Branche & Medien", "Industry & media", "Messen", "GameAwards", "Streamer", "EchteStreamer", "ESport", "Verfilmungen", "ReviewsUndEarlyAccess", "KIWerkzeuge", "FanConvention" },
-            new[] { "Sandbox", "Sandbox", "SandboxWissen" },
+            new[] { "Sandbox", "Sandbox", "SandboxWissen", "MitarbeiterSkill100" },
             new[] { "Realismus", "Realism", "Lohnindex", "Kostendeckel", "KonjunkturStaerke", "LohnindexStaerke", "BudgetSkalierung", "EntwicklungszeitSkalierung", "Boersenvolatilitaet", "KatalogVerkaufsSkalierung" },
         };
 
