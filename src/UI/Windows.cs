@@ -192,6 +192,7 @@ namespace Realwirtschaft.UI
         public static readonly EsportWindow Esport = new EsportWindow();
         public static readonly MediaWindow Media = new MediaWindow();
         public static readonly CompassWindow Compass = new CompassWindow();
+        public static readonly ExtraPlatWindow ExtraPlat = new ExtraPlatWindow();
 
         static ModWindow _scrollWin; static float _scrollPos = -1; static int _scrollFrames;
         static float _tickTimer;

@@ -64,6 +64,7 @@ namespace Realwirtschaft
             if (S.X.Dept == null) S.X.Dept = new DeptState();
             if (S.X.Es == null) S.X.Es = new EsportState();
             if (S.X.Media == null) S.X.Media = new MediaState();
+            if (S.X.ExtraPlat == null) S.X.ExtraPlat = new System.Collections.Generic.Dictionary<int, System.Collections.Generic.List<int>>();
             RegisterHandlers();
             G.InvalidateCaches();
             Step("Chips.AfterLoad", Chips.AfterLoad);
@@ -116,6 +117,7 @@ namespace Realwirtschaft
             if (S.X.Dept == null) S.X.Dept = new DeptState();
             if (S.X.Es == null) S.X.Es = new EsportState();
             if (S.X.Media == null) S.X.Media = new MediaState();
+            if (S.X.ExtraPlat == null) S.X.ExtraPlat = new System.Collections.Generic.Dictionary<int, System.Collections.Generic.List<int>>();
             RegisterHandlers();
             G.InvalidateCaches();
             Step("Chips.AfterLoad", Chips.AfterLoad);

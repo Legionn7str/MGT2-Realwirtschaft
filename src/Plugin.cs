@@ -12,7 +12,7 @@ namespace Realwirtschaft
     {
         public const string GUID = "de.mgt2.realwirtschaft";
         public const string NAME = "Realwirtschaft";
-        public const string VERSION = "1.7.2";
+        public const string VERSION = "1.7.3";
 
         public static Plugin I;
         public static BepInEx.Logging.ManualLogSource Log;
@@ -66,6 +66,7 @@ namespace Realwirtschaft
         public static BOpt Esports, CorpDepartments, CostCap, RealCreators;
         public static BOpt Adaptations, ReviewsEA, AiTools, Conventions;
         public static BOpt SandboxKnowledge, SandboxSkill100;
+        public static BOpt FlexPlatforms;
         public static BOpt SubsidiaryControl;
         public static BOpt Funding;
         public static BOpt GamePassDeals;
@@ -155,6 +156,7 @@ namespace Realwirtschaft
             Conventions = B(c, "Systeme", "FanConvention", true, "Eigene Fan-Convention ab 1996 mit Panels, Konzert, Cosplay, E-Sport-Finale und Ankündigungen");
             SandboxKnowledge = B(c, "Sandbox", "SandboxWissen", false, "Alle Kombinationen und Idealwerte sichtbar: passende Themen, Zielgruppen und Subgenres, ideale Designschwerpunkte und Ausrichtung sowie ideale Arbeitsprioritäten (Gameplay/Grafik/Sound/Technik), dazu der Genre-Kompass. Ohne die übrigen Sandbox-Vorteile des Spiels");
             SandboxSkill100 = B(c, "Sandbox", "MitarbeiterSkill100", false, "Neu eingestellte Mitarbeiter haben in allen Fähigkeiten Stufe 100, die Lerngrenze für fachfremde Fähigkeiten (50/60) entfällt. Das Gehalt richtet sich wie im Spiel nach den Fähigkeiten");
+            FlexPlatforms = B(c, "Systeme", "PlattformenFlexibel", true, "Plattformen während der Entwicklung jederzeit tauschen und bis zu acht Plattformen je Spiel (Plätze 5–8 über eine eigene Liste)");
             CorpDepartments = B(c, "Systeme", "KonzernAbteilungen", true, "Eigene Konzern-Marketingabteilung und Rechtsabteilung");
             CostCap = B(c, "Realismus", "Kostendeckel", true, "Entwicklungskosten wachsen nicht endlos: AAAA-Richtbudget höchstens 2 Mrd. $, Löhne ab 2050 ohne weitere Steigerung");
             MacroStrength = F(c, "Realismus", "KonjunkturStaerke", 1f, "Wie stark Konjunkturphasen die Verkäufe bewegen (0 = aus, 1 = historisch)", 0f, 2f);

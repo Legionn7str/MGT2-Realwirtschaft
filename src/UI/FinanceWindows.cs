@@ -13,6 +13,7 @@ namespace Realwirtschaft.UI
         protected override string Title => Loc.T("Finanzierungsrunden", "Funding rounds");
         protected override string IconName => "iconBank";
         double _target = -1; int _stage = 1, _weeks = 8, _project = -1;
+        int _confirm = -1;
         bool _eq = true, _rev = true, _conv = true, _loan = true;
         int _sel = -1, _kind = 0;
         double _amountPct = 0.3, _equity = 0.1, _revPct = 0.1, _cap = 2.0, _interest = 0.08; int _years = 3;
@@ -48,7 +49,21 @@ namespace Realwirtschaft.UI
                     UiKit.Label(v, "<b>" + F.InvestorName(o.InvestorId) + "</b> <size=11>(" + invType + ")</size> – " + F.KindName(o.Kind) + ": <b>" + G.MoneyShort(o.Amount) + "</b>", 14);
                     UiKit.Label(v, F.OfferTerms(o) + Loc.T($" · gültig bis {G.DateOf(o.ExpireWeek)}", $" · valid until {G.DateOf(o.ExpireWeek)}"), 12);
                     var oo = o;
-                    UiKit.Button(row, Loc.T("Annehmen", "Accept"), () => Result(F.AcceptPlayerOffer(r, oo), Loc.T("Angebot angenommen.", "Offer accepted.")), 120, 30);
+                    double after = F.StakeAfter(oo), now = Market.Player.Stake(G.PlayerId);
+                    bool losesMajority = oo.Kind == F.Equity && now >= 0.5 && after < 0.5;
+                    if (oo.Kind == F.Equity) UiKit.Label(v, (losesMajority ? Tbl.Red(Loc.T($"Achtung: Dein Anteil fällt von {G.Pct(now)} auf {G.Pct(after)} – du verlierst die Mehrheit.", $"Warning: your stake drops from {G.Pct(now)} to {G.Pct(after)} – you lose the majority."))
+                                                                      : Tbl.Gray(Loc.T($"Dein Anteil danach: {G.Pct(after)}", $"Your stake afterwards: {G.Pct(after)}"))), 12);
+                    UiKit.Button(row, losesMajority && _confirm != oo.Id ? Loc.T("Annehmen …", "Accept …") : Loc.T("Annehmen", "Accept"), () =>
+                    {
+                        if (losesMajority && _confirm != oo.Id)
+                        {
+                            _confirm = oo.Id; Rebuild();
+                            Notify(Loc.T($"Damit hält {F.InvestorName(oo.InvestorId)} mehr als du. Zum Bestätigen noch einmal auf „Annehmen“ klicken.", $"{F.InvestorName(oo.InvestorId)} would then hold more than you. Click \"Accept\" again to confirm."));
+                            return;
+                        }
+                        _confirm = -1;
+                        Result(F.AcceptPlayerOffer(r, oo), Loc.T("Angebot angenommen.", "Offer accepted."));
+                    }, 120, 30);
                     UiKit.Button(row, Loc.T("Nachverhandeln", "Negotiate"), () => { var msg = F.Counter(oo); Rebuild(); Notify(msg, oo.Status == 0); }, 150, 30);
                     UiKit.Button(row, Loc.T("Ablehnen", "Decline"), () => { oo.Status = 2; Rebuild(); }, 110, 30);
                 }

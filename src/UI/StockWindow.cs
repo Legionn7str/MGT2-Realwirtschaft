@@ -201,6 +201,20 @@ namespace Realwirtschaft.UI
                 foreach (var h in me.Holders.OrderByDescending(x => x.Value).Take(8))
                     UiKit.KV(right, G.HolderName(h.Key), G.Pct((double)h.Value / me.Shares), 260);
             }
+            if (!OwnCorp.IsPublic && me.Holders.Keys.Any(Realwirtschaft.Funding.CanBuyBackFrom))
+            {
+                UiKit.Separator(body);
+                UiKit.Header(body, Loc.T("Anteile von Investoren zurückkaufen", "Buy back investor stakes"), "iconKreditMinus");
+                foreach (var h in me.Holders.Where(x => Realwirtschaft.Funding.CanBuyBackFrom(x.Key)).OrderByDescending(x => x.Value).ToList())
+                {
+                    int id = h.Key;
+                    var row = UiKit.HBox(body, 32, 8);
+                    UiKit.Label(row, $"<b>{G.HolderName(id)}</b> · {G.Pct(me.Stake(id))}" + Tbl.Gray(Loc.T($" · Aufschlag {G.Pct(Realwirtschaft.Funding.BuybackPremium(id), 0)}", $" · premium {G.Pct(Realwirtschaft.Funding.BuybackPremium(id), 0)}")), 13, 360);
+                    UiKit.Button(row, Loc.T($"Hälfte ({G.MoneyShort(Realwirtschaft.Funding.BuybackPrice(id, 0.5))})", $"Half ({G.MoneyShort(Realwirtschaft.Funding.BuybackPrice(id, 0.5))})"), () => Result(Realwirtschaft.Funding.BuyBack(id, 0.5), Loc.T("Anteile zurückgekauft.", "Stake bought back.")), 200, 30);
+                    UiKit.Button(row, Loc.T($"Alles ({G.MoneyShort(Realwirtschaft.Funding.BuybackPrice(id, 1))})", $"All ({G.MoneyShort(Realwirtschaft.Funding.BuybackPrice(id, 1))})"), () => Result(Realwirtschaft.Funding.BuyBack(id, 1), Loc.T("Anteile zurückgekauft.", "Stake bought back.")), 200, 30);
+                }
+                UiKit.Para(body, Tbl.Gray(Loc.T("Investoren verkaufen zum geschätzten Unternehmenswert plus Aufschlag: im ersten Jahr 60 %, nach fünf Jahren nur noch 15 %. Der Rückkauf läuft als Kapitalfluss, nicht als Ausgabe.", "Investors sell at the estimated company value plus a premium: 60% in the first year, only 15% after five years. The buyback is a capital flow, not an expense.")), 11);
+            }
             UiKit.Separator(body);
             UiKit.Scroll(body, out var content, 6);
             if (!OwnCorp.IsPublic)

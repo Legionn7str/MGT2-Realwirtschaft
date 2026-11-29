@@ -76,6 +76,8 @@ Entscheidungen (Meilensteine, Shitstorms, Gewerkschaft, Betriebsprüfung …) er
   - Angebote kommen von Fonds (VC, Private Equity, Staatsfonds, Business Angels, Pensionsfonds, Kreditgeber) und **großen NPC-Publishern**.
   - Instrumente: **Eigenkapital** (Verwässerung, Aufsichtsratssitz), **Umsatzbeteiligung mit Deckel**, **Wandeldarlehen** (Wandlung beim Börsengang mit Rabatt), **Darlehen**.
   - Du kannst annehmen, nachverhandeln oder ablehnen.
+  - Seit 1.7.3 bietet ein Investor für Eigenkapital **höchstens 35 %** deiner Firma. Vor dem Annehmen zeigt das Angebot deinen Anteil danach; verlierst du die Mehrheit, steht dort eine rote Warnung und du musst ein zweites Mal bestätigen.
+- **Anteile zurückkaufen** (seit 1.7.3, unter „Meine Firma an der Börse“): Fonds und Firmen verkaufen dir ihren Anteil ganz oder zur Hälfte zum aktuellen Firmenwert plus Aufschlag. Der Aufschlag beträgt anfangs 60 %, sinkt in fünf Jahren auf 15 % und danach auf 10 %. Laufende Verträge und Ausstiegsforderungen dieses Investors enden.
 - **Investoren wollen nach Jahren aussteigen**: Rückkauf, Börsengang versprechen oder Weiterverkauf.
 - **NPC-Studios suchen Geld**, besonders in Schwierigkeiten. Du bietest Eigenkapital (wird zur Beteiligung, bei Börsengang zu Aktien), Umsatzbeteiligung (wöchentliche Auszahlung aus deren Spielumsätzen), Wandeldarlehen oder Darlehen. Bei einer Pleite droht ein Ausfall.
 - **Spieleförderung** je Land und Jahr (z. B. Games-Förderung des Bundes ab 2019).
@@ -219,7 +221,7 @@ Entscheidungen (Meilensteine, Shitstorms, Gewerkschaft, Betriebsprüfung …) er
 ## 27. Game Awards mit allen Kategorien
 - Im Dezember statt der Mad Games Awards: Arkie Awards (bis 1982), Golden Joystick Awards (bis 2002), Spike Video Game Awards (bis 2013), danach **The Game Awards**.
 - Bis zu 28 Kategorien mit ihren Einführungsjahren: Game of the Year (6 Nominierte), Game Direction, Narrative, Art Direction, Score & Music, Audio Design, Performance, Games for Impact, Best Ongoing, Community Support, Independent Game, Debut Indie, Mobile, Innovation in Accessibility, Action, Action/Adventure, RPG, Fighting, Family, Sim/Strategy, Sports/Racing, Multiplayer, Adaptation, Esports Game, Most Anticipated, Content Creator, dazu bis 2013 Studio und Publisher des Jahres. Meist gewinnt der Favorit, Überraschungen gibt es.
-- Preise bringen Fans, Hype, Ansehen und Verkäufe, sie zählen für die Erfolge und Trophäen des Spiels. Das Fenster zeigt alle Nominierten und Gewinner und blättert durch die früheren Verleihungen.
+- Preise bringen Fans, Hype, Ansehen und Verkäufe, sie zählen für die Erfolge und Trophäen des Spiels. Das Fenster zeigt alle Nominierten und Gewinner und blättert durch die früheren Verleihungen. Seit 1.7.3 übersichtlicher: deine Bilanz (Siege, Nominierungen) und alle Verleihungen links, rechts die Kategorien als Karten mit Gewinner in Gold und deinen Spielen in Grün, wahlweise nur Kategorien mit eigenen Spielen.
 
 ## 28. Streamer und Let's Plays (ab 2011)
 - **Echte Creator** (seit 1.6, abschaltbar): rund 125 echte Streamer und Let's Player, viele aus Deutschland (Gronkh, PietSmiet, MontanaBlack, Papaplatte, Trymacs, HandOfBlood, Knossi, Paluten, GermanLetsPlay, Rewinside, BastiGHG, Reved, Staiy, Sterzik, Pandorya, Dhalucard, Rumathra, Mahluna, Clym …), dazu USA, Kanada, Großbritannien, Spanien, Lateinamerika, Frankreich, Skandinavien, Korea und mehr. Sie tauchen in ihrem Startjahr auf und folgen grob ihrer echten Reichweite (Richtwerte, nach dem Höhepunkt langsam rückläufig). Daneben wächst fiktiver Nachwuchs. Die Liste lässt sich nach deutschsprachig, international, Twitch, YouTube und Nachwuchs filtern. Echte Creator werden neutral dargestellt (keine erfundenen Skandale, kein zufälliges Karriereende).
@@ -286,6 +288,16 @@ Entscheidungen (Meilensteine, Shitstorms, Gewerkschaft, Betriebsprüfung …) er
 - **Mitarbeiter mit Skill 100** (seit 1.7.2, eigener Schalter in der Gruppe Sandbox): Jeder neu eingestellte Mitarbeiter hat in allen acht Fähigkeiten Stufe 100 – egal ob über den Arbeitsmarkt, die Mitarbeitersuche oder die Mehrfachauswahl. Die Lerngrenze von 50/60 für fachfremde Fähigkeiten entfällt. Das Gehalt richtet sich wie im Spiel nach den Fähigkeiten (also Spitzengehalt); die Spielfigur selbst bleibt unverändert.
 - **Genre-Kompass** (Branche): Haupt- und Subgenre wählen und alles nachschlagen – ideale Prioritäten mit ihrem Gewicht in der Wertung, Designschwerpunkte, Ausrichtung, passende Zielgruppen, Subgenres (in beide Richtungen) und Themen (noch nicht erforschte grau).
 
+## 39. Plattformen flexibel (seit 1.7.3)
+- **Plattform tauschen während der Entwicklung**: Unter „Plattform ändern“ lassen sich alle Plätze jederzeit neu belegen oder leeren – nicht nur, wenn eine Plattform vom Markt genommen wurde. Neue Plattformen kosten wie im Spiel das Devkit-Entgelt. Mindestens eine Plattform muss bleiben; wird Platz 1 geleert, rückt die nächste nach. Für Retro-, Exklusiv- und Arcade-Spiele bleibt es beim Spiel.
+- **Bis zu acht Plattformen**: Neben „Plattform kaufen“ (im Entwicklungsmenü und unter „Plattform ändern“) öffnet der Knopf **„Plattformen 5–8“** ein Fenster. Oben stehen die vier Zusatzplätze, darunter scrollt die Liste aller Plattformen mit Devkit: Typ, Technik, Marktanteil, Mehraufwand und Devkit-Entgelt. Unpassende Plattformen sind mit Grund gekennzeichnet, zum Beispiel falscher Typ, fehlendes Feature oder kein Internet für MMO/F2P.
+- **Wirkung wie die Plätze 1–4**: Je nach Komplexität steigt der Entwicklungsaufwand um 10, 30 oder 60 % der Grundpunkte. Die Verkäufe steigen nach Marktanteil und Genre-Eignung, gerechnet mit der Formel des Spiels (höchstens verdoppelt). Bei neuen Spielen wird das Devkit-Entgelt beim Entwicklungsstart fällig, während der Entwicklung sofort. Beim Entfernen gibt es nichts zurück, der Mehraufwand entfällt.
+- Die Plätze 5–8 gibt es erst, wenn der vierte Plattform-Platz erforscht ist. Sie gelten nicht für Auftragsspiele, Add-ons, Bundles und Budget-Versionen. Das Spiel kennt fest vier Plätze, deshalb führt die Mod die Zusatzplätze selbst; das Spiel selbst listet sie nicht.
+
+## Version 1.7.3: Bedienung
+- Tooltips zeigen keine Zeile „Shortcut: <Taste>“ mehr. Bei den Mod-Menüs wuchs sie mit jedem Überfahren weiter. Die Tastenkürzel selbst funktionieren weiter.
+- Die Menüs der unteren Leiste werden so breit, dass kein Eintrag verkleinert werden muss, und bleiben am Bildschirmrand vollständig sichtbar.
+
 ## Version 1.6: Fenster
 - Listen und Spalten bleiben im Fenster: Lange Inhalte scrollen, Spalten werden nicht mehr zusammengedrückt, Texte überlagern sich nicht mehr (Übersicht, Server & Live, Support & Shop, Marketing, IP-Aufträge, Stores, Messen, Streamer, Insolvenzen …).
 
@@ -319,7 +331,7 @@ Im **Mehrspielermodus** ist der Mod inaktiv.
 - `Systeme/Auslagerung` schaltet Dienstleister (auch Support, Agenturen und Fanshop), Server-Miete, Live-Betrieb, Tochter-Hilfe und IP-Aufträge samt Reiter ab.
 - `Systeme/PCStores`, `KonsolenUndMobileStores`, `SteamGehoertZuValve`, `Messen`, `GameAwards`, `Streamer`, `Insolvenzauktionen`, `Wertungsboni` schalten die Systeme der Version 1.5 einzeln ab. Ohne `Messen` und `GameAwards` laufen wieder Mad Games Convention und Mad Games Awards des Spiels.
 - Neu in 1.6: `Systeme/EchteStreamer`, `ESport`, `KonzernAbteilungen` und `Realismus/Kostendeckel`.
-- Neu in 1.7: `Systeme/Verfilmungen`, `ReviewsUndEarlyAccess`, `KIWerkzeuge` und `FanConvention`; in 1.7.1 `Sandbox/SandboxWissen`, in 1.7.2 `Sandbox/MitarbeiterSkill100` (beide Vorgabe aus).
+- Neu in 1.7: `Systeme/Verfilmungen`, `ReviewsUndEarlyAccess`, `KIWerkzeuge` und `FanConvention`; in 1.7.1 `Sandbox/SandboxWissen`, in 1.7.2 `Sandbox/MitarbeiterSkill100` (beide Vorgabe aus), in 1.7.3 `Systeme/PlattformenFlexibel` (Vorgabe an).
 
 ## Selbst bauen
 ```bash

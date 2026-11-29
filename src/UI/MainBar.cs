@@ -154,6 +154,8 @@ namespace Realwirtschaft.UI
             var go = UnityEngine.Object.Instantiate(stat.gameObject, _bar, false);
             go.name = name;
             UiKit.Strip(go);
+            // Die Vorlage (Statistik) hat das Kürzel F6 – sonst würden alle Kopien darauf reagieren.
+            foreach (var tt in go.GetComponentsInChildren<tooltip>(true)) tt.shortcut = KeyCode.None;
             var bb = new BarButton { Go = go };
             var iconImg = go.transform.Find("IconStatictics")?.GetComponent<Image>();
             var sp = UiKit.Sprite(icon);
@@ -201,10 +203,52 @@ namespace Realwirtschaft.UI
                     }
                 }
             }
+            if (bb.Dropdown) { try { FitWidth(bb.Dropdown, options.Select(o => o.Key).Concat(new[] { tip })); } catch (Exception e) { Plugin.Err("Menübreite", e); } }
             var btn = go.GetComponent<Button>();
             btn.onClick = new Button.ButtonClickedEvent();
             btn.onClick.AddListener(() => Toggle(bb));
             return bb;
+        }
+
+        /// <summary>Menü so breit machen, dass kein Eintrag verkleinert werden muss (Best Fit des Spiels).</summary>
+        static void FitWidth(GameObject dd, IEnumerable<string> texts)
+        {
+            var rt = (RectTransform)dd.transform;
+            var t = dd.transform.Find("Option1/Text")?.GetComponent<Text>();
+            if (!t) return;
+            var set = t.GetGenerationSettings(new Vector2(4000, 200));
+            set.resizeTextForBestFit = false;
+            set.fontSize = t.resizeTextForBestFit ? Math.Max(t.fontSize, t.resizeTextMaxSize) : t.fontSize;
+            set.horizontalOverflow = HorizontalWrapMode.Overflow;
+            set.scaleFactor = 1;
+            var gen = new TextGenerator();
+            float ppu = t.pixelsPerUnit > 0 ? t.pixelsPerUnit : 1;
+            float max = texts.Where(s => !string.IsNullOrEmpty(s)).Select(s => gen.GetPreferredWidth(s, set) / ppu).DefaultIfEmpty(0).Max();
+            var trt = t.rectTransform;
+            float margin = trt.anchorMin.x == 0 && trt.anchorMax.x == 1 ? Math.Max(24, -trt.sizeDelta.x + 18) : 36;
+            float need = Mathf.Min(560, max + margin);
+            if (need <= rt.sizeDelta.x) return;
+            rt.sizeDelta = new Vector2(need, rt.sizeDelta.y);
+            foreach (Transform ch in dd.transform)
+            {
+                var crt = ch as RectTransform; if (!crt) continue;
+                if (crt.anchorMin.x == crt.anchorMax.x) crt.sizeDelta = new Vector2(need, crt.sizeDelta.y);
+                var le = ch.GetComponent<LayoutElement>();
+                if (le) { if (le.preferredWidth > 0) le.preferredWidth = need; if (le.minWidth > 0) le.minWidth = need; }
+            }
+        }
+
+        /// <summary>Breitere Menüs am Bildschirmrand nach innen schieben.</summary>
+        static void KeepOnScreen(GameObject dd)
+        {
+            var rt = dd.transform as RectTransform; var canvas = UiKit.Canvas as RectTransform;
+            if (!rt || !canvas) return;
+            Canvas.ForceUpdateCanvases();
+            var c = new Vector3[4]; var s = new Vector3[4];
+            rt.GetWorldCorners(c); canvas.GetWorldCorners(s);
+            float right = c[2].x - s[2].x, left = s[0].x - c[0].x;
+            if (right > 0) rt.position -= new Vector3(right + 4, 0, 0);
+            else if (left > 0) rt.position += new Vector3(left + 4, 0, 0);
         }
 
         static void Toggle(BarButton bb)
@@ -215,6 +259,7 @@ namespace Realwirtschaft.UI
             try { G.Gui.guiMainButtons_.CloseAllDropdowns(); G.Gui.CloseAllRoomButtons(); } catch { }
             CloseDropdowns();
             bb.Dropdown.SetActive(!wasOpen);
+            if (!wasOpen) { try { KeepOnScreen(bb.Dropdown); } catch { } }
             try
             {
                 if (!wasOpen) G.M.PauseGame(G.Settings.pauseUI);

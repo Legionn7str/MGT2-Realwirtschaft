@@ -85,7 +85,7 @@ namespace Realwirtschaft
             // seit 1.6
             ["esport.salary"] = 4, ["esport.balance"] = 4, ["esport.refund"] = 8, ["esport.compendium"] = 58,
             // seit 1.7
-            ["review.refund"] = 12, ["ea.community"] = 4, ["ai.license"] = 2, ["ai.strike"] = 2,
+            ["platform.extra"] = 2, ["review.refund"] = 12, ["ea.community"] = 4, ["ai.license"] = 2, ["ai.strike"] = 2,
             ["con.deposit"] = 12, ["con.venue"] = 12, ["con.production"] = 12,
         };
 
@@ -278,6 +278,7 @@ namespace Realwirtschaft
             ["esport.teamsponsor"] = new[] { "E-Sport: Sponsoren des eigenen Teams", "Esports: own team sponsors" },
             ["esport.transferin"] = new[] { "E-Sport: Ablösen", "Esports: transfer fees received" },
             // seit 1.7
+            ["platform.extra"] = new[] { "Plattformen 5–8: Devkit-Lizenzen", "Platforms 5–8: devkit licences" },
             ["adapt.fee"] = new[] { "Verfilmungen: Lizenzgebühren", "Adaptations: licence fees" },
             ["adapt.backend"] = new[] { "Verfilmungen: Beteiligung & Boni", "Adaptations: backend & bonuses" },
             ["adapt.cofinance"] = new[] { "Verfilmungen: Mitfinanzierung", "Adaptations: co-financing" },

@@ -156,10 +156,11 @@ namespace Realwirtschaft
             if (amount < r.Target * 0.05) return;
             var o = new Offer { Id = S.NextOfferId++, InvestorId = investorId, Kind = kind, Amount = amount, ExpireWeek = G.Now + 3 };
             double pre = r.PreMoney * G.Rand(0.75, 1.05) * (0.7 + attr * 0.4);
+            if (kind == Equity) { amount = Math.Min(amount, pre * MaxOfferEquity / (1 - MaxOfferEquity)); o.Amount = amount; if (amount < r.Target * 0.05) return; }
             switch (kind)
             {
                 case Equity:
-                    o.EquityPct = G.Clamp(amount / (pre + amount), 0.005, 0.6);
+                    o.EquityPct = G.Clamp(amount / (pre + amount), 0.005, MaxOfferEquity);
                     o.BoardSeat = o.EquityPct >= 0.1;
                     break;
                 case RevShare:
@@ -180,6 +181,62 @@ namespace Realwirtschaft
             }
             r.Offers.Add(o);
             News.Add(Loc.T($"Neues Angebot von {InvestorName(investorId)}: {G.MoneyShort(amount)} ({KindName(kind)}).", $"New offer from {InvestorName(investorId)}: {G.MoneyShort(amount)} ({KindName(kind)})."), News.Funding, G.PlayerId, true);
+        }
+
+        /// <summary>Höchster Anteil, den ein einzelnes Eigenkapital-Angebot verlangt (seit 1.7.3, vorher 60 %).</summary>
+        public const double MaxOfferEquity = 0.35;
+
+        /// <summary>Dein Anteil nach Annahme eines Eigenkapital-Angebots.</summary>
+        public static double StakeAfter(Offer o)
+        {
+            var me = Market.Player;
+            double mine = me.Stake(G.PlayerId);
+            return o.Kind == Equity ? mine * (1 - o.EquityPct) : mine;
+        }
+
+        // ------------------------------------------------------------------ Rückkauf von Investorenanteilen (seit 1.7.3)
+        public static bool CanBuyBackFrom(int holder) => holder != G.PlayerId && (holder <= -100 || holder >= 0) && Market.Player.Held(holder) > 0;
+
+        /// <summary>Aufschlag auf den fairen Wert: im ersten Jahr 60 %, nach fünf Jahren 15 %, danach 10 %.</summary>
+        public static double BuybackPremium(int holder)
+        {
+            var k = S.Contracts.Where(x => x.Kind == Equity && x.Investee == G.PlayerId && x.Investor == holder).OrderBy(x => x.StartWeek).FirstOrDefault();
+            double years = k != null ? (G.Now - k.StartWeek) / 48.0 : 5;
+            return years >= 5 ? 0.10 : 0.60 - 0.45 * years / 5.0;
+        }
+
+        public static long BuybackShares(int holder, double part) => (long)Math.Round(Market.Player.Held(holder) * G.Clamp(part, 0, 1));
+        public static double BuybackPrice(int holder, double part)
+        {
+            var me = Market.Player;
+            return BuybackShares(holder, part) / (double)Math.Max(1, me.Shares) * Market.PlayerValuation() * (1 + BuybackPremium(holder));
+        }
+
+        public static string BuyBack(int holder, double part)
+        {
+            var me = Market.Player;
+            if (me.Listed) return Loc.T("An der Börse geht das über den Aktienrückkauf.", "When listed, use the share buyback.");
+            if (!CanBuyBackFrom(holder)) return Loc.T("Von diesem Anteilseigner kannst du nichts zurückkaufen.", "You can't buy back from this shareholder.");
+            long sh = BuybackShares(holder, part);
+            if (sh <= 0) return Loc.T("Zu wenige Anteile.", "Too few shares.");
+            double price = BuybackPrice(holder, part);
+            if (!G.CanPay(price)) return Loc.T($"Dafür fehlen dir {G.MoneyShort(price - G.Money)}.", $"You are {G.MoneyShort(price - G.Money)} short.");
+            double before = me.Stake(G.PlayerId);
+            G.CapitalFlow(-price, Loc.T("Rückkauf Investorenanteil", "Investor stake buyback"));
+            me.AddHolding(holder, -sh); me.Shares -= sh;
+            if (holder >= 0) { var ic = Market.Get(holder); if (ic != null) ic.Cash += price; }
+            foreach (var k in S.Contracts.Where(x => x.Active && x.Kind == Equity && x.Investee == G.PlayerId && x.Investor == holder))
+            {
+                if (me.Held(holder) <= 0) k.Active = false; else k.EquityPct = me.Stake(holder);
+            }
+            foreach (var d in S.Decisions.Where(x => x.Type == "vc_exit").ToList())
+            {
+                var kk = S.Contracts.FirstOrDefault(x => x.Id == d.A);
+                if (kk != null && kk.Investor == holder && me.Held(holder) <= 0) S.Decisions.Remove(d);
+            }
+            News.Add(Loc.T($"{G.CompanyName} kauft {InvestorName(holder)} Anteile für {G.MoneyShort(price)} ab. Dein Anteil steigt von {G.Pct(before)} auf {G.Pct(me.Stake(G.PlayerId))}.",
+                           $"{G.CompanyName} buys back shares from {InvestorName(holder)} for {G.MoneyShort(price)}. Your stake rises from {G.Pct(before)} to {G.Pct(me.Stake(G.PlayerId))}."), News.Funding, G.PlayerId, true);
+            return null;
         }
 
         public static string OfferTerms(Offer o)

@@ -114,3 +114,26 @@ namespace Realwirtschaft
         }
     }
 }
+
+namespace Realwirtschaft
+{
+    /// <summary>
+    /// Tooltips ohne „Shortcut: &lt;Taste&gt;“ (seit 1.7.3). Das Spiel hängt den Hinweis bei jedem Überfahren an den Text an;
+    /// bei Tooltips mit festem Text (alle Mod-Elemente) wurde er dadurch immer länger. Die Tastenkürzel selbst funktionieren weiter.
+    /// </summary>
+    [HarmonyLib.HarmonyPatch(typeof(tooltip), "OnPointerEnter")]
+    static class P_TooltipNoShortcut
+    {
+        const string Mark = "<br><br><color=purple><i>";
+
+        static void Prefix(tooltip __instance, out UnityEngine.KeyCode __state)
+        {
+            __state = __instance.shortcut;
+            if (__instance.shortcut == UnityEngine.KeyCode.None) return;
+            if (__instance.c != null) { int i = __instance.c.IndexOf(Mark, System.StringComparison.Ordinal); if (i >= 0) __instance.c = __instance.c.Substring(0, i); }
+            __instance.shortcut = UnityEngine.KeyCode.None;
+        }
+
+        static void Postfix(tooltip __instance, UnityEngine.KeyCode __state) { __instance.shortcut = __state; }
+    }
+}

@@ -324,6 +324,9 @@ namespace Realwirtschaft.UI
         }
 
         // ================================================================== Awards
+        bool _awardMine;
+        static readonly Color Gold = new Color(1f, 0.90f, 0.55f), CardBg = new Color(1f, 1f, 1f, 0.55f), MineGreen = new Color(0.12f, 0.48f, 0.12f);
+
         void AwardsTab(RectTransform body)
         {
             if (!Awards.On) { Off(body, "GameAwards"); return; }
@@ -332,31 +335,83 @@ namespace Realwirtschaft.UI
             {
                 UiKit.Header(body, Awards.ShowName(G.Year), "iconMadGamesAwards");
                 UiKit.Para(body, Loc.T($"Die nächste Verleihung findet im Dezember {G.Year} statt. Nominiert werden Spiele, die seit der letzten Verleihung erschienen sind; Live-Service- und E-Sport-Preise gehen an Spiele im Handel, „Am meisten erwartet“ an angekündigte Spiele.",
-                                       $"The next ceremony takes place in December {G.Year}. Nominees are games released since the last ceremony; live service and esports awards go to games on the market, \"Most anticipated\" to announced games."), 13);
+                                       $"The next ceremony takes place in December {G.Year}. Nominees are games released since the last ceremony; live service and esports awards go to games on the market, \"Most anticipated\" to announced games."), 14);
                 return;
             }
             if (_awardIdx < 0 || _awardIdx >= shows.Count) _awardIdx = shows.Count - 1;
             var show = shows[_awardIdx];
-            var top = UiKit.HBox(body, 32, 8);
-            UiKit.Button(top, "◀", () => { _awardIdx = Math.Max(0, _awardIdx - 1); Rebuild(); }, 40, 28);
-            UiKit.Label(top, $"<b>{show.Name} {show.Year}</b>", 18, 420);
-            UiKit.Button(top, "▶", () => { _awardIdx = Math.Min(shows.Count - 1, _awardIdx + 1); Rebuild(); }, 40, 28);
-            UiKit.Label(top, Loc.T($"Du: {show.MyWins} Preise, {show.MyNoms} Nominierungen · insgesamt {I.MyWinsTotal} Preise", $"You: {show.MyWins} awards, {show.MyNoms} nominations · {I.MyWinsTotal} awards in total"), 13, 520);
-            UiKit.Scroll(body, out var c, 4);
-            foreach (var cat in show.Cats)
+
+            // ---- Kopfzeile: Verleihung wählen
+            var top = UiKit.HBox(body, 38, 8);
+            var prev = UiKit.Button(top, "◀", () => { _awardIdx = Math.Max(0, _awardIdx - 1); Rebuild(); }, 44, 32);
+            UiKit.SetInteractable(prev, _awardIdx > 0);
+            UiKit.Icon(top, UiKit.Sprite("iconMadGamesAwards"), 30);
+            UiKit.Label(top, $"<b>{show.Name} {show.Year}</b>", 22, 380);
+            var next = UiKit.Button(top, "▶", () => { _awardIdx = Math.Min(shows.Count - 1, _awardIdx + 1); Rebuild(); }, 44, 32);
+            UiKit.SetInteractable(next, _awardIdx < shows.Count - 1);
+            UiKit.Space(top, -1, -1, 1);
+            UiKit.Toggle(top, Loc.T("nur Kategorien mit meinen Spielen", "only categories with my games"), _awardMine, on => { _awardMine = on; Rebuild(); }, 300, 26);
+
+            var cols = UiKit.HBox(body, -1, 14); UiKit.LE(cols, -1, -1, 1, 1);
+            var left = UiKit.ScrollCol(cols, 300, 0, 4);
+            var right = UiKit.ScrollCol(cols, -1, 1, 10);
+
+            // ---- Links: deine Bilanz
+            UiKit.Header(left, Loc.T("Deine Bilanz", "Your record"), "iconBestGames");
+            UiKit.KV(left, Loc.T("Preise", "Awards"), $"<b>{show.MyWins}</b>", 170, 15);
+            UiKit.KV(left, Loc.T("Nominierungen", "Nominations"), show.MyNoms.ToString(), 170, 15);
+            UiKit.KV(left, Loc.T("Kategorien", "Categories"), show.Cats.Count.ToString(), 170, 15);
+            UiKit.KV(left, Loc.T("Preise insgesamt", "Awards in total"), I.MyWinsTotal.ToString(), 170, 15);
+            UiKit.Space(left, -1, 6);
+            var mine = show.Cats.SelectMany(c => c.Noms.Select((n, i) => new { Cat = c, Nom = n, Won = i == c.Winner })).Where(x => x.Nom.Mine).OrderByDescending(x => x.Won).ToList();
+            if (mine.Count == 0) UiKit.Para(left, Tbl.Gray(Loc.T("Diesmal keine Nominierung für dich.", "No nominations for you this time.")), 13);
+            foreach (var x in mine)
             {
-                UiKit.Label(c, "<b>" + cat.Name + "</b>", 14);
-                var r = UiKit.HBox(c, 22 * Math.Max(1, (cat.Noms.Count + 2) / 3), 4);
-                var line = new List<string>();
-                for (int i = 0; i < cat.Noms.Count; i++)
-                {
-                    var n = cat.Noms[i];
-                    string s = n.Name + (n.Studio.Length > 0 ? Tbl.Gray(" (" + n.Studio + ")") : "");
-                    if (i == cat.Winner) s = "🏆 <b>" + s + "</b>";
-                    if (n.Mine) s = "<color=#1E7B1E>" + s + "</color>";
-                    line.Add(s);
-                }
-                UiKit.Para(c, string.Join("   ·   ", line), 12);
+                var r = UiKit.Row(left, 44, null, false, null, x.Won ? Gold : CardBg);
+                var v = UiKit.VBox(r, 0);
+                UiKit.Label(v, (x.Won ? "★ " : "") + "<b>" + x.Nom.Name + "</b>", 14);
+                UiKit.Label(v, Tbl.Gray(x.Cat.Name + (x.Won ? Loc.T(" · gewonnen", " · won") : Loc.T(" · nominiert", " · nominated"))), 12);
+            }
+            UiKit.Space(left, -1, 8);
+            UiKit.Header(left, Loc.T("Alle Verleihungen", "All ceremonies"), "iconArchiv");
+            for (int k = shows.Count - 1; k >= 0; k--)
+            {
+                int idx = k; var sh = shows[k];
+                var r = UiKit.Row(left, 28, () => { _awardIdx = idx; Rebuild(); }, k == _awardIdx);
+                UiKit.Label(r, $"{sh.Year} · {sh.Name}", 13);
+                UiKit.Label(r, sh.MyWins > 0 ? $"★ {sh.MyWins} / {sh.MyNoms}" : Tbl.Gray($"{sh.MyWins} / {sh.MyNoms}"), 13, 70, TextAnchor.MiddleRight);
+            }
+
+            // ---- Rechts: Kategorien als Karten, zwei je Zeile
+            var cats = show.Cats.Where(c => !_awardMine || c.Noms.Any(n => n.Mine)).ToList();
+            if (cats.Count == 0) UiKit.Para(right, Tbl.Gray(Loc.T("In keiner Kategorie ist ein Spiel von dir nominiert.", "None of your games is nominated in any category.")), 14);
+            for (int k = 0; k < cats.Count; k += 2)
+            {
+                var row = UiKit.HBox(right, -1, 10, TextAnchor.UpperLeft);
+                AwardCard(row, cats[k]);
+                if (k + 1 < cats.Count) AwardCard(row, cats[k + 1]); else UiKit.VBox(row, 0, 0, -1, 1);
+            }
+        }
+
+        static void AwardCard(Transform parent, AwardCat cat)
+        {
+            var card = UiKit.VBox(parent, 3, 8, -1, 1);
+            var bg = card.gameObject.AddComponent<Image>(); bg.color = CardBg; bg.raycastTarget = false;
+            UiKit.Label(card, "<b>" + cat.Name + "</b>", 16);
+            if (cat.Winner >= 0 && cat.Winner < cat.Noms.Count)
+            {
+                var w = cat.Noms[cat.Winner];
+                var r = UiKit.Row(card, 32, null, false, null, Gold);
+                UiKit.Label(r, "★", 18, 22);
+                UiKit.Label(r, "<b>" + w.Name + "</b>" + (w.Studio.Length > 0 ? "  " + Tbl.Gray(w.Studio) : ""), 15, -1, TextAnchor.MiddleLeft, w.Mine ? MineGreen : (Color?)null);
+            }
+            for (int i = 0; i < cat.Noms.Count; i++)
+            {
+                if (i == cat.Winner) continue;
+                var n = cat.Noms[i];
+                var r = UiKit.HBox(card, 22, 6);
+                UiKit.Space(r, 22, -1, 0);
+                UiKit.Label(r, (n.Mine ? "<b>" + n.Name + "</b>" : n.Name) + (n.Studio.Length > 0 ? "  " + Tbl.Gray(n.Studio) : ""), 14, -1, TextAnchor.MiddleLeft, n.Mine ? MineGreen : (Color?)null);
             }
         }
 
