@@ -191,11 +191,14 @@ namespace Realwirtschaft
                 // Teilfinanzierung plus Vertrieb/Marketing: Publisher behält je nach Vorschuss etwa 30–55 %
                 double share = G.Clamp(0.22 + ratio * 0.9 + big * 0.06 + G.Rand(-0.04, 0.04), 0.25, 0.6);
                 double boost = 0.12 + big * 0.18;
+                int bt = 0; double bf = 0;
+                if (ReviewBonus.On && G.Chance(0.6 + big * 0.3)) ReviewBonus.ForOffer(p, g, out bt, out bf);
+                string clause = bt > 0 ? Loc.T($"\n\nWertungsbonus: <b>{G.MoneyShort(advance * bf)}</b> ab {bt} % Wertung, doppelt ab {Math.Min(95, bt + 8)} %.", $"\n\nRating bonus: <b>{G.MoneyShort(advance * bf)}</b> from a {bt}% rating, double from {Math.Min(95, bt + 8)}%.") : "";
                 var d = Decisions.Push("pub_offer", Loc.T($"Publishing-Angebot: {p.GetName()}", $"Publishing offer: {p.GetName()}"),
                     Loc.T($"{p.GetName()} bietet für „{g.GetNameSimple()}“ einen Vorschuss von <b>{G.MoneyShort(advance)}</b>.\n\nDafür behält {p.GetName()} fünf Jahre ab Release <b>{G.Pct(share, 0)}</b> aller Erlöse. Dein Anteil ({G.Pct(1 - share, 0)}) wird so lange einbehalten, bis der Vorschuss verrechnet ist (Recoup). Im Gegenzug übernimmt der Publisher Vertrieb und Marketing: etwa <b>+{G.Pct(boost, 0)}</b> Verkäufe.\n\nErwarteter Umsatz laut Publisher: {G.MoneyShort(exp)}.",
-                          $"{p.GetName()} offers an advance of <b>{G.MoneyShort(advance)}</b> for \"{g.GetNameSimple()}\".\n\nIn return {p.GetName()} keeps <b>{G.Pct(share, 0)}</b> of all revenue for five years after release. Your share ({G.Pct(1 - share, 0)}) is withheld until the advance is recouped. The publisher handles distribution and marketing: about <b>+{G.Pct(boost, 0)}</b> sales.\n\nPublisher's revenue estimate: {G.MoneyShort(exp)}."),
+                          $"{p.GetName()} offers an advance of <b>{G.MoneyShort(advance)}</b> for \"{g.GetNameSimple()}\".\n\nIn return {p.GetName()} keeps <b>{G.Pct(share, 0)}</b> of all revenue for five years after release. Your share ({G.Pct(1 - share, 0)}) is withheld until the advance is recouped. The publisher handles distribution and marketing: about <b>+{G.Pct(boost, 0)}</b> sales.\n\nPublisher's revenue estimate: {G.MoneyShort(exp)}.") + clause,
                     Loc.T("Annehmen", "Accept"), Loc.T("Ablehnen", "Decline"));
-                if (d != null) { d.A = g.myID; d.B = p.myID; d.X = advance; d.Y = share; d.Z = boost; d.ExpireWeek = G.Now + 4; n++; }
+                if (d != null) { d.A = g.myID; d.B = p.myID; d.X = advance; d.Y = share; d.Z = boost; d.C = bt > 0 ? bt * 1000 + (int)Math.Round(bf * 1000) : -1; d.ExpireWeek = G.Now + 4; n++; }
             }
             return n == 0 ? Loc.T("Kein Publisher hat ein Angebot abgegeben. Mehr Hype oder ein bekannteres Studio helfen.", "No publisher made an offer. More hype or a better-known studio helps.") : null;
         }
@@ -208,6 +211,7 @@ namespace Realwirtschaft
             var deal = new PubDeal { Id = X.NextPubDealId++, GameId = g.myID, PubId = p.myID, Advance = d.X, PubShare = d.Y, MarketingBoost = d.Z, SignedWeek = G.Now, LastUmsatz = g.umsatzTotal };
             X.PubDeals.Add(deal);
             G.Earn(d.X, Book.DealIncome, "pub.advance");
+            if (d.C > 1000) { int bt = d.C / 1000; double bf = (d.C % 1000) / 1000.0; ReviewBonus.Add(g.myID, p.myID, p.GetName(), 0, bt, d.X * bf, Math.Min(95, bt + 8), "deal"); }
             g.hype = Math.Min(100, g.hype + 8);
             News.Add(Loc.T($"{p.GetName()} übernimmt das Publishing von „{g.GetNameSimple()}“ – Vorschuss {G.MoneyShort(d.X)}.", $"{p.GetName()} will publish \"{g.GetNameSimple()}\" – advance {G.MoneyShort(d.X)}."), News.Funding, G.PlayerId, true);
         }
@@ -235,6 +239,7 @@ namespace Realwirtschaft
                 }
                 double rev = Math.Max(0, g.umsatzTotal - d.LastUmsatz);
                 d.LastUmsatz = g.umsatzTotal;
+                rev = Math.Max(0, rev - Stores.TakeUnclaimed(g.myID));   // Anteil vom Erlös nach Store-Gebühren
                 if (rev <= 0)
                 {
                     bool inCatalog = S.Catalog.TryGetValue(g.myID, out var e) && !e.Withdrawn;

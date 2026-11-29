@@ -184,6 +184,7 @@ namespace Realwirtschaft.UI
         public static readonly LegalWindow Legal = new LegalWindow();
         public static readonly ChipWindow Semi = new ChipWindow();
         public static readonly OutsourceWindow Out = new OutsourceWindow();
+        public static readonly IndustryWindow Industry = new IndustryWindow();
 
         static ModWindow _scrollWin; static float _scrollPos = -1; static int _scrollFrames;
         static float _tickTimer;

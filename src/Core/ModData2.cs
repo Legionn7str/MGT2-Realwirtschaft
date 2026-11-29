@@ -18,6 +18,9 @@ namespace Realwirtschaft
         // ---------------------------------------------------------- Auslagerung (seit 1.4)
         public OutState Out = new OutState();
 
+        // ---------------------------------------------------------- Branche: Stores, Messen, Awards, Streamer, Insolvenzen (seit 1.5)
+        public IndustryState Ind = new IndustryState();
+
         // ---------------------------------------------------------- Konjunktur
         public double Demand = 1.0;
         public string DemandPhase = "";

@@ -23,12 +23,19 @@ namespace Realwirtschaft.UI
         int _helpSub = -1, _helpGame = -1; float _helpShare = 1f;
         // IP-Aufträge
         int _ipKind = 1, _ipBase = -1, _ipDev = -1, _ipModel, _ipSize = -1; float _ipBudgetF = 1f, _ipWeeksF = 1f; string _ipName = "";
+        int _ipBonus;   // 0 kein Wertungsbonus, 1 klein, 2 groß
+        // Support, Fanshop, Marketing
+        int _supVendor = -1, _supModel, _supPkg = 1, _merVendor = -1, _merModel, _merPkg = 1, _mktVendor = -1, _mktGame = -1, _mktCamp = -1;
+        bool _mktRetainer;
+        readonly HashSet<int> _merIps = new HashSet<int>();
+        int _filter = -1;
 
         protected override void Build(RectTransform body)
         {
             if (!Cfg.Outsourcing.Value || State.S?.X?.Out == null) { UiKit.Label(body, Tbl.Red(Loc.T("In der Konfiguration deaktiviert (Systeme/Auslagerung).", "Disabled in config (Systeme/Auslagerung).")), 14); return; }
             if (O.VendorYear < 0) Outsource.RefreshMarket();
-            TabBar(body, new[] { Loc.T("Übersicht", "Overview"), Loc.T("Dienstleister", "Vendors"), Loc.T("Aufträge", "Jobs"), Loc.T("Server & Live-Betrieb", "Servers & live ops"), Loc.T("Tochterstudios", "Subsidiaries"), Loc.T("IP-Aufträge", "IP deals") });
+            OutServices.EnsureVendors();
+            TabBar(body, new[] { Loc.T("Übersicht", "Overview"), Loc.T("Dienstleister", "Vendors"), Loc.T("Aufträge", "Jobs"), Loc.T("Server & Live", "Servers & live"), Loc.T("Tochterstudios", "Subsidiaries"), Loc.T("IP-Aufträge", "IP deals"), Loc.T("Support & Shop", "Support & shop"), "Marketing", Loc.T("Alle Verträge", "All contracts") });
             switch (Tab)
             {
                 case 0: Overview(body); break;
@@ -36,7 +43,10 @@ namespace Realwirtschaft.UI
                 case 2: Jobs(body); break;
                 case 3: Servers(body); break;
                 case 4: Helps(body); break;
-                default: IpDeals(body); break;
+                case 5: IpDeals(body); break;
+                case 6: SupportShop(body); break;
+                case 7: MarketingTab(body); break;
+                default: AllContracts(body); break;
             }
         }
 
@@ -71,22 +81,25 @@ namespace Realwirtschaft.UI
             UiKit.KV(right, Loc.T("Spiele im Partnerbetrieb", "Games run by partners"), O.LiveOps.Count(l => l.Active).ToString(), 280);
             UiKit.KV(right, Loc.T("Tochterstudios helfen", "Subsidiaries helping"), O.Helps.Count(h => h.Active).ToString(), 280);
             UiKit.KV(right, Loc.T("IP-Aufträge in Arbeit", "IP deals in progress"), O.Commissions.Count(c => c.Status <= 1).ToString(), 280);
+            UiKit.KV(right, Loc.T("Ausgelagerter Support", "Outsourced support"), G.Num(OutServices.Active(OutServices.KSupport).Where(x => !x.Paused).Sum(x => (long)x.Capacity)) + Loc.T(" Anrufe/Woche", " calls/week"), 280);
+            UiKit.KV(right, Loc.T("Agentur-Kampagnen", "Agency campaigns"), OutServices.Active(OutServices.KMarketing).Count().ToString(), 280);
+            UiKit.KV(right, Loc.T("Merchandising-Partner", "Merchandise partners"), OutServices.Active(OutServices.KMerch).Count().ToString(), 280);
             UiKit.KV(right, Loc.T("Tantiemen gezahlt / Lizenzerlöse", "Royalties paid / licence income"),
                 G.MoneyShort(O.Commissions.Where(c => c.Model == 0).Sum(c => c.RoyaltyPaid)) + " / " + G.MoneyShort(O.Commissions.Where(c => c.Model == 1).Sum(c => c.RoyaltyPaid)), 280);
             if (O.SpendHist.Count > 1) UiKit.LineChart(right, O.SpendHist, 500, 190, UiKit.Red, Loc.T("Ausgaben je Monat", "Spend per month"));
-            UiKit.Para(right, Tbl.Gray(Loc.T("Alle Ausgaben stehen in der Bilanz in den passenden Zeilen (Entwicklung, Serverkosten, ThirdParty-Produkte, Tochterfirmen) und lassen sich dort aufklappen. Arbeitspakete, Server und Live-Betrieb fließen außerdem in die Kosten des jeweiligen Spiels.",
-                                                "All spend appears in the financial statement in the fitting rows (development, server costs, third-party products, subsidiaries) and can be expanded there. Packages, servers and live ops also count towards each game's costs.")), 12);
+            UiKit.Para(right, Tbl.Gray(Loc.T("Alle Ausgaben stehen in der Bilanz in den passenden Zeilen (Entwicklung, Serverkosten, ThirdParty-Produkte, Tochterfirmen) und lassen sich dort aufklappen. Arbeitspakete, Server und Live-Betrieb fließen außerdem in die Kosten des jeweiligen Spiels. Support und Agenturen stehen unter Marketing & Support, Logistik unter Merchandise. Alles mindert als Betriebsausgabe den zu versteuernden Gewinn; Hotline-Gebühren, Fanshop-Margen und Lizenzgebühren sind steuerpflichtige Erlöse.",
+                                                "All spend appears in the financial statement in the fitting rows (development, server costs, third-party products, subsidiaries) and can be expanded there. Packages, servers and live ops also count towards each game's costs. Support and agencies appear under marketing & support, logistics under merchandise. Everything reduces taxable profit as an operating expense; hotline fees, fan shop margins and licence fees are taxable income.")), 12);
         }
 
         // ================================================================== Dienstleister
         void Vendors(RectTransform body)
         {
             var kr = UiKit.HBox(body, 32, 6);
-            for (int k = 0; k < 5; k++)
+            for (int k = 0; k < Outsource.KindCount; k++)
             {
                 int kk = k;
                 bool av = Outsource.KindAvailable(k, out string why);
-                var b = UiKit.Button(kr, (k == _kind ? "<b>" : "") + Outsource.KindName(k) + (k == _kind ? "</b>" : ""), () => { _kind = kk; _vendorId = -1; _slots.Clear(); Rebuild(); }, 190, 30, av ? null : why);
+                var b = UiKit.Button(kr, (k == _kind ? "<b>" : "") + Outsource.KindName(k) + (k == _kind ? "</b>" : ""), () => { _kind = kk; _vendorId = -1; _slots.Clear(); Rebuild(); }, 132, 30, av ? null : why);
                 var img = b.GetComponent<Image>(); if (img) img.color = k == _kind ? UiKit.TabActive : Color.white;
             }
             bool avail = Outsource.KindAvailable(_kind, out string why2);
@@ -111,7 +124,16 @@ namespace Realwirtschaft.UI
             UiKit.Para(left, Tbl.Gray(Loc.T("Preis = Aufschlag auf die Sachkosten, die dein eigener Raum für dasselbe Paket bezahlen würde. Niedriglohnstandorte sind günstig, holen bei der Qualität aber erst über die Jahre auf und arbeiten in anderen Zeitzonen.",
                                             "Price = premium on the material cost your own room would pay for the same package. Low-wage locations are cheap but only catch up in quality over the years and work in other time zones.")), 11);
 
-            if (_kind == Outsource.KLive) { UiKit.Header(right, Loc.T("Live-Betrieb", "Live operations"), "iconMMOWorld"); UiKit.Para(right, Loc.T("Betreiber übernehmen MMOs und F2P-Spiele nach dem Release. Den Vertrag schließt du im Reiter „Server & Live-Betrieb“.", "Operators take over MMOs and F2P games after release. You sign the contract in the \"Servers & live ops\" tab."), 13); return; }
+            if (_kind == Outsource.KLive) { UiKit.Header(right, Loc.T("Live-Betrieb", "Live operations"), "iconMMOWorld"); UiKit.Para(right, Loc.T("Betreiber übernehmen MMOs und F2P-Spiele nach dem Release. Den Vertrag schließt du im Reiter „Server & Live“.", "Operators take over MMOs and F2P games after release. You sign the contract in the \"Servers & live\" tab."), 13); return; }
+            if (_kind >= Outsource.KSupport)
+            {
+                UiKit.Header(right, Outsource.KindName(_kind), Outsource.KindIcon(_kind));
+                UiKit.Para(right, _kind == Outsource.KSupport ? Loc.T("Callcenter beantworten Anrufe deiner Kunden. Preis je Anruf nach Lohnniveau, Erledigungsquote nach Qualität.", "Call centres answer your customers' calls. Price per call by wage level, completion rate by quality.")
+                    : _kind == Outsource.KMarketing ? Loc.T("Werbeagenturen führen die Kampagnen deines Spiels aus – parallel zu deiner eigenen Marketingabteilung, gegen einen Aufschlag.", "Ad agencies run your game's campaigns – in parallel to your own marketing department, for a premium.")
+                    : Loc.T("Logistiker übernehmen Lager und Versand deines Fanshops; Lizenznehmer produzieren und verkaufen selbst und zahlen dir Lizenzgebühren.", "Logistics firms take over warehousing and shipping of your fan shop; licensees produce and sell themselves and pay you royalties."), 13);
+                UiKit.Button(right, Loc.T("Zum Vertrag", "Go to contract"), () => { Tab = _kind == Outsource.KMarketing ? 7 : 6; Rebuild(); }, 200, 30);
+                return;
+            }
             UiKit.Header(right, Loc.T("Neuer Auftrag", "New job"), Outsource.KindIcon(_kind));
             var games = Outsource.GamesInDevelopment.ToList();
             if (games.Count == 0) { UiKit.Para(right, Loc.T("Kein eigenes Spiel in Entwicklung.", "No own game in development."), 13); return; }
@@ -351,6 +373,18 @@ namespace Realwirtschaft.UI
                 UiKit.KV(left, Loc.T("Prognose", "Forecast"), $"{G.Clamp(s - 15, 1, 100):0} – {G.Clamp(s + 15, 1, 100):0} %", 220, 13);
                 UiKit.Label(left, Tbl.Gray(Loc.T("Ein schwaches Lizenzspiel schadet dem Ruf der IP; die Kontrolle liegt beim Studio.", "A weak licensed game hurts the IP's reputation; control lies with the studio.")), 11);
             }
+            int bonusTarget = 0; double bonusPct = 0;
+            if (_ipModel == 0 && ReviewBonus.On)
+            {
+                double fc0 = Commissions.Score(dev, spec, budget, weeks, q, null);
+                int t0 = G.Clamp((int)(Math.Round((fc0 + 4) / 5.0) * 5), 60, 90);
+                DropRow(left, Loc.T("Wertungsbonus", "Rating bonus"), new List<string> { Loc.T("keiner", "none"), Loc.T($"5 % des Budgets ab {t0} %", $"5% of budget from {t0}%"), Loc.T($"10 % des Budgets ab {t0} %", $"10% of budget from {t0}%") }, _ipBonus, i => { _ipBonus = i; Rebuild(); }, 150, 330);
+                if (_ipBonus > 0)
+                {
+                    bonusTarget = t0; bonusPct = _ipBonus == 1 ? 0.05 : 0.10;
+                    UiKit.Label(left, Tbl.Gray(Loc.T($"Das Studio strengt sich mehr an (+{Commissions.BonusMotivation(new IpCommission { BonusTarget = 1, BonusPct = bonusPct }):0.#} Punkte Erwartung). Ausgezahlt werden {G.MoneyShort(budget * bonusPct)} bei Erreichen, das Doppelte ab {Math.Min(95, t0 + 8)} %.", $"The studio tries harder (+{Commissions.BonusMotivation(new IpCommission { BonusTarget = 1, BonusPct = bonusPct }):0.#} points expected). Pays {G.MoneyShort(budget * bonusPct)} on reaching it, double from {Math.Min(95, t0 + 8)}%.")), 11);
+                }
+            }
             if (q.Refuses) UiKit.Label(left, Tbl.Red(q.Why), 12);
             var notes = new List<string>();
             spec.Budget = budget; spec.Weeks = weeks;
@@ -362,11 +396,269 @@ namespace Realwirtschaft.UI
                 sp.Name = _ipName ?? "";
                 var qq = Commissions.Quote(dev, sp, _ipModel);
                 if (_ipModel == 0) { sp.Budget = qq.AskBudget * _ipBudgetF; sp.Weeks = Math.Max(4, (int)Math.Round(qq.AskWeeks * _ipWeeksF)); }
-                string err = Commissions.Start(dev, sp, _ipModel);
+                string err = Commissions.Start(dev, sp, _ipModel, bonusTarget, bonusPct);
                 if (err == null) { _ipName = ""; _ipBase = -1; }
                 Result(err, Loc.T("Vertrag geschlossen.", "Contract signed."));
             }, 300, 38);
             RightList(right);
+        }
+
+        // ================================================================== Support & Fanshop
+        static string VendorLabel(Vendor v) => $"{v.Name} ({v.Quality:0}, {Outsource.CityName(v)})";
+
+        void SupportShop(RectTransform body)
+        {
+            var cols = UiKit.HBox(body, -1, 16); UiKit.LE(cols, -1, -1, 1, 1);
+            var left = UiKit.VBox(cols, 4, 0, 545, 0);
+            var right = UiKit.VBox(cols, 4);
+            // ------------------------------------------------ Support
+            UiKit.Header(left, Loc.T("Kundensupport auslagern", "Outsource customer support"), "iconSupport");
+            long calls = 0; bool paidHot = false;
+            try { calls = G.M.anrufe; paidHot = G.M.support_kostenpflichtig; } catch { }
+            UiKit.KV(left, Loc.T("Offene Anfragen", "Open requests"), G.Num(calls), 200, 13);
+            UiKit.KV(left, Loc.T("Hotline", "Hotline"), paidHot ? Loc.T("kostenpflichtig (2 $ je Anruf an dich)", "paid ($2 per call to you)") : Loc.T("kostenlos", "free"), 200, 13);
+            if (!Outsource.KindAvailable(OutServices.KSupport, out string sw)) UiKit.Label(left, Tbl.Gray(sw), 12);
+            else
+            {
+                var vs = Outsource.Market(OutServices.KSupport).Where(Outsource.HasCapacity).ToList();
+                if (vs.Count == 0) UiKit.Label(left, Tbl.Gray(Loc.T("Kein Callcenter mit freier Kapazität.", "No call centre with free capacity.")), 12);
+                else
+                {
+                    if (!vs.Any(v => v.Id == _supVendor)) _supVendor = vs[0].Id;
+                    var v0 = Outsource.VendorById(_supVendor);
+                    DropRow(left, Loc.T("Callcenter", "Call centre"), vs.Select(VendorLabel).ToList(), vs.FindIndex(v => v.Id == _supVendor), i => { _supVendor = vs[i].Id; Rebuild(); }, 130, 340);
+                    DropRow(left, Loc.T("Leistung", "Service"), new List<string> { Loc.T("Standard", "Standard"), Loc.T("Premium (geschulte Agents, +35 % Preis)", "Premium (trained agents, +35% price)") }, _supModel, i => { _supModel = i; Rebuild(); }, 130, 340);
+                    _supPkg = G.Clamp(_supPkg, 0, OutServices.SupportPackages.Length - 1);
+                    DropRow(left, Loc.T("Kapazität", "Capacity"), OutServices.SupportPackages.Select(p => G.Num(p) + Loc.T(" Anrufe/Woche", " calls/week")).ToList(), _supPkg, i => { _supPkg = i; Rebuild(); }, 130, 340);
+                    int cap = OutServices.SupportPackages[_supPkg];
+                    double cpc = OutServices.CostPerCall(v0, _supModel);
+                    UiKit.KV(left, Loc.T("Preis je Anruf", "Price per call"), G.Price(cpc), 200, 13);
+                    UiKit.KV(left, Loc.T("Erledigungsquote", "Completion rate"), G.Pct(OutServices.Efficiency(v0, _supModel), 0), 200, 13);
+                    UiKit.KV(left, Loc.T("Grundgebühr", "Base fee"), G.MoneyShort(cap * cpc * 0.6 * 4) + Loc.T(" im Monat", " per month") + Tbl.Gray(Loc.T(" (60 % der Kapazität, Rest je Anruf)", " (60% of capacity, rest per call)")), 200, 13);
+                    UiKit.KV(left, Loc.T("Höchstens im Monat", "At most per month"), G.MoneyShort(cap * cpc * 4), 200, 13);
+                    UiKit.KV(left, Loc.T("Mindestlaufzeit", "Minimum term"), G.Weeks(12), 200, 13);
+                    UiKit.Label(left, Tbl.Gray(v0.Quality < 40 ? Loc.T("• Schwaches Callcenter: Ein Teil der Anrufer ist hinterher verärgert (Fans).", "• Weak call centre: some callers end up annoyed (fans).")
+                                              : v0.Quality >= 80 || _supModel == 1 ? Loc.T("• Guter Support bringt zufriedene Kunden und ein paar Fans.", "• Good support brings happy customers and a few fans.")
+                                              : Loc.T("• Solider Support ohne Folgen für die Fans.", "• Solid support without effect on fans.")), 11);
+                    UiKit.BigButton(left, Loc.T("Support auslagern", "Outsource support"), "iconSupport", () => Result(OutServices.StartSupport(v0, cap, _supModel), Loc.T("Vertrag geschlossen.", "Contract signed.")), 280, 36);
+                }
+            }
+            ServiceList(left, OutServices.KSupport);
+
+            // ------------------------------------------------ Fanshop
+            UiKit.Header(right, Loc.T("Fanshop & Merchandising", "Fan shop & merchandise"), "iconFanshop");
+            if (!Outsource.KindAvailable(OutServices.KMerch, out string mw)) { UiKit.Label(right, Tbl.Gray(mw), 12); ServiceList(right, OutServices.KMerch); return; }
+            var ms = Outsource.Market(OutServices.KMerch).Where(Outsource.HasCapacity).ToList();
+            var ips = OutServices.MyIps().Where(g => OutServices.MerchFor(g.myID) == null).OrderByDescending(g => g.merchGesamtSells != null ? g.merchGesamtSells.Sum() : 0).ToList();
+            _merIps.RemoveWhere(id => !ips.Any(g => g.myID == id));
+            if (ms.Count == 0) UiKit.Label(right, Tbl.Gray(Loc.T("Kein Partner mit freier Kapazität.", "No partner with free capacity.")), 12);
+            else if (ips.Count == 0) UiKit.Label(right, Tbl.Gray(Loc.T("Keine eigene IP ohne Partner.", "No own IP without a partner.")), 12);
+            else
+            {
+                if (!ms.Any(v => v.Id == _merVendor)) _merVendor = ms[0].Id;
+                var v0 = Outsource.VendorById(_merVendor);
+                DropRow(right, Loc.T("Partner", "Partner"), ms.Select(VendorLabel).ToList(), ms.FindIndex(v => v.Id == _merVendor), i => { _merVendor = ms[i].Id; Rebuild(); }, 120, 360);
+                DropRow(right, Loc.T("Modell", "Model"), new List<string> { Loc.T("Logistik: Partner lagert und versendet", "Logistics: partner stores and ships"), Loc.T("Lizenz: Partner produziert und verkauft", "Licence: partner produces and sells") }, _merModel, i => { _merModel = i; Rebuild(); }, 120, 360);
+                int cap = 0;
+                if (_merModel == 0)
+                {
+                    _merPkg = G.Clamp(_merPkg, 0, OutServices.MerchPackages.Length - 1);
+                    DropRow(right, Loc.T("Kapazität", "Capacity"), OutServices.MerchPackages.Select(p => G.Num(p) + Loc.T(" Artikel/Woche", " items/week")).ToList(), _merPkg, i => { _merPkg = i; Rebuild(); }, 120, 360);
+                    cap = OutServices.MerchPackages[_merPkg];
+                    double hc = OutServices.HandlingCost(v0);
+                    UiKit.KV(right, Loc.T("Versand je Artikel", "Handling per item"), G.Price(hc), 200, 13);
+                    UiKit.KV(right, Loc.T("Lagerfläche", "Storage"), G.MoneyShort(cap * hc * 0.25 * 4) + Loc.T(" im Monat", " per month"), 200, 13);
+                    UiKit.KV(right, Loc.T("Reichweite", "Reach"), G.Pct(OutServices.FulfillmentReach(v0), 0), 200, 13);
+                    UiKit.KV(right, Loc.T("Mindestlaufzeit", "Minimum term"), G.Weeks(12), 200, 13);
+                    UiKit.Label(right, Tbl.Gray(Loc.T("Du behältst die Marge (Verkaufspreis − Einkauf) und zahlst Versand und Lager. Dein Fanshop-Raum wird für diese IPs entlastet.", "You keep the margin (sale price − purchase) and pay shipping and storage. Your fan shop room is relieved for these IPs.")), 11);
+                }
+                else
+                {
+                    UiKit.KV(right, Loc.T("Lizenzgebühr an dich", "Royalty to you"), G.Pct(OutServices.Royalty(v0), 0) + Loc.T(" vom Verkaufspreis", " of sale price"), 200, 13);
+                    UiKit.KV(right, Loc.T("Reichweite", "Reach"), "×" + OutServices.LicenceReach(v0).ToString("0.00", Loc.Culture), 200, 13);
+                    UiKit.KV(right, Loc.T("Mindestlaufzeit", "Minimum term"), G.Weeks(48), 200, 13);
+                    UiKit.Label(right, Tbl.Gray(Loc.T("Der Lizenznehmer trägt Einkauf, Lager und Risiko und verkauft über den Handel – mehr Stückzahlen, aber nur die Lizenzgebühr für dich.", "The licensee carries purchasing, storage and risk and sells through retail – more units, but only the royalty for you.")), 11);
+                }
+                UiKit.Label(right, Loc.T("IPs", "IPs"), 13);
+                var grid = UiKit.HBox(right, 26, 4); int n = 0;
+                foreach (var g in ips.Take(12))
+                {
+                    int id = g.myID;
+                    if (n++ % 2 == 0 && n > 1) grid = UiKit.HBox(right, 26, 4);
+                    UiKit.Toggle(grid, g.GetNameSimple(), _merIps.Contains(id), on => { if (on) _merIps.Add(id); else _merIps.Remove(id); Rebuild(); }, 260, 24);
+                }
+                UiKit.BigButton(right, Loc.T("Vertrag schließen", "Sign contract"), "iconFanshop", () => { string err = OutServices.StartMerch(v0, _merModel, cap, _merIps.ToList()); if (err == null) _merIps.Clear(); Result(err, Loc.T("Vertrag geschlossen.", "Contract signed.")); }, 280, 36);
+            }
+            ServiceList(right, OutServices.KMerch);
+        }
+
+        // ================================================================== Marketing
+        void MarketingTab(RectTransform body)
+        {
+            var cols = UiKit.HBox(body, -1, 16); UiKit.LE(cols, -1, -1, 1, 1);
+            var left = UiKit.VBox(cols, 4, 0, 560, 0);
+            var right = UiKit.VBox(cols, 4);
+            UiKit.Header(left, Loc.T("Werbeagentur beauftragen", "Hire an ad agency"), "iconMarketing");
+            var vs = Outsource.Market(OutServices.KMarketing).Where(Outsource.HasCapacity).ToList();
+            var games = OutServices.MarketingTargets().Where(g => !OutServices.Active(OutServices.KMarketing).Any(x => x.GameId == g.myID)).ToList();
+            if (OutServices.CampaignCount == 0) UiKit.Label(left, Tbl.Gray(Loc.T("Marketing-Daten des Spiels nicht gefunden.", "Game's marketing data not found.")), 12);
+            else if (vs.Count == 0) UiKit.Label(left, Tbl.Gray(Loc.T("Keine Agentur mit freier Kapazität.", "No agency with free capacity.")), 12);
+            else if (games.Count == 0) UiKit.Label(left, Tbl.Gray(Loc.T("Kein eigenes Spiel ohne laufende Agentur-Kampagne (in Entwicklung oder im Handel).", "No own game without a running agency campaign (in development or on the market).")), 12);
+            else
+            {
+                if (!vs.Any(v => v.Id == _mktVendor)) _mktVendor = vs[0].Id;
+                if (!games.Any(g => g.myID == _mktGame)) _mktGame = games[0].myID;
+                var v0 = Outsource.VendorById(_mktVendor); var g0 = G.Game(_mktGame);
+                DropRow(left, Loc.T("Agentur", "Agency"), vs.Select(v => VendorLabel(v) + " · +" + G.Pct(OutServices.AgencyFee(v), 0)).ToList(), vs.FindIndex(v => v.Id == _mktVendor), i => { _mktVendor = vs[i].Id; Rebuild(); }, 120, 380);
+                DropRow(left, Loc.T("Spiel", "Game"), games.Select(g => g.GetNameSimple() + " · Hype " + g.hype.ToString("0") + (g.inDevelopment ? Loc.T(" · in Entwicklung", " · in development") : "")).ToList(), games.FindIndex(g => g.myID == _mktGame), i => { _mktGame = games[i].myID; Rebuild(); }, 120, 380);
+                var camps = Enumerable.Range(0, OutServices.CampaignCount).Where(OutServices.CampaignUnlocked).ToList();
+                if (!camps.Contains(_mktCamp)) _mktCamp = camps.Last();
+                DropRow(left, Loc.T("Kampagne", "Campaign"), camps.Select(k => OutServices.CampaignName(k) + " (" + G.MoneyShort(OutServices.CampaignQuote(v0, k)) + ")").ToList(), camps.IndexOf(_mktCamp), i => { _mktCamp = camps[i]; Rebuild(); }, 120, 380);
+                UiKit.Toggle(left, Loc.T("Dauerbetreuung: wiederholen bis 12 Wochen nach Release", "Retainer: repeat until 12 weeks after release"), _mktRetainer, on => { _mktRetainer = on; Rebuild(); }, 500, 24);
+                int k0 = _mktCamp, cap = OutServices.CampaignMax(k0) + OutServices.MaxBonus(v0);
+                UiKit.KV(left, Loc.T("Preis", "Price"), "<b>" + G.MoneyShort(OutServices.CampaignQuote(v0, k0)) + "</b>" + Tbl.Gray(Loc.T($" (Kampagne {G.MoneyShort(OutServices.CampaignPrice(k0))} + {G.Pct(OutServices.AgencyFee(v0), 0)} Agentur)", $" (campaign {G.MoneyShort(OutServices.CampaignPrice(k0))} + {G.Pct(OutServices.AgencyFee(v0), 0)} agency)")), 200, 13);
+                UiKit.KV(left, Loc.T("Zahlung", "Payment"), Loc.T("50 % sofort, 50 % bei Abschluss", "50% now, 50% on completion"), 200, 13);
+                UiKit.KV(left, Loc.T("Dauer", "Duration"), G.Weeks(OutServices.CampaignWeeks(k0)) + Tbl.Gray(Loc.T($" (Termintreue {G.Pct(v0.Reliability, 0)})", $" (reliability {G.Pct(v0.Reliability, 0)})")), 200, 13);
+                UiKit.KV(left, Loc.T("Hype", "Hype"), "+" + (OutServices.CampaignHype(k0) * OutServices.HypeFactor(v0)).ToString("0") + Loc.T($", höchstens {cap}", $", at most {cap}"), 200, 13);
+                if (g0.hype >= cap) UiKit.Label(left, Tbl.Red(Loc.T("Das Spiel hat den Höchst-Hype dieser Kampagne schon erreicht.", "The game has already reached this campaign's hype cap.")), 12);
+                if (Fairs.On && g0.inDevelopment && !Fairs.IsAnnounced(g0)) UiKit.Label(left, Tbl.Gray(Loc.T("• Noch nicht angekündigt: Die Agentur kündigt das Spiel mit der Kampagne offiziell an.", "• Not announced yet: the agency officially announces the game with the campaign.")), 11);
+                UiKit.BigButton(left, Loc.T("Kampagne buchen", "Book campaign"), "iconMarketing", () => Result(OutServices.StartMarketing(v0, g0, _mktCamp, _mktRetainer), Loc.T("Kampagne gebucht.", "Campaign booked.")), 280, 36);
+            }
+            UiKit.Para(left, Tbl.Gray(Loc.T("Agenturen arbeiten zusätzlich zu deiner eigenen Marketingabteilung. Die Kosten stehen in der Bilanz unter Marketing & Support und zählen zu den Marketingkosten des Spiels.", "Agencies work in addition to your own marketing department. The costs appear under marketing & support and count towards the game's marketing costs.")), 11);
+            UiKit.Header(right, Loc.T("Kampagnen", "Campaigns"), "iconNewAufgaben");
+            ServiceList(right, OutServices.KMarketing, false);
+        }
+
+        // ================================================================== Verträge einer Sparte
+        void ServiceList(Transform parent, int kind, bool header = true)
+        {
+            var act = O.Services.Where(s => s.Active && s.Kind == kind).ToList();
+            var done = O.Services.Where(s => !s.Active && s.Kind == kind).Reverse().Take(6).ToList();
+            if (act.Count == 0 && done.Count == 0) { if (!header) UiKit.Label(parent, Tbl.Gray(Loc.T("Noch keine.", "None yet.")), 12); return; }
+            if (header) UiKit.Separator(parent);
+            foreach (var s in act)
+            {
+                var box = UiKit.VBox(parent, 2, 2);
+                UiKit.Label(box, $"<b>{Outsource.VendorName(s.VendorId)}</b> · {OutServices.Describe(s)}" + (s.Paused ? Tbl.Red(Loc.T(" · pausiert", " · paused")) : ""), 12);
+                string stat = Loc.T("gezahlt ", "paid ") + G.MoneyShort(s.PaidTotal);
+                if (s.Kind == OutServices.KSupport) stat += " · " + G.Num(s.Handled) + Loc.T(" Anrufe", " calls") + (s.RevenueTotal > 0 ? " · " + Loc.T("Gebühren ", "fees ") + G.MoneyShort(s.RevenueTotal) : "");
+                else if (s.Kind == OutServices.KMarketing) stat += " · +" + s.HypeAdded.ToString("0") + " Hype · " + s.Handled + Loc.T(" Kampagnen", " campaigns");
+                else stat += " · " + G.Num(s.Handled) + Loc.T(" Artikel · Erlös ", " items · income ") + G.MoneyShort(s.RevenueTotal);
+                if (s.MinUntilWeek > G.Now) stat += Tbl.Gray(Loc.T(" · fest bis ", " · fixed until ") + G.MonthYear(s.MinUntilWeek));
+                UiKit.Label(box, Tbl.Gray(stat), 11);
+                ServiceControls(box, s);
+            }
+            foreach (var s in done) UiKit.Label(parent, Tbl.Gray($"{Outsource.VendorName(s.VendorId)} · {OutServices.Describe(s)} · {G.MoneyShort(s.PaidTotal)}" + (s.EndReason.Length > 0 ? " · " + s.EndReason : "")), 11);
+        }
+
+        void ServiceControls(Transform parent, ServiceContract s, float h = 24)
+        {
+            var r = UiKit.HBox(parent, h + 2, 6);
+            if (OutServices.CanPause(s, out _))
+                UiKit.Button(r, s.Paused ? Loc.T("Fortsetzen", "Resume") : Loc.T("Pausieren", "Pause"), () => Result(OutServices.SetPaused(s, !s.Paused)), 110, h, OutServices.PauseNote(s));
+            if (s.Kind == OutServices.KSupport || (s.Kind == OutServices.KMerch && s.Model == 0))
+            {
+                var pk = s.Kind == OutServices.KSupport ? OutServices.SupportPackages : OutServices.MerchPackages;
+                int idx = 0; for (int i = 0; i < pk.Length; i++) if (Math.Abs(pk[i] - s.Capacity) < Math.Abs(pk[idx] - s.Capacity)) idx = i;
+                UiKit.Dropdown(r, pk.Select(p => G.Num(p) + (s.Kind == OutServices.KSupport ? Loc.T(" Anrufe", " calls") : Loc.T(" Artikel", " items"))).ToList(), idx, i => { OutServices.SetCapacity(s, pk[i]); Rebuild(); }, 150, h);
+            }
+            double pen = OutServices.EndPenalty(s);
+            UiKit.Button(r, pen > 0 ? Loc.T("Kündigen", "Terminate") + " (" + G.MoneyShort(pen) + ")" : Loc.T("Kündigen", "Terminate"), () => Result(OutServices.Cancel(s), Loc.T("Gekündigt.", "Terminated.")), 150, h, s.Kind == OutServices.KMarketing ? Loc.T("Die Anzahlung ist verloren.", "The down payment is lost.") : null);
+        }
+
+        // ================================================================== Alle Verträge
+        class Line { public int Cat; public string Area, Partner, Subject, Status; public double Monthly, Paid; public Action<Transform> Controls; }
+
+        static readonly string[] CatNames = { "Entwicklung", "Server", "Live-Betrieb", "Tochterstudios", "IP-Aufträge", "Support", "Marketing", "Fanshop" };
+        static readonly string[] CatNamesEn = { "Development", "Servers", "Live ops", "Subsidiaries", "IP deals", "Support", "Marketing", "Fan shop" };
+
+        List<Line> AllLines()
+        {
+            var l = new List<Line>();
+            foreach (var j in O.Jobs.Where(x => x.Status == 0))
+            {
+                var jj = j; int left = Math.Max(1, j.TotalWeeks - j.WeeksDone);
+                l.Add(new Line { Cat = 0, Area = Outsource.KindName(j.Kind), Partner = Outsource.VendorName(j.VendorId), Subject = j.GameName + " · " + j.Adds.Count + Loc.T(" Pakete", " pkgs") + (j.Bugfix ? " + Bugs" : ""), Monthly = Math.Max(0, j.Price - j.Paid) / left * 4, Paid = j.Paid,
+                    Status = $"{j.WeeksDone}/{j.TotalWeeks} " + Loc.T("Wo.", "wk"), Controls = r => UiKit.Button(r, Loc.T("Abbrechen", "Cancel"), () => { Outsource.CancelJob(jj); Rebuild(); }, 110, 22, Loc.T("Geliefertes bleibt, der Rest wird nicht bezahlt.", "Deliveries stay, the rest isn't paid.")) });
+            }
+            foreach (var h in O.Hosting.Where(x => x.Active))
+            {
+                var hh = h; double pen = Outsource.EndPenalty(h);
+                l.Add(new Line { Cat = 1, Area = h.Model == 0 ? Loc.T("Rechenzentrum", "Data centre") : "Cloud", Partner = h.Provider, Subject = G.Num(h.Capacity) + Loc.T(" Serverplätze", " server slots"), Monthly = h.MonthlyCost, Paid = h.PaidTotal,
+                    Status = h.Model == 0 && G.Now < h.MinUntilWeek ? Loc.T("fest bis ", "fixed to ") + G.MonthYear(h.MinUntilWeek) : Loc.T("monatlich", "monthly"),
+                    Controls = r => UiKit.Button(r, pen > 0 ? Loc.T("Kündigen ", "End ") + G.MoneyShort(pen) : Loc.T("Kündigen", "End"), () => Result(Outsource.EndHosting(hh), Loc.T("Gekündigt.", "Terminated.")), 150, 22) });
+            }
+            foreach (var x in O.LiveOps.Where(y => y.Active))
+            {
+                var xx = x;
+                l.Add(new Line { Cat = 2, Area = Loc.T("Live-Betrieb", "Live ops"), Partner = Outsource.VendorName(x.VendorId), Subject = x.GameName + " · " + (x.Model == 0 ? G.Pct(x.Share, 0) + Loc.T(" vom Umsatz", " of revenue") : Loc.T("Festgebühr", "fixed fee")), Monthly = x.Model == 1 ? x.Fee : 0, Paid = x.PaidTotal,
+                    Status = "+" + x.InterestAdded.ToString("0") + Loc.T(" Interesse", " interest"), Controls = r => UiKit.Button(r, Loc.T("Zurückholen ", "Take back ") + G.MoneyShort(Outsource.Buyout(xx)), () => Result(Outsource.EndLiveOps(xx), Loc.T("Betrieb zurückgeholt.", "Operation taken back.")), 170, 22) });
+            }
+            foreach (var h in O.Helps.Where(x => x.Active))
+            {
+                var hh = h; var p = G.Pub(h.PubId);
+                l.Add(new Line { Cat = 3, Area = Loc.T("Tochterstudio", "Subsidiary"), Partner = p ? p.GetName() : "?", Subject = h.GameName + " · " + G.Pct(h.Share, 0), Monthly = p ? Outsource.HelpWeeklyCost(p, h.Share) * 4 : 0, Paid = h.CostTotal,
+                    Status = "+" + h.PointsAdded.ToString("0") + Loc.T(" Punkte", " points"), Controls = r =>
+                    {
+                        var shares = new[] { 0.25, 0.5, 0.75, 1.0 };
+                        int idx = Array.FindIndex(shares, s => Math.Abs(s - hh.Share) < 0.01); if (idx < 0) idx = 3;
+                        UiKit.Dropdown(r, shares.Select(s => G.Pct(s, 0)).ToList(), idx, i => { hh.Share = shares[i]; Rebuild(); }, 80, 22);
+                        UiKit.Button(r, Loc.T("Beenden", "End"), () => { Outsource.EndHelp(hh, Loc.T("vom Spieler beendet", "ended by player")); Rebuild(); }, 90, 22);
+                    } });
+            }
+            foreach (var c in O.Commissions.Where(x => x.Status <= 1))
+            {
+                var cc = c;
+                l.Add(new Line { Cat = 4, Area = Loc.T("IP-Auftrag", "IP deal"), Partner = c.DevName, Subject = Commissions.Title(c) + " · " + (c.Model == 0 ? "Publisher" : Loc.T("Lizenz", "Licence")) + (c.BonusTarget > 0 ? Loc.T($" · Bonus ab {c.BonusTarget} %", $" · bonus from {c.BonusTarget}%") : ""), Monthly = 0, Paid = c.Paid,
+                    Status = c.Status == 1 ? Loc.T("fertig", "finished") : $"{c.Spec.WeeksDone}/{c.Spec.TotalWeeks} " + Loc.T("Wo.", "wk"),
+                    Controls = r =>
+                    {
+                        if (cc.Status == 1) UiKit.Button(r, Loc.T("Veröffentlichen", "Publish"), () => { string err = Commissions.Publish(cc); Result(err); }, 150, 22);
+                        else UiKit.Button(r, Loc.T("Abbrechen ", "Cancel ") + G.MoneyShort(Commissions.KillFee(cc)), () => { Commissions.Cancel(cc, Loc.T("vom Spieler abgebrochen", "cancelled by player"), true); Rebuild(); }, 170, 22);
+                    } });
+            }
+            foreach (var s in O.Services.Where(x => x.Active))
+            {
+                var ss = s;
+                int cat = s.Kind == OutServices.KSupport ? 5 : s.Kind == OutServices.KMarketing ? 6 : 7;
+                string st = s.Paused ? Tbl.Red(Loc.T("pausiert", "paused")) : s.MinUntilWeek > G.Now ? Loc.T("fest bis ", "fixed to ") + G.MonthYear(s.MinUntilWeek) : Loc.T("aktiv", "active");
+                l.Add(new Line { Cat = cat, Area = Outsource.KindName(s.Kind), Partner = Outsource.VendorName(s.VendorId), Subject = OutServices.Describe(s), Monthly = OutServices.MonthlyCost(s), Paid = s.PaidTotal, Status = st,
+                    Controls = r =>
+                    {
+                        if (OutServices.CanPause(ss, out _)) UiKit.Button(r, ss.Paused ? Loc.T("Fortsetzen", "Resume") : Loc.T("Pausieren", "Pause"), () => Result(OutServices.SetPaused(ss, !ss.Paused)), 100, 22, OutServices.PauseNote(ss));
+                        double pen = OutServices.EndPenalty(ss);
+                        UiKit.Button(r, pen > 0 ? Loc.T("Kündigen ", "End ") + G.MoneyShort(pen) : Loc.T("Kündigen", "End"), () => Result(OutServices.Cancel(ss), Loc.T("Gekündigt.", "Terminated.")), 130, 22);
+                    } });
+            }
+            return l;
+        }
+
+        void AllContracts(RectTransform body)
+        {
+            var lines = AllLines();
+            var top = UiKit.HBox(body, 30, 6);
+            UiKit.Button(top, (_filter < 0 ? "<b>" : "") + Loc.T("Alle", "All") + $" ({lines.Count})" + (_filter < 0 ? "</b>" : ""), () => { _filter = -1; Rebuild(); }, 90, 28);
+            for (int i = 0; i < CatNames.Length; i++)
+            {
+                int ii = i; int n = lines.Count(x => x.Cat == i);
+                if (n == 0 && _filter != i) continue;
+                UiKit.Button(top, (_filter == i ? "<b>" : "") + (Loc.De ? CatNames[i] : CatNamesEn[i]) + $" ({n})" + (_filter == i ? "</b>" : ""), () => { _filter = ii; Rebuild(); }, 125, 28);
+            }
+            var shown = lines.Where(x => _filter < 0 || x.Cat == _filter).ToList();
+            double monthly = lines.Sum(x => x.Monthly);
+            double year = Outsource.StatKeys.Sum(k => Outsource.SpendOf(O.SpendYear, k));
+            UiKit.Label(body, Loc.T($"Laufende Kosten etwa <b>{G.MoneyShort(monthly)}</b> im Monat (ohne Umsatzbeteiligungen und Meilensteine) · Ausgaben dieses Jahr <b>{G.MoneyShort(year)}</b>", $"Running costs about <b>{G.MoneyShort(monthly)}</b> per month (excluding revenue shares and milestones) · spend this year <b>{G.MoneyShort(year)}</b>"), 13);
+            Tbl.Head(body, Loc.T("Bereich", "Area"), 120, Loc.T("Partner", "Partner"), 160, Loc.T("Gegenstand", "Subject"), 300, Loc.T("Pro Monat", "Per month"), 85, Loc.T("Gezahlt", "Paid"), 85, Loc.T("Status", "Status"), 110, "", 220);
+            UiKit.Scroll(body, out var c, 2);
+            if (shown.Count == 0) UiKit.NoEntry(c, Loc.T("Keine laufenden Verträge.", "No running contracts."));
+            foreach (var x in shown.OrderBy(y => y.Cat))
+            {
+                var r = Tbl.Row(c);
+                Tbl.Cell(r, x.Area, 120); Tbl.Cell(r, x.Partner, 160); Tbl.Cell(r, x.Subject, 300);
+                Tbl.Cell(r, x.Monthly > 0 ? G.MoneyShort(x.Monthly) : Tbl.Gray("–"), 85, true); Tbl.Cell(r, G.MoneyShort(x.Paid), 85, true); Tbl.Cell(r, x.Status, 110);
+                try { x.Controls?.Invoke(r); } catch (Exception e) { Plugin.Err("AllContracts", e); }
+            }
+            UiKit.Para(body, Tbl.Gray(Loc.T("Alle Zahlungen laufen über die passenden Bilanzzeilen und sind als Betriebsausgaben steuerlich absetzbar; Erlöse aus Hotline, Fanshop-Partnern und Lizenzen sind steuerpflichtig.", "All payments run through the fitting statement rows and are tax-deductible operating expenses; income from hotline, fan shop partners and licences is taxable.")), 11);
         }
 
         string Forecast(publisherScript dev, Order spec, Commissions.Offer q)

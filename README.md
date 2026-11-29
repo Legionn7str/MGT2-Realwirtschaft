@@ -7,7 +7,8 @@ Alle Fenster bestehen aus Original-Bauteilen des Spiels (geklonte Fensterrahmen,
 |---|---|
 | **Börse & Finanzen** (Aktien-Symbol) | Aktienmarkt · Mein Depot · Meine Firma an der Börse · CEOs & Vorstände · Prognose, Rating & Anleihen · Finanzierungsrunden · Crowdfunding & Publishing · Steuern · Branchenranking & Konjunktur · Wirtschaftsnachrichten |
 | **Halbleiter** (CPU-Symbol) | Übersicht der Chipsparte · Meine Chips · Neuer Chip-Entwurf · Fertigung & Fabriken · Absatz, Konsolen & Verträge · Lizenzen |
-| **Auslagerung** (Grafikstudio-Symbol) | Übersicht & Kosten · Dienstleister: Grafik, Sound, Mocap, QA · Laufende Aufträge · Server mieten & Live-Betrieb · Tochterstudios helfen mit · IP-Aufträge an Fremdstudios |
+| **Auslagerung** (Grafikstudio-Symbol) | Übersicht & Kosten · Dienstleister-Markt · Laufende Aufträge · Server mieten & Live-Betrieb · Tochterstudios helfen mit · IP-Aufträge an Fremdstudios · Support & Fanshop auslagern · Werbeagenturen · Alle Verträge steuern |
+| **Branche** (Online-Vertrieb-Symbol) | PC-Stores & Marktanteile · Meine Spiele in den Stores · Eigener Store · Messen & Ankündigungen · Game Awards · Streamer & Let's Plays · Insolvenzauktionen · Wertungsboni |
 | **Konzern** (Tochterfirmen-Symbol) | Tochterfirmen-Aufträge · Studios gründen · Releasekalender · Vorstand & Führungskräfte · Gamepass-Lizenzen · Plattform-Deals & Abodienste · Katalog & Updates · Live-Service & Seasons · Personal & Tarif · Belegschaft · Recht & Jugendschutz |
 
 Entscheidungen (Meilensteine, Shitstorms, Gewerkschaft, Betriebsprüfung …) erscheinen als Ereignisfenster im Spielstil.
@@ -191,6 +192,41 @@ Entscheidungen (Meilensteine, Shitstorms, Gewerkschaft, Betriebsprüfung …) er
   - Die Qualität hängt an Sternen, Genre-Erfahrung, Kenntnis der IP, Budget und Zeit; die Streuung ist größer als bei eigenen Töchtern. Ereignisse: Nachverhandlung, Verzug, Insolvenz des Studios (Übergabe an ein anderes Studio oder Abbruch). Die IP bleibt immer bei dir.
 - **Bilanz**: Dienstleister, Tochter-Hilfe und Vorschüsse unter „Entwicklung“ bzw. „Tochterfirmen“, Mietserver unter „Serverkosten“, Tantiemen und Live-Betreiber unter „ThirdParty-Produkte“, Ausfallhonorare unter „Vertragsstrafen“, Lizenzeinnahmen unter „Lizenzen“. Alles mit Unterposten zum Aufklappen. Das Fenster zeigt die Ausgaben je Bereich (Jahr, Vorjahr, gesamt) und den Aufpreis gegenüber dem eigenen Raum.
 
+## 24. Auslagerung, zweiter Teil: Support, Marketing, Fanshop und alle Verträge auf einer Seite
+- **Kundensupport** (ab 1986): Callcenter an echten Standorten beantworten die Anrufe deiner Kunden. Kapazität 250 bis 50.000 Anrufe pro Woche, Standard oder Premium (+35 % Preis, bessere Quote). Der Preis je Anruf folgt dem Lohnniveau des Standorts (etwa 8–9 Minuten Gesprächszeit plus Overhead). 60 % der Kapazität werden als Grundgebühr berechnet, der Rest je erledigtem Anruf. Mindestlaufzeit 12 Wochen. Schwache Callcenter verärgern Fans, gute bringen welche. Ist deine Hotline kostenpflichtig, bekommst du wie beim eigenen Support 2 $ je Anruf.
+- **Werbeagenturen**: Sie fahren die Kampagnen des Spiels (Plakate bis TV) für eines deiner Spiele, zusätzlich zur eigenen Marketingabteilung, mit 10–45 % Aufschlag. 50 % sofort, 50 % bei Abschluss. Gute Agenturen bringen mehr Hype und dürfen etwas über die Hype-Grenze der Kampagne gehen. Mit **Dauerbetreuung** wiederholen sie die Kampagne, bis das Spiel 12 Wochen im Handel ist. Ist das Spiel noch nicht angekündigt, kündigt die Agentur es mit der Kampagne an.
+- **Fanshop & Merchandising** (ab 1982): **Logistik** – der Partner lagert und versendet (Kapazität 500 bis 50.000 Artikel pro Woche), du behältst die Marge und zahlst Versand und Lagerfläche (12 Wochen fest). **Lizenz** – der Partner produziert und verkauft selbst über den Handel, erreicht 1,2–2× so viele Käufer und zahlt dir 8–20 % Lizenzgebühr (48 Wochen fest).
+- **Alle Verträge steuern**: eine Seite mit allen laufenden Auslagerungen (Arbeitspakete, Server, Live-Betrieb, Tochter-Hilfe, IP-Aufträge, Support, Agenturen, Fanshop), Filter nach Bereich, laufende Kosten pro Monat und direkte Knöpfe zum Pausieren, Fortsetzen, Kapazität ändern, Kündigen (mit angezeigter Vertragsstrafe), Zurückholen oder Veröffentlichen. Pausierter Support zahlt die halbe Grundgebühr als Bereitschaft, pausierte Logistik die Lagerfläche, eine pausierte Kampagne kostet nichts.
+- **IP-Aufträge mit Wertungsbonus**: Im Publisher-Modell kannst du dem Studio 5 % oder 10 % des Budgets als Bonus für eine Zielwertung versprechen (das Doppelte 8 Punkte darüber). Das spornt das Studio an.
+
+## 25. PC-Stores: Steam, GOG, Epic, Battle.net und dein eigener Store
+- **Echte Stores mit ihren Zeiten**: Steam (Valve, ab Herbst 2003, 30 %, ab Ende 2018 gestaffelt 30/25/20 %), Direct2Drive, GamersGate, GOG (CD Projekt, nimmt nur gut bewertete Spiele), Impulse (Stardock), Games for Windows Live (2008–2013), Battle.net (Blizzard, ab Ende 2017 auch ausgewählte AAA-Spiele anderer), Origin (EA), Uplay (Ubisoft), Microsoft Store (ab 2012, 12 % ab Mitte 2021), itch.io (10 %), Humble (25 %) und der Epic Games Store (ab Ende 2018, 12 %). Dazu Direktvertrieb und Key-Händler (6 %). Marktanteile entwickeln sich über die Jahre, Steam dominiert.
+- **Deine Spiele in den Stores**: Veröffentlichst du selbst, behält jeder Store seinen Anteil an deinen PC-Digitalverkäufen. Standardmäßig erscheinst du in allen erreichbaren Stores, du kannst aber einzelne an- und abwählen. Fehlt ein Store, kauft nur ein Teil seiner Kundschaft woanders.
+- **Konsolen- und Mobile-Stores**: Auf fremden Konsolen behält der Hersteller 30 % der Digitalverkäufe, App Store und Google Play 30 % (ab 2021 15 % unter 1 Mio. $ im Jahr). Auf deiner eigenen Konsole zahlst du nichts. Physische Verkäufe und Abos sind nicht betroffen. Abschaltbar.
+- **Exklusivdeals**: Epic, Microsoft, Battle.net und Origin bieten Garantien für zeitlich exklusive PC-Releases (6 oder 12 Monate, bei Epic 2021–2022 teils mit niedrigerer Gebühr). Die Garantie kommt sofort und wird mit deinen Erlösen im Store verrechnet, erst danach fließt wieder Geld. Wer den Deal bricht, zahlt zurück. Exklusivität kostet Reichweite und etwas Ansehen bei den Spielern.
+- **Eigener Store** (ab 2003): Aufbau 2–8 Mio. $ und 26 Wochen Entwicklung, danach Server, Zahlungsabwicklung, Team und Marketing. Du legst deine Gebühr fest (0–50 %): Niedrige Gebühren locken Entwickler und Kunden, über 30 % wandern sie ab. Acht Funktionen (Client, Erfolge, Cloud-Speicher, Workshop, Sales, Regionalpreise, Rückerstattungen, Streaming) lassen sich in drei Stufen ausbauen. Konten gewinnst du über eigene Hits, eingekaufte Exklusivtitel und wöchentliche Gratisspiele (ab 2015). Deine eigenen Spiele verkaufst du dort ohne Fremdgebühr, an Fremdspielen verdienst du die Provision. Große Konkurrenten reagieren, Ausfälle kosten Vertrauen.
+- **Steam gehört zu Valve**: Der Realism Mod führt Steam als eigene Firma. Mit diesem Mod wird Steam in Valve eingegliedert (Spiele, Plattformen und Engines wechseln zu Valve), die Firma „Steam“ verschwindet.
+- **Bilanz und Steuern**: Store-, Konsolen- und Mobile-Gebühren stehen unter Produktionskosten (aufklappbar), Provisionen des eigenen Stores unter Sonstiges. Verkäufe werden wie im Spiel brutto gebucht, die Gebühren als Ausgabe – versteuert wird also der Nettoerlös. Garantien sind beim Eingang steuerpflichtig, die Verrechnung danach mindert den Gewinn wieder. Bei Publishing-Vorschüssen und IP-Aufträgen werden Anteile vom Erlös nach Store-Gebühren berechnet.
+
+## 26. Messen, Ankündigungen und Showcases
+- Statt der Mad Games Convention gibt es die **Messe ihrer Zeit**: Summer CES (bis 1994), E3 (1995–2001), Games Convention in Leipzig (2002–2008), danach die Gamescom in Köln (ab 2019 mit Opening Night Live). Dazu Winter CES, E3-Showcases (2002–2019, 2021), Summer Game Fest (ab 2020), Tokyo Game Show (ab 1996) und Weltpremieren bei den Game Awards (ab 2014). Stände und Messe-Menü sind die des Spiels.
+- **Spiele gelten erst als angekündigt**, wenn du sie auf einer Messe zeigst, per eigener Pressemeldung ankündigst, für eine Weltpremiere beim nächsten Showcase anmeldest oder eine Werbeagentur die Kampagne fährt. Kampagnen deiner eigenen Marketingabteilung für nicht angekündigte Spiele wirken nur als Teaser (35 %). Wer zu früh ankündigt (über 18 Monate), riskiert Ankündigungsmüdigkeit. Shadow Drops sind möglich.
+- **NPC-Firmen** sammeln ihre Ankündigungen auf den Messen und Showcases, statt sie übers Jahr zu verteilen.
+
+## 27. Game Awards mit allen Kategorien
+- Im Dezember statt der Mad Games Awards: Arkie Awards (bis 1982), Golden Joystick Awards (bis 2002), Spike Video Game Awards (bis 2013), danach **The Game Awards**.
+- Bis zu 28 Kategorien mit ihren Einführungsjahren: Game of the Year (6 Nominierte), Game Direction, Narrative, Art Direction, Score & Music, Audio Design, Performance, Games for Impact, Best Ongoing, Community Support, Independent Game, Debut Indie, Mobile, Innovation in Accessibility, Action, Action/Adventure, RPG, Fighting, Family, Sim/Strategy, Sports/Racing, Multiplayer, Adaptation, Esports Game, Most Anticipated, Content Creator, dazu bis 2013 Studio und Publisher des Jahres. Meist gewinnt der Favorit, Überraschungen gibt es.
+- Preise bringen Fans, Hype, Ansehen und Verkäufe, sie zählen für die Erfolge und Trophäen des Spiels. Das Fenster zeigt alle Nominierten und Gewinner und blättert durch die früheren Verleihungen.
+
+## 28. Streamer und Let's Plays (ab 2011)
+- Ab dem Start von Twitch (Mitte 2011) gibt es eine Streamer-Szene mit fiktiven Namen, Stilen (Variety, Competitive, Horror & Survival, Story & Let's Play, Gemütlich & Simulation, Retro & Speedrun, Strategie), Followern und Zuschauern. Wer welches Spiel streamt, hängt von Genre, Hype und Qualität ab. Gestreamte Spiele verkaufen sich besser; bei Story-Spielen schauen viele lieber zu, statt zu kaufen. Virale Momente sind möglich.
+- Du kannst **Keys verteilen**, einzelne Streams **sponsern** und ein **Creator-Programm** mit monatlichen Kosten betreiben. Alles läuft über Marketing.
+
+## 29. Insolvenzauktionen und Wertungsboni
+- **Firmen gehen nicht mehr einfach pleite**: Erreicht eine NPC-Firma ihr Enddatum, macht sie weiter, solange sie gesund ist (3–9 Jahre, bis zu dreimal). Sonst saniert sie sich, wird übernommen oder kommt **unter den Hammer**: die Firma als Ganzes und jede IP als eigenes Los, mit Schätzwert, Mindestgebot und mitbietenden NPC-Firmen. Du hinterlegst ein Höchstgebot und bietest automatisch nur so weit wie nötig mit. Ersteigerte Firmen werden Tochterfirmen, IPs gehen in deinen Besitz. Unverkaufte IPs landen im normalen IP-Handel.
+- **Wertungsboni**: Publishing-Vorschüsse und Publisher-Verträge enthalten oft einen Bonus ab einer Zielwertung (wie der verpasste Metacritic-Bonus bei Fallout: New Vegas). Ausgezahlt wird nach den Wertungen, die Nachricht nennt auch knappe Verfehlungen.
+- **Bilanz und Steuern**: Ersteigerte IPs und Firmen werden wie IP- und Firmenkäufe des Spiels gebucht, Boni als Einnahme bzw. Ausgabe.
+
 ## Balancing (Version 1.2)
 - **Seasons und Battle Pass**: Einnahmen nach Abzug der Store-Gebühr (30 %). Für reine Einzelspieler-Titel lohnen sich Seasons selten, für MMOs und Free-to-Play deutlich mehr.
 - **Crowdfunding**: Bekanntheit wirkt logarithmisch, Rekorde liegen wie in echt bei einigen Millionen Dollar (weiche Obergrenze etwa 7 Mio. $ in heutigen Preisen).
@@ -218,7 +254,8 @@ Im **Mehrspielermodus** ist der Mod inaktiv.
 - Lohnindex an/aus und Stärke, Budget- und Zeitskalierung, Börsenvolatilität, Katalogverkäufe.
 - Konjunkturstärke (0 = aus, 1 = historisch, 2 = doppelt).
 - `Systeme/Halbleiter` schaltet die Chipsparte samt ihrem Reiter ab.
-- `Systeme/Auslagerung` schaltet Dienstleister, Server-Miete, Live-Betrieb, Tochter-Hilfe und IP-Aufträge samt Reiter ab.
+- `Systeme/Auslagerung` schaltet Dienstleister (auch Support, Agenturen und Fanshop), Server-Miete, Live-Betrieb, Tochter-Hilfe und IP-Aufträge samt Reiter ab.
+- `Systeme/PCStores`, `KonsolenUndMobileStores`, `SteamGehoertZuValve`, `Messen`, `GameAwards`, `Streamer`, `Insolvenzauktionen`, `Wertungsboni` schalten die Systeme der Version 1.5 einzeln ab. Ohne `Messen` und `GameAwards` laufen wieder Mad Games Convention und Mad Games Awards des Spiels.
 
 ## Selbst bauen
 ```bash

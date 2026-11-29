@@ -22,6 +22,8 @@ namespace Realwirtschaft
         public int NextHelpId = 1;
         public List<IpCommission> Commissions = new List<IpCommission>();
         public int NextCommissionId = 1;
+        public List<ServiceContract> Services = new List<ServiceContract>();   // seit 1.5: Support, Marketing, Merchandising
+        public int NextServiceId = 1;
         // Statistik: Ausgaben je Bereich (Schlüssel wie Vendor.Kind bzw. "host", "liveops", "help", "ip")
         public Dictionary<string, double> SpendYear = new Dictionary<string, double>();
         public Dictionary<string, double> SpendLastYear = new Dictionary<string, double>();
@@ -134,6 +136,8 @@ namespace Realwirtschaft
         public double ForecastLo = -1, ForecastMid = -1, ForecastHi = -1;
         public double FinalScore = -1;
         public int Review = -1;
+        public int BonusTarget;         // seit 1.5: Wertungsbonus für das Studio (0 = keiner)
+        public double BonusPct;         // Anteil am Budget
         public long LastUmsatz;
         public double RoyaltyPaid;      // Modell 0: an das Studio gezahlt; Modell 1: an dich gezahlt
         public double RevenueTotal;

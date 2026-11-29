@@ -48,7 +48,17 @@ Noch offen und empfohlen: **feindliche Übernahme gegen dich**, **Leerverkäufe*
 - ✅ **Server mieten** (Rechenzentrum ab 1995, Cloud ab 2006) und **Live-Betrieb** von MMOs/F2P durch Partner.
 - ✅ **Tochterstudios helfen bei eigenen Spielen**, Co-Development zwischen Töchtern gab es schon.
 - ✅ **IP-Aufträge an Fremdstudios** (Publisher-Modell mit Recoup oder Lizenzmodell).
-- Offen: Lokalisierung als eigener Dienstleister, Wertungs-Bonus im Vertrag mit Fremdstudios, erfolgreiches Fremdstudio direkt kaufen.
+- Offen: Lokalisierung als eigener Dienstleister, erfolgreiches Fremdstudio direkt kaufen.
+
+### Auslagerung Teil 2 und Branche (Version 1.5)
+- ✅ **Support, Werbeagenturen und Fanshop/Merchandising** auslagern, Seite **„Alle Verträge“** mit Pause, Kapazität, Kündigung.
+- ✅ **Wertungsboni** in Publishing-Verträgen und IP-Aufträgen.
+- ✅ **Echte PC-Stores** mit Gebühren, Exklusivdeals und **eigenem Store**; Konsolen- und Mobile-Gebühren; Steam gehört zu Valve.
+- ✅ **Messen ihrer Zeit** statt Mad Games Convention, Ankündigung nur über Messe, Pressemeldung, Showcase oder Agentur.
+- ✅ **Game Awards** mit allen Kategorien im Dezember.
+- ✅ **Streamer und Let's Plays** ab 2011.
+- ✅ **Insolvenzauktionen** statt einfacher Pleiten.
+- Offen: Review-Embargos und Vorab-Keys für Presse, Early Access, Abo-Stores (Xbox Game Pass für PC als Store-Kanal), Refund-Wellen bei schlechten Releases, Store-Sales (Steam Summer Sale) als Ereignis mit Preisaktion.
 
 ## Komfort
 - Tooltips und Hilfe in allen Fenstern, Schwierigkeitsstufen als Einstellungspakete, Filter für pausierende Ereignisse.

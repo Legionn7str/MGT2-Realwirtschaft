@@ -18,7 +18,8 @@ namespace Realwirtschaft
         public static OutState O => State.S.X.Out;
         public static bool On => Cfg.Outsourcing.Value && S != null && S.X != null && S.X.Out != null;
 
-        public const int KGfx = 0, KSfx = 1, KMocap = 2, KQa = 3, KLive = 4;
+        public const int KGfx = 0, KSfx = 1, KMocap = 2, KQa = 3, KLive = 4, KSupport = 5, KMarketing = 6, KMerch = 7;
+        public const int KindCount = 8;
 
         public static void RegisterHandlers()
         {
@@ -36,12 +37,15 @@ namespace Realwirtschaft
                 case KSfx: return Loc.T("Sound & Musik", "Sound & music");
                 case KMocap: return "Motion Capture";
                 case KQa: return Loc.T("Qualitätssicherung", "Quality assurance");
+                case KSupport: return Loc.T("Support-Callcenter", "Support call centre");
+                case KMarketing: return Loc.T("Marketing-Agentur", "Marketing agency");
+                case KMerch: return Loc.T("Merchandising", "Merchandising");
                 default: return Loc.T("Live-Betrieb", "Live operations");
             }
         }
-        public static string KindIcon(int k) => k == KGfx ? "iconGrafikstudio" : k == KSfx ? "iconSoundstudio" : k == KMocap ? "iconMoCap1" : k == KQa ? "iconQA" : "iconMMOWorld";
+        public static string KindIcon(int k) => k == KGfx ? "iconGrafikstudio" : k == KSfx ? "iconSoundstudio" : k == KMocap ? "iconMoCap1" : k == KQa ? "iconQA" : k == KSupport ? "iconSupport" : k == KMarketing ? "iconMarketing" : k == KMerch ? "iconFanshop" : "iconMMOWorld";
         public static string DetailKey(int k) => k == KGfx ? "out.gfx" : k == KSfx ? "out.sfx" : k == KMocap ? "out.mocap" : "out.qa";
-        public static string StatKey(int k) => k == KGfx ? "gfx" : k == KSfx ? "sfx" : k == KMocap ? "mocap" : k == KQa ? "qa" : "liveops";
+        public static string StatKey(int k) => k == KGfx ? "gfx" : k == KSfx ? "sfx" : k == KMocap ? "mocap" : k == KQa ? "qa" : k == KSupport ? "support" : k == KMarketing ? "marketing" : k == KMerch ? "merch" : "liveops";
 
         public static bool MocapUnlocked { get { try { return G.M.unlock_ != null && G.M.unlock_.Get(8); } catch { return G.Year >= 1995; } } }
 
@@ -54,6 +58,9 @@ namespace Realwirtschaft
                 case KSfx: why = Loc.T("Externe Sound- und Musikstudios gibt es ab 1985.", "External sound and music studios exist from 1985."); return y >= 1985;
                 case KMocap: why = Loc.T("Motion Capture ist noch nicht freigeschaltet.", "Motion capture isn't unlocked yet."); return MocapUnlocked;
                 case KQa: why = Loc.T("Externe Testfirmen gibt es ab 1988.", "External testing companies exist from 1988."); return y >= 1988;
+                case KSupport: why = Loc.T("Externe Callcenter gibt es ab 1986.", "External call centres exist from 1986."); return y >= 1986;
+                case KMarketing: why = ""; return true;
+                case KMerch: why = Loc.T("Merchandising-Partner gibt es ab 1982.", "Merchandising partners exist from 1982."); return y >= 1982;
                 default: why = Loc.T("Betreiber für Online-Spiele gibt es ab 2000.", "Online game operators exist from 2000."); return y >= 2000;
             }
         }
@@ -66,34 +73,34 @@ namespace Realwirtschaft
             public VCity(string de, string en, double w1990, double w2025, int from, double gap, int kinds) { De = de; En = en; W1990 = w1990; W2025 = w2025; From = from; Gap = gap; Kinds = kinds; }
             public string Name => Loc.De ? De : En;
         }
-        const int AllK = 31, Art = 1 << KGfx, Snd = 1 << KSfx, Moc = 1 << KMocap, Qa = 1 << KQa, Live = 1 << KLive;
+        const int AllK = 255, Art = 1 << KGfx, Snd = 1 << KSfx, Moc = 1 << KMocap, Qa = 1 << KQa, Live = 1 << KLive, Sup = 1 << KSupport, Mkt = 1 << KMarketing, Mer = 1 << KMerch;
 
         public static readonly VCity[] Cities =
         {
-            new VCity("Los Angeles", "Los Angeles", 1.05, 1.05, 1976, 0, Art | Snd | Moc | Qa | Live),
-            new VCity("San Francisco", "San Francisco", 1.15, 1.25, 1976, 0, Art | Snd | Live),
-            new VCity("Seattle", "Seattle", 1.0, 1.1, 1976, 0, Art | Snd | Qa | Live),
-            new VCity("Austin", "Austin", 0.9, 0.95, 1976, 0, Art | Qa | Live),
-            new VCity("Montréal", "Montreal", 0.7, 0.62, 1985, 0, Art | Snd | Qa),
+            new VCity("Los Angeles", "Los Angeles", 1.05, 1.05, 1976, 0, Art | Snd | Moc | Qa | Live | Mkt | Mer),
+            new VCity("San Francisco", "San Francisco", 1.15, 1.25, 1976, 0, Art | Snd | Live | Mkt),
+            new VCity("Seattle", "Seattle", 1.0, 1.1, 1976, 0, Art | Snd | Qa | Live | Sup),
+            new VCity("Austin", "Austin", 0.9, 0.95, 1976, 0, Art | Qa | Live | Sup),
+            new VCity("Montréal", "Montreal", 0.7, 0.62, 1985, 0, Art | Snd | Qa | Sup),
             new VCity("Vancouver", "Vancouver", 0.75, 0.72, 1985, 0, Art | Moc | Qa),
-            new VCity("London", "London", 0.75, 0.7, 1976, 0, Art | Snd | Moc | Live),
+            new VCity("London", "London", 0.75, 0.7, 1976, 0, Art | Snd | Moc | Live | Mkt | Mer),
             new VCity("Dundee", "Dundee", 0.55, 0.5, 1985, 0, Art | Qa),
-            new VCity("Berlin", "Berlin", 0.65, 0.55, 1976, 0, Art | Snd | Live),
-            new VCity("Hamburg", "Hamburg", 0.7, 0.58, 1976, 0, Art | Snd | Live),
-            new VCity("Paris", "Paris", 0.7, 0.58, 1976, 0, Art | Snd | Moc),
-            new VCity("Stockholm", "Stockholm", 0.65, 0.58, 1976, 0, Snd | Art),
-            new VCity("Tokio", "Tokyo", 0.8, 0.55, 1976, 0, Art | Snd | Moc),
-            new VCity("Osaka", "Osaka", 0.72, 0.48, 1976, 0, Art | Snd),
-            new VCity("Seoul", "Seoul", 0.25, 0.45, 1990, 8, Art | Live | Qa),
-            new VCity("Dublin", "Dublin", 0.45, 0.6, 1988, 0, Qa | Live),
-            new VCity("Warschau", "Warsaw", 0.1, 0.35, 1992, 12, Art | Qa),
-            new VCity("Krakau", "Kraków", 0.09, 0.32, 1995, 12, Art | Qa),
-            new VCity("Bukarest", "Bucharest", 0.08, 0.28, 1995, 14, Qa | Art),
-            new VCity("Shanghai", "Shanghai", 0.05, 0.35, 2002, 16, Art | Live | Qa),
-            new VCity("Chengdu", "Chengdu", 0.03, 0.22, 2005, 18, Art | Qa),
-            new VCity("Kuala Lumpur", "Kuala Lumpur", 0.05, 0.2, 2005, 14, Art),
-            new VCity("Bangalore", "Bangalore", 0.04, 0.18, 2003, 16, Art | Qa),
-            new VCity("Manila", "Manila", 0.04, 0.15, 2005, 16, Qa),
+            new VCity("Berlin", "Berlin", 0.65, 0.55, 1976, 0, Art | Snd | Live | Mkt | Sup),
+            new VCity("Hamburg", "Hamburg", 0.7, 0.58, 1976, 0, Art | Snd | Live | Mkt | Mer),
+            new VCity("Paris", "Paris", 0.7, 0.58, 1976, 0, Art | Snd | Moc | Mkt),
+            new VCity("Stockholm", "Stockholm", 0.65, 0.58, 1976, 0, Snd | Art | Mkt),
+            new VCity("Tokio", "Tokyo", 0.8, 0.55, 1976, 0, Art | Snd | Moc | Mkt | Mer),
+            new VCity("Osaka", "Osaka", 0.72, 0.48, 1976, 0, Art | Snd | Mer),
+            new VCity("Seoul", "Seoul", 0.25, 0.45, 1990, 8, Art | Live | Qa | Mkt),
+            new VCity("Dublin", "Dublin", 0.45, 0.6, 1988, 0, Qa | Live | Sup),
+            new VCity("Warschau", "Warsaw", 0.1, 0.35, 1992, 12, Art | Qa | Sup),
+            new VCity("Krakau", "Kraków", 0.09, 0.32, 1995, 12, Art | Qa | Sup),
+            new VCity("Bukarest", "Bucharest", 0.08, 0.28, 1995, 14, Qa | Art | Sup),
+            new VCity("Shanghai", "Shanghai", 0.05, 0.35, 2002, 16, Art | Live | Qa | Mkt | Mer),
+            new VCity("Chengdu", "Chengdu", 0.03, 0.22, 2005, 18, Art | Qa | Mer),
+            new VCity("Kuala Lumpur", "Kuala Lumpur", 0.05, 0.2, 2005, 14, Art | Sup),
+            new VCity("Bangalore", "Bangalore", 0.04, 0.18, 2003, 16, Art | Qa | Sup),
+            new VCity("Manila", "Manila", 0.04, 0.15, 2005, 16, Qa | Sup),
         };
 
         public static double CityWage(VCity c, double year) => year <= 1990 ? c.W1990 : year >= 2025 ? c.W2025 : G.Lerp(c.W1990, c.W2025, (year - 1990) / 35.0);
@@ -111,6 +118,9 @@ namespace Realwirtschaft
             new[] { "MotionLab", "Captiv", "Marker", "Kinetic", "Puppetworks", "Stagehand", "Bodyline", "Studio Bewegung", "Actorhouse", "Volume" },
             new[] { "Bughunters", "Testlab", "QA Force", "Glitchless", "Checkpoint", "Prüfstand", "Sentinel QA", "Fixpoint", "Redline Testing", "Clearpass" },
             new[] { "Live Ops", "Serverside", "Afterlaunch", "Evergreen Games", "Longtail", "Keepalive", "Persistent Worlds", "Uptime", "Shardkeepers", "Second Wind" },
+            new[] { "Callpoint", "Helpdesk", "Supportline", "Kundenwerk", "Voicebridge", "Answerhouse", "Servicebay", "Telewave", "CareDesk", "Studio Hörer" },
+            new[] { "Spotlight", "Buzzline", "Agentur Leuchtturm", "Megaphone", "Headline", "Bright Banner", "Clickstorm", "Fanfare", "Studio Rampenlicht", "Loudmouth" },
+            new[] { "Fanware", "Collectorium", "Plushworks", "Shirtfabrik", "Figurine", "Licenseworks", "Fan Forge", "Goodies", "Treasure Chest", "Pin & Patch" },
         };
         static readonly string[][] NameB =
         {
@@ -119,6 +129,9 @@ namespace Realwirtschaft
             new[] { " Studios", " Capture", " Motion", "", " Stage" },
             new[] { "", " Services", " Testing", " QA", " Labs" },
             new[] { " Entertainment", " Services", " Online", " Operations", "" },
+            new[] { " Services", " Solutions", " Contact", " Center", "" },
+            new[] { " Media", " PR", " Communications", " Agency", "" },
+            new[] { " Merchandise", " Licensing", " Goods", " Products", "" },
         };
 
         static string NewName(int kind, VCity c)
@@ -134,16 +147,16 @@ namespace Realwirtschaft
             return KindName(kind) + " " + c.Name + " " + O.NextVendorId;
         }
 
-        static int TargetCount(int kind)
+        internal static int TargetCount(int kind)
         {
             int y = G.Year;
-            int n = kind == KMocap ? 4 : kind == KLive ? 5 : 6;
+            int n = kind == KMocap ? 4 : kind == KLive ? 5 : kind == KMerch ? 4 : 6;
             if (y >= 2000) n += 2;
             if (y >= 2010) n += 1;
             return n;
         }
 
-        static Vendor Create(int kind, double year)
+        internal static Vendor Create(int kind, double year)
         {
             var cand = Enumerable.Range(0, Cities.Length).Where(i => Cities[i].From <= (int)year && (Cities[i].Kinds & (1 << kind)) != 0).ToList();
             if (cand.Count == 0) cand = Enumerable.Range(0, Cities.Length).Where(i => Cities[i].From <= (int)year).ToList();
@@ -157,6 +170,9 @@ namespace Realwirtschaft
                 Slots = q > 70 ? 3 : q > 45 ? 2 : 1,
             };
             if (kind == KLive) v.Slots = q > 60 ? 4 : 2;
+            if (kind == KSupport) v.Slots = q > 60 ? 3 : 2;
+            if (kind == KMarketing) v.Slots = q > 70 ? 4 : 2;
+            if (kind == KMerch) v.Slots = 3;
             v.PriceF = PriceFactor(v, year);
             v.Name = NewName(kind, c);
             return v;
@@ -183,10 +199,10 @@ namespace Realwirtschaft
                 v.Quality = G.Clamp(v.Quality + G.Gauss() * 3 + drift + v.Rep * 1.5, 15, 95);
                 v.Reliability = G.Clamp(v.Reliability + G.Gauss() * 0.015, 0.55, 0.98);
                 v.PriceF = PriceFactor(v, y);
-                bool busy = O.Jobs.Any(j => j.VendorId == v.Id && j.Status == 0) || O.LiveOps.Any(l => l.VendorId == v.Id && l.Active);
+                bool busy = O.Jobs.Any(j => j.VendorId == v.Id && j.Status == 0) || O.LiveOps.Any(l => l.VendorId == v.Id && l.Active) || O.Services.Any(x => x.VendorId == v.Id && x.Active);
                 if (!busy && G.Chance(v.Quality < 35 ? 0.18 : 0.05)) v.Closed = true;
             }
-            for (int k = 0; k < 5; k++)
+            for (int k = 0; k < KindCount; k++)
             {
                 if (!KindAvailable(k, out _)) continue;
                 int have = O.Vendors.Count(v => v.Kind == k && !v.Closed);
@@ -202,7 +218,7 @@ namespace Realwirtschaft
         public static Vendor VendorById(int id) => O.Vendors.FirstOrDefault(v => v.Id == id);
         public static string VendorName(int id) { var v = VendorById(id); return v != null ? v.Name : "?"; }
         public static string CityName(Vendor v) => Cities[G.Clamp(v.City, 0, Cities.Length - 1)].Name;
-        public static int Load(Vendor v) => O.Jobs.Count(j => j.VendorId == v.Id && j.Status == 0) + O.LiveOps.Count(l => l.VendorId == v.Id && l.Active);
+        public static int Load(Vendor v) => O.Jobs.Count(j => j.VendorId == v.Id && j.Status == 0) + O.LiveOps.Count(l => l.VendorId == v.Id && l.Active) + O.Services.Count(x => x.VendorId == v.Id && x.Active);
         public static bool HasCapacity(Vendor v) => Load(v) < v.Slots;
 
         // ===================================================================== Arbeitspakete
@@ -869,6 +885,7 @@ namespace Realwirtschaft
             WeeklyJobs();
             WeeklyHelps();
             Commissions.Weekly();
+            OutServices.Weekly();
             ApplyHosting();
         }
 
@@ -878,6 +895,7 @@ namespace Realwirtschaft
             MonthlyHosting();
             MonthlyLiveOps();
             Commissions.Monthly();
+            OutServices.Monthly();
             O.SpendHist.Add((float)O.SpendMonth);
             if (O.SpendHist.Count > 120) O.SpendHist.RemoveAt(0);
             O.SpendMonth = 0;
@@ -902,7 +920,7 @@ namespace Realwirtschaft
         }
 
         public static double SpendOf(Dictionary<string, double> d, string key) => d != null && d.TryGetValue(key, out var v) ? v : 0;
-        public static readonly string[] StatKeys = { "gfx", "sfx", "mocap", "qa", "help", "host", "liveops", "ip" };
+        public static readonly string[] StatKeys = { "gfx", "sfx", "mocap", "qa", "support", "marketing", "merch", "help", "host", "liveops", "ip" };
         public static string StatName(string k)
         {
             switch (k)
@@ -911,6 +929,9 @@ namespace Realwirtschaft
                 case "sfx": return KindName(KSfx);
                 case "mocap": return KindName(KMocap);
                 case "qa": return KindName(KQa);
+                case "support": return KindName(KSupport);
+                case "marketing": return KindName(KMarketing);
+                case "merch": return Loc.T("Merchandising (Provisionen)", "Merchandising (fees)");
                 case "help": return Loc.T("Tochterstudios (Hilfe)", "Subsidiaries (support)");
                 case "host": return Loc.T("Gemietete Server", "Rented servers");
                 case "liveops": return Loc.T("Live-Betrieb durch Partner", "Partner live operations");

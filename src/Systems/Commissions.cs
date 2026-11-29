@@ -189,6 +189,9 @@ namespace Realwirtschaft
             return score;
         }
 
+        /// <summary>Ein versprochener Wertungsbonus spornt das Studio an (je höher der Bonus, desto mehr).</summary>
+        public static double BonusMotivation(IpCommission c) => c.BonusTarget > 0 && c.BonusPct > 0 ? Math.Min(6, 1.5 + c.BonusPct * 25) : 0;
+
         public static double Sigma(IpCommission c) => (c.Model == 1 ? 15 : 13) * (1 - c.Spec.Progress * 0.7);
 
         // ===================================================================== Vertrag
@@ -204,7 +207,7 @@ namespace Realwirtschaft
             return null;
         }
 
-        public static string Start(publisherScript p, Order spec, int model)
+        public static string Start(publisherScript p, Order spec, int model, int bonusTarget = 0, double bonusPct = 0)
         {
             var q = Quote(p, spec, model);
             string err = Validate(p, spec, model, q);
@@ -221,6 +224,11 @@ namespace Realwirtschaft
                 Id = O.NextCommissionId++, DevId = p.myID, DevName = p.GetName(), Spec = o, Model = model,
                 Royalty = q.Royalty, Upfront = q.Upfront, StartWeek = G.Now, GameId = g.myID, Stars = q.Stars,
             };
+            if (model == 0 && bonusTarget > 0 && bonusPct > 0 && ReviewBonus.On)
+            {
+                c.BonusTarget = bonusTarget; c.BonusPct = bonusPct;
+                ReviewBonus.Add(g.myID, p.myID, p.GetName(), 1, bonusTarget, o.TotalBudget * bonusPct, Math.Min(95, bonusTarget + 8), "ip");
+            }
             if (model == 0)
             {
                 PayAdvance(c, g, o.Budget * 0.25);
@@ -436,7 +444,7 @@ namespace Realwirtschaft
                 if (rest > 0) { if (G.CanPay(rest)) PayAdvance(c, g, rest); else { o.WeeksDone = o.TotalWeeks - 1; return; } }
             }
             var q = Quote(p, o, c.Model); q.Stars = c.Stars;
-            double final = Score(p, o, o.TotalBudget, o.TotalWeeks, q, null) + o.EventBonus + o.QualitySeed;
+            double final = Score(p, o, o.TotalBudget, o.TotalWeeks, q, null) + o.EventBonus + o.QualitySeed + BonusMotivation(c);
             var b = G.Game(o.BaseGameId);
             if (o.Kind == 5 && b) final = Score(p, o, o.TotalBudget, o.TotalWeeks, q, null) + o.QualitySeed * 0.4;
             c.FinalScore = G.Clamp(final, 3, 99);
@@ -559,6 +567,8 @@ namespace Realwirtschaft
                 long u = g.umsatzTotal;
                 double delta = Math.Max(0, u - c.LastUmsatz);
                 c.LastUmsatz = u;
+                // Tantiemen vom Erlös nach Store- und Plattformgebühren (du veröffentlichst)
+                if (c.Model == 0) delta = Math.Max(0, delta - Stores.TakeUnclaimed(g.myID));
                 if (delta <= 0) continue;
                 c.RevenueTotal += delta;
                 if (c.Model == 0)

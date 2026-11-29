@@ -263,7 +263,7 @@ namespace Realwirtschaft
                               $"{G.PubName(hp.ownerID)} offers <b>{G.MoneyShort(pay)}</b> for exclusive content and marketing rights to \"{g.GetNameSimple()}\". Players on other platforms are annoyed (reputation −1)."));
                     return;
                 }
-                if (G.Year >= 2019 && OnPc(g) && g.gameSize >= 2 && !Has(g.myID, 2) && G.Chance(0.07 + g.hype / 500.0) && Fresh(g, 2))
+                if (!Stores.On && G.Year >= 2019 && OnPc(g) && g.gameSize >= 2 && !Has(g.myID, 2) && G.Chance(0.07 + g.hype / 500.0) && Fresh(g, 2))
                 {
                     var store = Market.FindByName("Epic Games");
                     string name = store != null ? Market.NameOf(store) : Loc.T("Ein neuer PC-Store", "A new PC store");

@@ -28,6 +28,8 @@ namespace Realwirtschaft
             Legal.RegisterHandlers();
             Chips.RegisterHandlers();
             Outsource.RegisterHandlers();
+            Stores.RegisterHandlers();
+            Auctions.RegisterHandlers();
             Rivals.RegisterHandlers();
             Ranking.RegisterHandlers();
             Decisions.Register("ceo_vacant", (d, o) => { });
@@ -55,6 +57,7 @@ namespace Realwirtschaft
             if (S.X.Chip == null) S.X.Chip = new ChipState();
             if (S.X.Fin == null) S.X.Fin = new FinLog();
             if (S.X.Out == null) S.X.Out = new OutState();
+            if (S.X.Ind == null) S.X.Ind = new IndustryState();
             RegisterHandlers();
             G.InvalidateCaches();
             Step("Chips.AfterLoad", Chips.AfterLoad);
@@ -77,6 +80,7 @@ namespace Realwirtschaft
             S.Market.IndexW.Add((float)S.Market.Index);
             S.Market.PE = Econ.BasePE(G.YearF);
             Step("Staff.Init", () => Staff.Weekly());
+            Step("Stores.AfterLoad", Stores.AfterLoad);
         }
 
         /// <summary>Bereits vom Markt genommene Spiele der letzten Jahre wandern rückwirkend in den Katalog.</summary>
@@ -102,10 +106,13 @@ namespace Realwirtschaft
         {
             if (S.X == null) S.X = new ExtState();
             if (S.X.Out == null) S.X.Out = new OutState();
+            if (S.X.Ind == null) S.X.Ind = new IndustryState();
             RegisterHandlers();
             G.InvalidateCaches();
             Step("Chips.AfterLoad", Chips.AfterLoad);
             Step("Outsource.AfterLoad", Outsource.AfterLoad);
+            Step("Stores.AfterLoad", Stores.AfterLoad);
+            Step("Fairs.AfterLoad", Fairs.AfterLoad);
             if (S.Investors.Count == 0) Step("Funding.Init", Funding.Init);
             Step("Sync", () => Market.SyncCompanies());
             if (!S.Companies.ContainsKey(G.PlayerId)) Step("Player", () => Market.CreatePlayer());
@@ -142,6 +149,12 @@ namespace Realwirtschaft
             Step("Seasons", Seasons.Weekly);
             Step("Chips", Chips.Weekly);
             Step("Outsource", Outsource.Weekly);
+            Step("Stores", Stores.Weekly);
+            Step("Fairs", Fairs.Weekly);
+            Step("Awards", Awards.Weekly);
+            Step("Streamers", Streamers.Weekly);
+            Step("Auctions", Auctions.Weekly);
+            Step("ReviewBonus", ReviewBonus.Weekly);
             Step("ProjectFinance", ProjectFinance.Weekly);
             Step("PlatformDeals", PlatformDeals.Weekly);
             Step("AgeRating", AgeRating.Weekly);
@@ -198,6 +211,8 @@ namespace Realwirtschaft
             Step("Rivals.Monthly", Rivals.Monthly);
             Step("Chips.Monthly", Chips.Monthly);
             Step("Outsource.Monthly", Outsource.Monthly);
+            Step("Stores.Monthly", Stores.Monthly);
+            Step("Streamers.Monthly", Streamers.Monthly);
             if (Cfg.StockMarket.Value) Step("Deals", Market.CheckHistoricalDeals);
             if (G.Month == 1)
             {
@@ -214,6 +229,8 @@ namespace Realwirtschaft
                 Step("Studios.YearStart", Studios.YearStart);
                 Step("Chips.YearStart", Chips.YearStart);
                 Step("Outsource.YearStart", Outsource.YearStart);
+                Step("Stores.YearStart", Stores.YearStart);
+                Step("Streamers.YearStart", Streamers.YearStart);
                 Step("Workforce.YearStart", Workforce.YearStart);
                 Step("ValuationCheck", Market.LogValuationCheck);
             }

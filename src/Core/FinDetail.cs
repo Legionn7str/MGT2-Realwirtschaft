@@ -61,6 +61,7 @@ namespace Realwirtschaft
                 case (int)Book.Hosting: return 17;       // Serverkosten
                 case (int)Book.PartnerShare: return 6;   // ThirdParty-Produkte
                 case (int)Book.IpIncome: return 55;      // Lizenzen
+                case (int)Book.StoreIncome: return 56;   // Sonstiges (eigener Store)
             }
             if (idx >= 30 && idx < 40) return 9;
             if (idx >= 80 && idx < 90) return 56;
@@ -77,6 +78,10 @@ namespace Realwirtschaft
             ["crowd.rewards"] = 12, ["crowd.campaign"] = 5, ["platform.breach"] = 8,
             ["chip.patent"] = 9,
             ["help.sub"] = 16, ["ip.break"] = 8,
+            // seit 1.5
+            ["store.cut"] = 12, ["store.direct"] = 12, ["store.console"] = 12, ["store.mobile"] = 12, ["store.recoup"] = 12,
+            ["store.team"] = 4, ["store.setup"] = 2, ["store.dev"] = 2, ["store.breach"] = 8,
+            ["out.break"] = 8, ["auction.default"] = 8,
         };
 
         public static int RowFor(int idx, string key) => RowOverride.TryGetValue(key, out int r) ? r : DefaultRow(idx);
@@ -197,6 +202,42 @@ namespace Realwirtschaft
             ["ip.break"] = new[] { "Vertragsauflösung Fremdentwickler", "External developer contract termination" },
             ["ip.upfront"] = new[] { "IP-Lizenzen: Einmalzahlungen", "IP licences: upfront fees" },
             ["ip.license"] = new[] { "IP-Lizenzen: Umsatzbeteiligung", "IP licences: revenue share" },
+            // Auslagerung II (seit 1.5)
+            ["out.support"] = new[] { "Support-Callcenter", "Support call centre" },
+            ["out.support.fee"] = new[] { "Kostenpflichtige Hotline (extern)", "Paid hotline (external)" },
+            ["out.marketing"] = new[] { "Marketing-Agenturen", "Marketing agencies" },
+            ["out.merch"] = new[] { "Merchandising-Partner (Logistik)", "Merchandising partner (logistics)" },
+            ["out.merch.margin"] = new[] { "Merchandising über Partner (Marge)", "Merchandise via partner (margin)" },
+            ["out.merch.royalty"] = new[] { "Merchandising-Lizenzgebühren", "Merchandise royalties" },
+            ["out.break"] = new[] { "Vorzeitige Kündigung Dienstleister", "Early vendor termination" },
+            // Stores
+            ["store.cut"] = new[] { "Store-Gebühren PC (Steam, Epic …)", "PC store fees (Steam, Epic …)" },
+            ["store.direct"] = new[] { "Direktvertrieb: Zahlungen und Key-Händler", "Direct sales: payments and key resellers" },
+            ["store.console"] = new[] { "Konsolen-Stores (PlayStation, Xbox, Nintendo)", "Console stores (PlayStation, Xbox, Nintendo)" },
+            ["store.mobile"] = new[] { "App Store und Google Play", "App Store and Google Play" },
+            ["store.recoup"] = new[] { "Verrechnung Exklusiv-Garantien", "Exclusivity guarantee recoup" },
+            ["store.guarantee"] = new[] { "Exklusiv-Garantien von Stores", "Store exclusivity guarantees" },
+            ["store.breach"] = new[] { "Rückzahlung geplatzter Store-Deals", "Repayment of broken store deals" },
+            ["store.commission"] = new[] { "Eigener Store: Provisionen", "Own store: commissions" },
+            ["store.hosting"] = new[] { "Eigener Store: Server und Bandbreite", "Own store: servers and bandwidth" },
+            ["store.payment"] = new[] { "Eigener Store: Zahlungsabwicklung und Support", "Own store: payment processing and support" },
+            ["store.team"] = new[] { "Eigener Store: Team", "Own store: team" },
+            ["store.setup"] = new[] { "Eigener Store: Aufbau", "Own store: setup" },
+            ["store.dev"] = new[] { "Eigener Store: Funktionen", "Own store: features" },
+            ["store.marketing"] = new[] { "Eigener Store: Marketing", "Own store: marketing" },
+            ["store.freegames"] = new[] { "Eigener Store: Gratisspiele", "Own store: free games" },
+            ["store.exclusive"] = new[] { "Eigener Store: Exklusivtitel", "Own store: exclusive titles" },
+            // Messen, Streamer, Auktionen, Boni
+            ["fair.press"] = new[] { "Ankündigungen (Pressemeldung, Trailer)", "Announcements (press release, trailer)" },
+            ["fair.showcase"] = new[] { "Weltpremieren bei Showcases", "World premieres at showcases" },
+            ["stream.keys"] = new[] { "Keys für Streamer", "Keys for streamers" },
+            ["stream.sponsor"] = new[] { "Gesponserte Streams", "Sponsored streams" },
+            ["stream.program"] = new[] { "Creator-Programm", "Creator programme" },
+            ["auction.ip"] = new[] { "Insolvenzauktionen: IPs", "Insolvency auctions: IPs" },
+            ["auction.company"] = new[] { "Insolvenzauktionen: Firmen", "Insolvency auctions: companies" },
+            ["auction.default"] = new[] { "Strafgebühr geplatzter Gebote", "Penalty for defaulted bids" },
+            ["pub.reviewbonus"] = new[] { "Wertungsboni von Publishern", "Rating bonuses from publishers" },
+            ["ip.reviewbonus"] = new[] { "Wertungsboni an Fremdentwickler", "Rating bonuses to external developers" },
         };
 
         /// <summary>Namen der alten Sammelkategorien (Buchungen ohne Unterposten).</summary>
@@ -238,6 +279,7 @@ namespace Realwirtschaft
                 case Book.Hosting: return Loc.T("Gemietete Server", "Rented servers");
                 case Book.PartnerShare: return Loc.T("Partner-Anteile", "Partner shares");
                 case Book.IpIncome: return Loc.T("IP-Lizenzen", "IP licensing");
+                case Book.StoreIncome: return Loc.T("Eigener Store", "Own store");
                 case Book.OutsourceRefund: return Loc.T("Gutschriften Dienstleister", "Vendor credits");
             }
             return Loc.T("Sonstiges", "Miscellaneous");

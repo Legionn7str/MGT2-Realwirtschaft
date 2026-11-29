@@ -107,6 +107,8 @@ namespace Realwirtschaft
             Safe("Seasons", Seasons.ContributeDemand);
             Safe("Legal", Legal.ContributeDemand);
             Safe("Board", Board.ContributeDemand);
+            Safe("Stores", Stores.ContributeDemand);
+            Safe("Streamers", Streamers.ContributeDemand);
         }
 
         static void Safe(string n, Action a) { try { a(); } catch (Exception e) { Plugin.Err("Demand." + n, e); } }

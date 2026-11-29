@@ -44,6 +44,7 @@ namespace Realwirtschaft
         PartnerShare = 39,      // Tantiemen an Fremdentwickler, Live-Betrieb durch Partner
         IpIncome = 84,          // Lizenzgebühren und Tantiemen aus lizenzierten IPs
         OutsourceRefund = 85,   // Gutschriften (SLA, Rückerstattungen)
+        StoreIncome = 86,       // Provisionen des eigenen PC-Stores (seit 1.5)
         Taxes = 40,
         Fees = 41,
         PassLicenses = 42,

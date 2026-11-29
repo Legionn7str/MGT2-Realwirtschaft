@@ -80,11 +80,27 @@ namespace Realwirtschaft.UI
                 _buttons.Add(Create(stat, "RW_ButtonOutsource", "iconGrafikstudio", Loc.T("Auslagerung", "Outsourcing"), new List<KeyValuePair<string, Action>>
                 {
                     new KeyValuePair<string, Action>(Loc.T("Übersicht & Kosten", "Overview & costs"), () => { Windows.Out.SetTab(0); Windows.Out.Open(); }),
-                    new KeyValuePair<string, Action>(Loc.T("Dienstleister: Grafik, Sound, Mocap, QA", "Vendors: art, sound, mocap, QA"), () => { Windows.Out.SetTab(1); Windows.Out.Open(); }),
+                    new KeyValuePair<string, Action>(Loc.T("Dienstleister-Markt", "Vendor market"), () => { Windows.Out.SetTab(1); Windows.Out.Open(); }),
                     new KeyValuePair<string, Action>(Loc.T("Laufende Aufträge", "Running jobs"), () => { Windows.Out.SetTab(2); Windows.Out.Open(); }),
                     new KeyValuePair<string, Action>(Loc.T("Server mieten & Live-Betrieb", "Rent servers & live ops"), () => { Windows.Out.SetTab(3); Windows.Out.Open(); }),
                     new KeyValuePair<string, Action>(Loc.T("Tochterstudios helfen mit", "Subsidiaries help out"), () => { Windows.Out.SetTab(4); Windows.Out.Open(); }),
                     new KeyValuePair<string, Action>(Loc.T("IP-Aufträge an Fremdstudios", "IP deals with external studios"), () => { Windows.Out.SetTab(5); Windows.Out.Open(); }),
+                    new KeyValuePair<string, Action>(Loc.T("Support & Fanshop auslagern", "Outsource support & fan shop"), () => { Windows.Out.SetTab(6); Windows.Out.Open(); }),
+                    new KeyValuePair<string, Action>(Loc.T("Werbeagenturen", "Ad agencies"), () => { Windows.Out.SetTab(7); Windows.Out.Open(); }),
+                    new KeyValuePair<string, Action>(Loc.T("Alle Verträge steuern", "Manage all contracts"), () => { Windows.Out.SetTab(8); Windows.Out.Open(); }),
+                }));
+
+            if (Cfg.Stores.Value || Cfg.Fairs.Value || Cfg.Awards.Value || Cfg.Streamers.Value || Cfg.Auctions.Value || Cfg.ReviewBonus.Value)
+                _buttons.Add(Create(stat, "RW_ButtonIndustry", "iconOnlineVertrieb", Loc.T("Branche", "Industry"), new List<KeyValuePair<string, Action>>
+                {
+                    new KeyValuePair<string, Action>(Loc.T("PC-Stores & Marktanteile", "PC stores & market shares"), () => { Windows.Industry.SetTab(0); Windows.Industry.Open(); }),
+                    new KeyValuePair<string, Action>(Loc.T("Meine Spiele in den Stores", "My games in the stores"), () => { Windows.Industry.SetTab(1); Windows.Industry.Open(); }),
+                    new KeyValuePair<string, Action>(Loc.T("Eigener Store", "Own store"), () => { Windows.Industry.SetTab(2); Windows.Industry.Open(); }),
+                    new KeyValuePair<string, Action>(Loc.T("Messen & Ankündigungen", "Fairs & announcements"), () => { Windows.Industry.SetTab(3); Windows.Industry.Open(); }),
+                    new KeyValuePair<string, Action>(Loc.T("Game Awards", "Game awards"), () => { Windows.Industry.SetTab(4); Windows.Industry.Open(); }),
+                    new KeyValuePair<string, Action>(Loc.T("Streamer & Let's Plays", "Streamers & let's plays"), () => { Windows.Industry.SetTab(5); Windows.Industry.Open(); }),
+                    new KeyValuePair<string, Action>(Loc.T("Insolvenzauktionen", "Insolvency auctions"), () => { Windows.Industry.SetTab(6); Windows.Industry.Open(); }),
+                    new KeyValuePair<string, Action>(Loc.T("Wertungsboni", "Rating bonuses"), () => { Windows.Industry.SetTab(7); Windows.Industry.Open(); }),
                 }));
 
             // Leiste verbreitern, linke Kante bleibt stehen

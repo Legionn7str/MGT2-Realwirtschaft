@@ -12,7 +12,7 @@ namespace Realwirtschaft
     {
         public const string GUID = "de.mgt2.realwirtschaft";
         public const string NAME = "Realwirtschaft";
-        public const string VERSION = "1.4.0";
+        public const string VERSION = "1.5.0";
 
         public static Plugin I;
         public static BepInEx.Logging.ManualLogSource Log;
@@ -61,6 +61,7 @@ namespace Realwirtschaft
         public static ConfigEntry<bool> StockMarket;
         public static ConfigEntry<bool> Chips;
         public static ConfigEntry<bool> Outsourcing;
+        public static ConfigEntry<bool> Stores, ConsoleStoreFees, MergeSteamValve, Fairs, Awards, Streamers, Auctions, ReviewBonus;
         public static ConfigEntry<bool> SubsidiaryControl;
         public static ConfigEntry<bool> Funding;
         public static ConfigEntry<bool> GamePassDeals;
@@ -119,7 +120,15 @@ namespace Realwirtschaft
             Legal = c.Bind("Systeme", "Rechtsstreitigkeiten", true, "Klone, Markenstreit, Sammelklagen, Patente");
             Ranking = c.Bind("Systeme", "RankingUndJahresbericht", true, "Branchenranking und Jahresbericht zum Jahreswechsel");
             Chips = c.Bind("Systeme", "Halbleiter", true, "Eigene Halbleitersparte: Chips entwerfen, fertigen, verkaufen, Fabriken bauen");
-            Outsourcing = c.Bind("Systeme", "Auslagerung", true, "Dienstleister (Grafik, Sound, Mocap, QA), Server-Miete, Live-Betrieb, Tochter-Hilfe, IP-Aufträge an Fremdentwickler");
+            Outsourcing = c.Bind("Systeme", "Auslagerung", true, "Dienstleister (Grafik, Sound, Mocap, QA, Support, Marketing, Merchandising), Server-Miete, Live-Betrieb, Tochter-Hilfe, IP-Aufträge an Fremdentwickler");
+            Stores = c.Bind("Systeme", "PCStores", true, "Echte PC-Stores (Steam, GOG, Epic, Battle.net, Microsoft …) mit Gebühren, Exklusivdeals und eigenem Store");
+            ConsoleStoreFees = c.Bind("Systeme", "KonsolenUndMobileStores", true, "Konsolen- und Mobile-Stores behalten ihren Anteil an Digitalverkäufen (30 %, Mobile ab 2021 teils 15 %)");
+            MergeSteamValve = c.Bind("Systeme", "SteamGehoertZuValve", true, "Steam aus dem Realism Mod wird nicht als eigene Firma geführt, sondern gehört zu Valve");
+            Fairs = c.Bind("Systeme", "Messen", true, "Summer CES / E3 / Games Convention / Gamescom statt Mad Games Convention, Showcases, Ankündigungen");
+            Awards = c.Bind("Systeme", "GameAwards", true, "Arkie / Golden Joystick / Spike VGA / The Game Awards mit allen Kategorien statt Mad Games Awards");
+            Streamers = c.Bind("Systeme", "Streamer", true, "Streamer und Let's Plays ab 2011");
+            Auctions = c.Bind("Systeme", "Insolvenzauktionen", true, "Firmen gehen nicht einfach unter: Sanierung, Übernahme oder Versteigerung von Firma und IPs");
+            ReviewBonus = c.Bind("Systeme", "Wertungsboni", true, "Wertungsboni in Publishing-Verträgen und IP-Aufträgen");
             MacroStrength = c.Bind("Realismus", "KonjunkturStaerke", 1f, new ConfigDescription("Wie stark Konjunkturphasen die Verkäufe bewegen (0 = aus, 1 = historisch)", new AcceptableValueRange<float>(0f, 2f)));
 
             WageIndex = c.Bind("Realismus", "Lohnindex", true, "Gehälter entwickeln sich mit der Inflation (früher günstiger, später teurer)");
