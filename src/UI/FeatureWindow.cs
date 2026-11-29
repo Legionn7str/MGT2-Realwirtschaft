@@ -30,7 +30,7 @@ namespace Realwirtschaft.UI
             if (Edit)
             {
                 var top = UiKit.HBox(body, 32, 8);
-                UiKit.Button(top, Loc.T("Alle Systeme an", "All systems on"), () => { foreach (var o in Feat.Bools) Feat.PendingB[o.Key] = true; Rebuild(); }, 180, 30);
+                UiKit.Button(top, Loc.T("Alle Systeme an", "All systems on"), () => { foreach (var o in Feat.Bools.Where(x => x.Section != "Sandbox")) Feat.PendingB[o.Key] = true; Rebuild(); }, 180, 30);
                 UiKit.Button(top, Loc.T("Alle Systeme aus", "All systems off"), () => { foreach (var o in Feat.Bools) Feat.PendingB[o.Key] = false; Rebuild(); }, 180, 30);
                 UiKit.Button(top, Loc.T("Vorgaben der Config", "Config defaults"), () => { Feat.CancelPending(); Feat.BeginPending(); Rebuild(); }, 200, 30);
                 UiKit.Label(top, Tbl.Gray(Loc.T($"{Feat.Bools.Count(o => Feat.PendingB.TryGetValue(o.Key, out var v) && v)} von {Feat.Bools.Count} Systemen an", $"{Feat.Bools.Count(o => Feat.PendingB.TryGetValue(o.Key, out var v) && v)} of {Feat.Bools.Count} systems on")), 13);
@@ -42,7 +42,7 @@ namespace Realwirtschaft.UI
             {
                 var g = Feat.Groups[gi];
                 var col = gi < 2 ? left : right;
-                UiKit.Header(col, Loc.De ? g[0] : g[1], gi == 4 ? "iconOptions" : "iconNewAufgaben");
+                UiKit.Header(col, Loc.De ? g[0] : g[1], g[0] == "Realismus" ? "iconOptions" : g[0] == "Sandbox" ? "iconInfo" : "iconNewAufgaben");
                 for (int i = 2; i < g.Length; i++)
                 {
                     string key = g[i];

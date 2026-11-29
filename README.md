@@ -8,7 +8,7 @@ Alle Fenster bestehen aus Original-Bauteilen des Spiels (geklonte Fensterrahmen,
 | **Börse & Finanzen** (Aktien-Symbol) | Aktienmarkt · Mein Depot · Meine Firma an der Börse · CEOs & Vorstände · Prognose, Rating & Anleihen · Finanzierungsrunden · Crowdfunding & Publishing · Steuern · Branchenranking & Konjunktur · Wirtschaftsnachrichten |
 | **Halbleiter** (CPU-Symbol) | Übersicht der Chipsparte · Meine Chips · Neuer Chip-Entwurf · Fertigung & Fabriken · Absatz, Konsolen & Verträge · Lizenzen |
 | **Auslagerung** (Grafikstudio-Symbol) | Übersicht & Kosten · Dienstleister-Markt · Laufende Aufträge · Server mieten & Live-Betrieb · Tochterstudios helfen mit · IP-Aufträge an Fremdstudios · Support & Fanshop auslagern · Werbeagenturen · Alle Verträge steuern |
-| **Branche** (Online-Vertrieb-Symbol) | PC-Stores & Marktanteile · Meine Spiele in den Stores · Eigener Store · Messen & Ankündigungen · Game Awards · Streamer & Let's Plays · Insolvenzauktionen · Wertungsboni |
+| **Branche** (Online-Vertrieb-Symbol) | PC-Stores & Marktanteile · Meine Spiele in den Stores · Eigener Store · Messen & Ankündigungen · Game Awards · Streamer & Let's Plays · Insolvenzauktionen · Wertungsboni · Genre-Kompass (mit Sandbox-Wissen) |
 | **E-Sport** (Meisterschafts-Symbol) | Übersicht & Weltmarkt · Turniere ausrichten · Ligen · Szene & Lizenzen · Eigenes Team |
 | **Medien & Fans** (Messe-Symbol, seit 1.7) | Verfilmungen & Serien · Reviews & Early Access · KI-Werkzeuge · Fan-Convention |
 | **Konzern** (Tochterfirmen-Symbol) | Tochterfirmen-Aufträge · Studios gründen · Releasekalender · Vorstand & Führungskräfte · Gamepass-Lizenzen · Plattform-Deals & Abodienste · Katalog & Updates · Live-Service & Seasons · Personal & Tarif · Belegschaft · Recht & Jugendschutz · Konzernabteilungen: Marketing & Recht · Features dieses Spielstands |
@@ -279,6 +279,12 @@ Entscheidungen (Meilensteine, Shitstorms, Gewerkschaft, Betriebsprüfung …) er
 - **Programm**: Panels, Abschlusskonzert, E-Sport-Finale, Cosplay-Wettbewerb und bis zu vier **Ankündigungen** eigener Spiele auf der Bühne. Prognose für Besucher, Einnahmen und Ergebnis.
 - **Ergebnis**: Tickets, Merchandise und Sponsoren gegen Halle und Produktion; dazu Fans, Hype, Markenstärke, Vertrauen und motivierte Mitarbeiter. Wer absagt, verliert die Anzahlung.
 
+## 38. Sandbox-Wissen (seit 1.7.1)
+- Beim Erstellen eines Spielstands unter „Realwirtschaft-Features“ → Gruppe **Sandbox** einschaltbar (Standard: aus; „Alle Systeme an“ lässt es aus). Anders als der Sandbox-Modus des Spiels gibt es **kein** unbegrenztes Geld und keine Personalvorteile – nur das Wissen.
+- **Entwicklungsmenü**: Themen und Zielgruppen sind grün (passt) oder rot (passt nicht) markiert, in der Genreliste auch die Kombination aus Haupt- und Subgenre; das gewählte Subgenre erscheint grün oder rot. Die idealen **Designschwerpunkte** und die **Ausrichtung** stehen in Klammern neben den Reglern.
+- **Arbeitsprioritäten**: Neben Gameplay, Grafik, Sound und Technik steht der Idealwert für das Hauptgenre (grün, wenn er erreicht ist) – auch beim Ändern während der Entwicklung und bei Add-ons. Der Knopf „Konzept automatisch“ setzt zusätzlich die Prioritäten ideal (Summe genau 100 %).
+- **Genre-Kompass** (Branche): Haupt- und Subgenre wählen und alles nachschlagen – ideale Prioritäten mit ihrem Gewicht in der Wertung, Designschwerpunkte, Ausrichtung, passende Zielgruppen, Subgenres (in beide Richtungen) und Themen (noch nicht erforschte grau).
+
 ## Version 1.6: Fenster
 - Listen und Spalten bleiben im Fenster: Lange Inhalte scrollen, Spalten werden nicht mehr zusammengedrückt, Texte überlagern sich nicht mehr (Übersicht, Server & Live, Support & Shop, Marketing, IP-Aufträge, Stores, Messen, Streamer, Insolvenzen …).
 
@@ -312,7 +318,7 @@ Im **Mehrspielermodus** ist der Mod inaktiv.
 - `Systeme/Auslagerung` schaltet Dienstleister (auch Support, Agenturen und Fanshop), Server-Miete, Live-Betrieb, Tochter-Hilfe und IP-Aufträge samt Reiter ab.
 - `Systeme/PCStores`, `KonsolenUndMobileStores`, `SteamGehoertZuValve`, `Messen`, `GameAwards`, `Streamer`, `Insolvenzauktionen`, `Wertungsboni` schalten die Systeme der Version 1.5 einzeln ab. Ohne `Messen` und `GameAwards` laufen wieder Mad Games Convention und Mad Games Awards des Spiels.
 - Neu in 1.6: `Systeme/EchteStreamer`, `ESport`, `KonzernAbteilungen` und `Realismus/Kostendeckel`.
-- Neu in 1.7: `Systeme/Verfilmungen`, `ReviewsUndEarlyAccess`, `KIWerkzeuge` und `FanConvention`.
+- Neu in 1.7: `Systeme/Verfilmungen`, `ReviewsUndEarlyAccess`, `KIWerkzeuge` und `FanConvention`; in 1.7.1 `Sandbox/SandboxWissen` (Vorgabe aus).
 
 ## Selbst bauen
 ```bash

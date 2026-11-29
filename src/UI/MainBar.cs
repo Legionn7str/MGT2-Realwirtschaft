@@ -98,7 +98,7 @@ namespace Realwirtschaft.UI
                     new KeyValuePair<string, Action>(Loc.T("Alle Verträge steuern", "Manage all contracts"), () => { Windows.Out.SetTab(8); Windows.Out.Open(); }),
                 }));
 
-            if (Cfg.Stores.Value || Cfg.Fairs.Value || Cfg.Awards.Value || Cfg.Streamers.Value || Cfg.Auctions.Value || Cfg.ReviewBonus.Value)
+            if (Cfg.Stores.Value || Cfg.Fairs.Value || Cfg.Awards.Value || Cfg.Streamers.Value || Cfg.Auctions.Value || Cfg.ReviewBonus.Value || Cfg.SandboxKnowledge.Value)
                 _buttons.Add(Create(stat, "RW_ButtonIndustry", "iconOnlineVertrieb", Loc.T("Branche", "Industry"), new List<KeyValuePair<string, Action>>
                 {
                     new KeyValuePair<string, Action>(Loc.T("PC-Stores & Marktanteile", "PC stores & market shares"), () => { Windows.Industry.SetTab(0); Windows.Industry.Open(); }),
@@ -109,7 +109,9 @@ namespace Realwirtschaft.UI
                     new KeyValuePair<string, Action>(Loc.T("Streamer & Let's Plays", "Streamers & let's plays"), () => { Windows.Industry.SetTab(5); Windows.Industry.Open(); }),
                     new KeyValuePair<string, Action>(Loc.T("Insolvenzauktionen", "Insolvency auctions"), () => { Windows.Industry.SetTab(6); Windows.Industry.Open(); }),
                     new KeyValuePair<string, Action>(Loc.T("Wertungsboni", "Rating bonuses"), () => { Windows.Industry.SetTab(7); Windows.Industry.Open(); }),
-                }));
+                }.Concat(Cfg.SandboxKnowledge.Value
+                    ? new[] { new KeyValuePair<string, Action>(Loc.T("Genre-Kompass (Sandbox-Wissen)", "Genre compass (sandbox knowledge)"), () => Windows.Compass.Open()) }
+                    : new KeyValuePair<string, Action>[0]).ToList()));
 
             if (Cfg.Esports.Value)
                 _buttons.Add(Create(stat, "RW_ButtonEsport", "iconFanEvent_Meisterschaft", Loc.T("E-Sport", "Esports"), new List<KeyValuePair<string, Action>>

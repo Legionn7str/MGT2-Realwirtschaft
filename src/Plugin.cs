@@ -12,7 +12,7 @@ namespace Realwirtschaft
     {
         public const string GUID = "de.mgt2.realwirtschaft";
         public const string NAME = "Realwirtschaft";
-        public const string VERSION = "1.7.0";
+        public const string VERSION = "1.7.1";
 
         public static Plugin I;
         public static BepInEx.Logging.ManualLogSource Log;
@@ -65,6 +65,7 @@ namespace Realwirtschaft
         public static BOpt Stores, ConsoleStoreFees, MergeSteamValve, Fairs, Awards, Streamers, Auctions, ReviewBonus;
         public static BOpt Esports, CorpDepartments, CostCap, RealCreators;
         public static BOpt Adaptations, ReviewsEA, AiTools, Conventions;
+        public static BOpt SandboxKnowledge;
         public static BOpt SubsidiaryControl;
         public static BOpt Funding;
         public static BOpt GamePassDeals;
@@ -152,6 +153,7 @@ namespace Realwirtschaft
             ReviewsEA = B(c, "Systeme", "ReviewsUndEarlyAccess", true, "Review-Embargos, Nutzerwertungen mit Review-Bombing und Rückerstattungen, Early Access ab 2009");
             AiTools = B(c, "Systeme", "KIWerkzeuge", true, "KI-Werkzeuge in der Entwicklung ab 2021: schneller und günstiger, aber mit Gegenwind von Spielern und Personal");
             Conventions = B(c, "Systeme", "FanConvention", true, "Eigene Fan-Convention ab 1996 mit Panels, Konzert, Cosplay, E-Sport-Finale und Ankündigungen");
+            SandboxKnowledge = B(c, "Sandbox", "SandboxWissen", false, "Alle Kombinationen und Idealwerte sichtbar: passende Themen, Zielgruppen und Subgenres, ideale Designschwerpunkte und Ausrichtung sowie ideale Arbeitsprioritäten (Gameplay/Grafik/Sound/Technik), dazu der Genre-Kompass. Ohne die übrigen Sandbox-Vorteile des Spiels");
             CorpDepartments = B(c, "Systeme", "KonzernAbteilungen", true, "Eigene Konzern-Marketingabteilung und Rechtsabteilung");
             CostCap = B(c, "Realismus", "Kostendeckel", true, "Entwicklungskosten wachsen nicht endlos: AAAA-Richtbudget höchstens 2 Mrd. $, Löhne ab 2050 ohne weitere Steigerung");
             MacroStrength = F(c, "Realismus", "KonjunkturStaerke", 1f, "Wie stark Konjunkturphasen die Verkäufe bewegen (0 = aus, 1 = historisch)", 0f, 2f);
