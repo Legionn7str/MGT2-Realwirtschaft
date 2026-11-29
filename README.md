@@ -10,6 +10,7 @@ Alle Fenster bestehen aus Original-Bauteilen des Spiels (geklonte Fensterrahmen,
 | **Auslagerung** (Grafikstudio-Symbol) | Übersicht & Kosten · Dienstleister-Markt · Laufende Aufträge · Server mieten & Live-Betrieb · Tochterstudios helfen mit · IP-Aufträge an Fremdstudios · Support & Fanshop auslagern · Werbeagenturen · Alle Verträge steuern |
 | **Branche** (Online-Vertrieb-Symbol) | PC-Stores & Marktanteile · Meine Spiele in den Stores · Eigener Store · Messen & Ankündigungen · Game Awards · Streamer & Let's Plays · Insolvenzauktionen · Wertungsboni |
 | **E-Sport** (Meisterschafts-Symbol) | Übersicht & Weltmarkt · Turniere ausrichten · Ligen · Szene & Lizenzen · Eigenes Team |
+| **Medien & Fans** (Messe-Symbol, seit 1.7) | Verfilmungen & Serien · Reviews & Early Access · KI-Werkzeuge · Fan-Convention |
 | **Konzern** (Tochterfirmen-Symbol) | Tochterfirmen-Aufträge · Studios gründen · Releasekalender · Vorstand & Führungskräfte · Gamepass-Lizenzen · Plattform-Deals & Abodienste · Katalog & Updates · Live-Service & Seasons · Personal & Tarif · Belegschaft · Recht & Jugendschutz · Konzernabteilungen: Marketing & Recht · Features dieses Spielstands |
 
 Entscheidungen (Meilensteine, Shitstorms, Gewerkschaft, Betriebsprüfung …) erscheinen als Ereignisfenster im Spielstil.
@@ -251,6 +252,33 @@ Entscheidungen (Meilensteine, Shitstorms, Gewerkschaft, Betriebsprüfung …) er
 - Im Menü **„Neues Spiel“** gibt es oben rechts den Knopf **„Realwirtschaft-Features“**. Dort lassen sich alle Systeme des Mods einzeln an- und ausschalten und die Stärken (Konjunktur, Lohnindex, Budget- und Zeitskalierung, Börsenvolatilität, Katalogverkäufe) einstellen. Vorgabe sind die Werte der Config.
 - Mit dem Spielstart werden die Werte **im Spielstand festgeschrieben** und sind danach nicht mehr änderbar (Ansicht unter Konzern → „Features dieses Spielstands“). Ältere Spielstände übernehmen beim ersten Laden die Config; Systeme aus späteren Versionen ebenfalls.
 
+## 33. Lieblingsmarken reservieren (seit 1.7)
+- Im Menü **„Neues Spiel“** → „Realwirtschaft-Features“ gibt es den Reiter **„Marken reservieren“**: eine durchsuchbare Liste aller NPC-Marken aus dem Realism Mod (Name, Publisher, Genre, Jahr) mit Filtern nach Genre und Jahrzehnt. Reservierte Marken entwickelt keine andere Firma; ihre Namen werden auch nicht für NPC-Spiele verwendet.
+- Im laufenden Spiel zeigt der Reiter, welche Reservierungen du schon umgesetzt hast. Nicht mehr gewünschte Marken lassen sich **freigeben**. Erreicht eine reservierte Marke ihr historisches Erscheinungsjahr, erinnert dich eine Nachricht daran.
+
+## 34. Verfilmungen und Serien deiner Spielmarken (seit 1.7)
+- **Selbst vorschlagen**: Du bietest eine eigene Marke Filmstudios und Streamingdiensten an – Universal, Warner Bros., Paramount, Sony, Disney, Lionsgate, Legendary, DreamWorks, Illumination, HBO, Netflix (ab 2013), Amazon Prime Video (ab 2015), Disney+, Apple TV+ (ab 2019), Paramount+, Cartoon Network, Crunchyroll, Toei und andere, jeweils in ihrer echten Zeit.
+- **Formate**: Kinofilm, Animationsfilm, Serie, Animationsserie/Anime. Du wählst deine Rolle (nur Lizenz, Beratung, Mitsprache beim Drehbuch, ausführende Produktion) und eine Mitfinanzierung von 0, 10, 25 oder 50 %. Die Prognose zeigt Gebühr, Beteiligung, Budget und die Chance auf eine Zusage. Nach etwa sechs Wochen antwortet der Partner mit einem Angebot oder einer Absage; nachverhandeln ist möglich.
+- **Angebote von selbst** für starke Marken (IP-Punkte, Wertungen, Verkäufe).
+- **Produktion** über ein bis vier Jahre mit Trailer, Besetzung und möglichen Verschiebungen. Vor 2016 sind Spieleverfilmungen meist schwach, ab 2019 gelingen sie öfter. Filme spielen ein Vielfaches ihres Budgets ein (oder floppen), Serien bekommen bei Erfolg weitere Staffeln.
+- **Wirkung**: Ein Hit bringt IP-Punkte, mehr Verkäufe aller Spiele der Marke, Schub im Katalog, Hype für Nachfolger in Entwicklung und Fans; ein Flop schadet der Marke. Lizenzgebühren und Beteiligungen stehen unter Lizenzen, die Mitfinanzierung unter Sonstiges.
+
+## 35. Reviews, Embargos und Early Access (seit 1.7)
+- **Review-Embargo** als Standard und je Spiel: früh (Testmuster zwei Wochen vorher – gut für starke Spiele), zum Release oder ohne Testmuster (schwache Spiele verkaufen anfangs mehr, Presse und Vertrauen leiden).
+- **Spielerwertungen** ab 2001, Steam-Nutzerreviews ab Ende 2013 mit den bekannten Stufen („Sehr positiv“, „Ausgeglichen“ …). Bugs, Vollpreis bei schwachen Spielen, Mikrotransaktionen, Store-Exklusivität und KI drücken die Wertung; Vertrauen, starke Nachfolger und eine gute Early-Access-Stimmung heben sie. Ab Ende 2013 wirkt die Spielerwertung stark auf die Verkäufe.
+- **Review-Bombing** bei Mikrotransaktionen, Exklusivdeals, verschwiegener KI oder enttäuschten Early-Access-Spielern; ab 2019 filtert Steam einen Teil heraus.
+- **Rückerstattungen** ab Mitte 2015 in den ersten Wochen, abhängig von Bugs und Spielerwertung (unter Marketing & Support).
+- **Early Access** ab 2009 über die eigene Website, ab 2013 über Steam: für eigene, selbst veröffentlichte PC-Spiele ab 35 % Fortschritt. Preis und Community-Team wählbar. Wöchentliche Verkäufe, Feedback verbessert das Spiel und senkt Bugs, die Stimmung hängt am Fortschritt. Nach zwei Jahren droht die „Early-Access-Falle“. Zum Release fehlt ein Teil der Käufer, die Stimmung fließt in die Spielerwertung.
+
+## 36. KI-Werkzeuge (seit 1.7)
+- Ab 2021 **Assistenz**, ab 2023 **generative Werkzeuge**, ab 2025 **KI-first**. KI beschleunigt die Entwicklung aller eigenen Projekte (6–25 %, ab 2025 jedes Jahr etwas mehr) und findet Bugs. Lizenzen kosten pro Kopf und Monat (unter Entwicklung).
+- **Gegenwind**: Offengelegte KI kostet Punkte in der Spielerwertung, bis etwa 2038 verschwindet der Effekt. Verschwiegene KI kann auffliegen (Skandal, Review-Bombing, Vertrauensverlust); Steam verlangt die Offenlegung ab 2024. Grafiker und Sounddesigner verlieren Motivation, Mitte 2024 bis Mitte 2025 streiken die Synchronsprecher.
+
+## 37. Eigene Fan-Convention (seit 1.7)
+- Ab 1996 (wie QuakeCon oder BlizzCon) einmal im Jahr: Name, Stadt (Anaheim, Köln, Tokio, Seoul …), Halle von 2.000 bis 60.000 Plätzen, Termin 4 bis 18 Monate im Voraus, Ticketpreis, ab 2011 virtuelle Tickets.
+- **Programm**: Panels, Abschlusskonzert, E-Sport-Finale, Cosplay-Wettbewerb und bis zu vier **Ankündigungen** eigener Spiele auf der Bühne. Prognose für Besucher, Einnahmen und Ergebnis.
+- **Ergebnis**: Tickets, Merchandise und Sponsoren gegen Halle und Produktion; dazu Fans, Hype, Markenstärke, Vertrauen und motivierte Mitarbeiter. Wer absagt, verliert die Anzahlung.
+
 ## Version 1.6: Fenster
 - Listen und Spalten bleiben im Fenster: Lange Inhalte scrollen, Spalten werden nicht mehr zusammengedrückt, Texte überlagern sich nicht mehr (Übersicht, Server & Live, Support & Shop, Marketing, IP-Aufträge, Stores, Messen, Streamer, Insolvenzen …).
 
@@ -284,6 +312,7 @@ Im **Mehrspielermodus** ist der Mod inaktiv.
 - `Systeme/Auslagerung` schaltet Dienstleister (auch Support, Agenturen und Fanshop), Server-Miete, Live-Betrieb, Tochter-Hilfe und IP-Aufträge samt Reiter ab.
 - `Systeme/PCStores`, `KonsolenUndMobileStores`, `SteamGehoertZuValve`, `Messen`, `GameAwards`, `Streamer`, `Insolvenzauktionen`, `Wertungsboni` schalten die Systeme der Version 1.5 einzeln ab. Ohne `Messen` und `GameAwards` laufen wieder Mad Games Convention und Mad Games Awards des Spiels.
 - Neu in 1.6: `Systeme/EchteStreamer`, `ESport`, `KonzernAbteilungen` und `Realismus/Kostendeckel`.
+- Neu in 1.7: `Systeme/Verfilmungen`, `ReviewsUndEarlyAccess`, `KIWerkzeuge` und `FanConvention`.
 
 ## Selbst bauen
 ```bash

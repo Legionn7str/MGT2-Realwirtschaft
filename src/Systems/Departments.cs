@@ -38,6 +38,7 @@ namespace Realwirtschaft
         /// <summary>Nachfrage eigener Spiele durch Markenbekanntheit.</summary>
         public static double DemandBoost() => !On ? 0 : Mkt * 0.008 + BrandStrength() * 0.03;
         /// <summary>0–1: aufgebaute Markenstärke aus dem Markenbudget.</summary>
+        public static void AddBrand(double d) { if (On) D.Brand = G.Clamp(D.Brand + d, 0, 100); }
         public static double BrandStrength() => On ? G.Clamp(D.Brand / 100.0, 0, 1) : 0;
         public static double AgencyDiscount() => Mkt * 0.04;
         public static double CampaignBoost() => Mkt * 0.03;

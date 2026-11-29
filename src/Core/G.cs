@@ -46,6 +46,7 @@ namespace Realwirtschaft
         OutsourceRefund = 85,   // Gutschriften (SLA, Rückerstattungen)
         StoreIncome = 86,       // Provisionen des eigenen PC-Stores (seit 1.5)
         Esports = 87,           // E-Sport: Sponsoren, Übertragungsrechte, Tickets, Lizenzen, Preisgelder (seit 1.6)
+        Events = 88,            // Eigene Fan-Convention: Tickets, Merch, Sponsoren (seit 1.7)
         Taxes = 40,
         Fees = 41,
         PassLicenses = 42,

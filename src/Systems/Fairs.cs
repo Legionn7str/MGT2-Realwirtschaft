@@ -75,7 +75,7 @@ namespace Realwirtschaft
             return g.angekuendigt;
         }
 
-        static IEnumerable<gameScript> MyDevGames()
+        public static IEnumerable<gameScript> MyDevGames()
         {
             foreach (var g in G.AllGames)
                 if (g.inDevelopment && g.developerID == G.PlayerId && !g.schublade && !g.auftragsspiel && !g.pubAngebot) yield return g;

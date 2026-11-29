@@ -12,7 +12,7 @@ namespace Realwirtschaft
     {
         public const string GUID = "de.mgt2.realwirtschaft";
         public const string NAME = "Realwirtschaft";
-        public const string VERSION = "1.6.1";
+        public const string VERSION = "1.7.0";
 
         public static Plugin I;
         public static BepInEx.Logging.ManualLogSource Log;
@@ -64,6 +64,7 @@ namespace Realwirtschaft
         public static BOpt Outsourcing;
         public static BOpt Stores, ConsoleStoreFees, MergeSteamValve, Fairs, Awards, Streamers, Auctions, ReviewBonus;
         public static BOpt Esports, CorpDepartments, CostCap, RealCreators;
+        public static BOpt Adaptations, ReviewsEA, AiTools, Conventions;
         public static BOpt SubsidiaryControl;
         public static BOpt Funding;
         public static BOpt GamePassDeals;
@@ -147,6 +148,10 @@ namespace Realwirtschaft
             Auctions = B(c, "Systeme", "Insolvenzauktionen", true, "Firmen gehen nicht einfach unter: Sanierung, Übernahme oder Versteigerung von Firma und IPs");
             ReviewBonus = B(c, "Systeme", "Wertungsboni", true, "Wertungsboni in Publishing-Verträgen und IP-Aufträgen");
             Esports = B(c, "Systeme", "ESport", true, "E-Sport: Turniere und Ligen für eigene Spiele, eigenes Team, Sponsoring, Übertragungsrechte");
+            Adaptations = B(c, "Systeme", "Verfilmungen", true, "Verfilmungen und Serien deiner Spielmarken: eigene Vorschläge an Filmstudios und Streamingdienste oder Angebote");
+            ReviewsEA = B(c, "Systeme", "ReviewsUndEarlyAccess", true, "Review-Embargos, Nutzerwertungen mit Review-Bombing und Rückerstattungen, Early Access ab 2009");
+            AiTools = B(c, "Systeme", "KIWerkzeuge", true, "KI-Werkzeuge in der Entwicklung ab 2021: schneller und günstiger, aber mit Gegenwind von Spielern und Personal");
+            Conventions = B(c, "Systeme", "FanConvention", true, "Eigene Fan-Convention ab 1996 mit Panels, Konzert, Cosplay, E-Sport-Finale und Ankündigungen");
             CorpDepartments = B(c, "Systeme", "KonzernAbteilungen", true, "Eigene Konzern-Marketingabteilung und Rechtsabteilung");
             CostCap = B(c, "Realismus", "Kostendeckel", true, "Entwicklungskosten wachsen nicht endlos: AAAA-Richtbudget höchstens 2 Mrd. $, Löhne ab 2050 ohne weitere Steigerung");
             MacroStrength = F(c, "Realismus", "KonjunkturStaerke", 1f, "Wie stark Konjunkturphasen die Verkäufe bewegen (0 = aus, 1 = historisch)", 0f, 2f);

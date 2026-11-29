@@ -84,6 +84,9 @@ namespace Realwirtschaft
             ["out.break"] = 8, ["auction.default"] = 8,
             // seit 1.6
             ["esport.salary"] = 4, ["esport.balance"] = 4, ["esport.refund"] = 8, ["esport.compendium"] = 58,
+            // seit 1.7
+            ["review.refund"] = 12, ["ea.community"] = 4, ["ai.license"] = 2, ["ai.strike"] = 2,
+            ["con.deposit"] = 12, ["con.venue"] = 12, ["con.production"] = 12,
         };
 
         public static int RowFor(int idx, string key) => RowOverride.TryGetValue(key, out int r) ? r : DefaultRow(idx);
@@ -274,6 +277,22 @@ namespace Realwirtschaft
             ["esport.prizewin"] = new[] { "E-Sport: Preisgelder des eigenen Teams", "Esports: own team prize money" },
             ["esport.teamsponsor"] = new[] { "E-Sport: Sponsoren des eigenen Teams", "Esports: own team sponsors" },
             ["esport.transferin"] = new[] { "E-Sport: Ablösen", "Esports: transfer fees received" },
+            // seit 1.7
+            ["adapt.fee"] = new[] { "Verfilmungen: Lizenzgebühren", "Adaptations: licence fees" },
+            ["adapt.backend"] = new[] { "Verfilmungen: Beteiligung & Boni", "Adaptations: backend & bonuses" },
+            ["adapt.cofinance"] = new[] { "Verfilmungen: Mitfinanzierung", "Adaptations: co-financing" },
+            ["review.refund"] = new[] { "Rückerstattungen an Spieler", "Player refunds" },
+            ["ea.sales"] = new[] { "Early-Access-Verkäufe", "Early access sales" },
+            ["ea.community"] = new[] { "Early Access: Community-Team", "Early access: community team" },
+            ["ai.license"] = new[] { "KI-Werkzeuge: Lizenzen", "AI tools: licences" },
+            ["ai.strike"] = new[] { "KI: Vereinbarung mit Synchronsprechern", "AI: voice actor agreement" },
+            ["con.deposit"] = new[] { "Fan-Convention: Anzahlung", "Fan convention: deposit" },
+            ["con.venue"] = new[] { "Fan-Convention: Halle & Technik", "Fan convention: venue & tech" },
+            ["con.production"] = new[] { "Fan-Convention: Programm & Produktion", "Fan convention: programme & production" },
+            ["con.tickets"] = new[] { "Fan-Convention: Tickets", "Fan convention: tickets" },
+            ["con.virtual"] = new[] { "Fan-Convention: virtuelle Tickets", "Fan convention: virtual tickets" },
+            ["con.merch"] = new[] { "Fan-Convention: Merchandise", "Fan convention: merchandise" },
+            ["con.sponsor"] = new[] { "Fan-Convention: Sponsoren", "Fan convention: sponsors" },
         };
 
         /// <summary>Namen der alten Sammelkategorien (Buchungen ohne Unterposten).</summary>
@@ -317,6 +336,7 @@ namespace Realwirtschaft
                 case Book.IpIncome: return Loc.T("IP-Lizenzen", "IP licensing");
                 case Book.StoreIncome: return Loc.T("Eigener Store", "Own store");
                 case Book.Esports: return Loc.T("E-Sport", "Esports");
+                case Book.Events: return Loc.T("Fan-Convention", "Fan convention");
                 case Book.OutsourceRefund: return Loc.T("Gutschriften Dienstleister", "Vendor credits");
             }
             return Loc.T("Sonstiges", "Miscellaneous");

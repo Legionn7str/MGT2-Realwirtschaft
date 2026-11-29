@@ -111,6 +111,8 @@ namespace Realwirtschaft
             Safe("Departments", Departments.ContributeDemand);
             Safe("Streamers", Streamers.ContributeDemand);
             Safe("Esports", Esports.ContributeDemand);
+            Safe("Adaptations", Adaptations.ContributeDemand);
+            Safe("Reviews", Reviews.ContributeDemand);
         }
 
         static void Safe(string n, Action a) { try { a(); } catch (Exception e) { Plugin.Err("Demand." + n, e); } }

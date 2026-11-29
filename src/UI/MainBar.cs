@@ -121,6 +121,15 @@ namespace Realwirtschaft.UI
                     new KeyValuePair<string, Action>(Loc.T("Eigenes Team", "Own team"), () => { Windows.Esport.SetTab(4); Windows.Esport.Open(); }),
                 }));
 
+            if (Cfg.Adaptations.Value || Cfg.ReviewsEA.Value || Cfg.AiTools.Value || Cfg.Conventions.Value)
+                _buttons.Add(Create(stat, "RW_ButtonMedia", "iconFanEvent_Messe", Loc.T("Medien & Fans", "Media & fans"), new List<KeyValuePair<string, Action>>
+                {
+                    new KeyValuePair<string, Action>(Loc.T("Verfilmungen & Serien", "Film & TV adaptations"), () => { Windows.Media.SetTab(0); Windows.Media.Open(); }),
+                    new KeyValuePair<string, Action>(Loc.T("Reviews & Early Access", "Reviews & early access"), () => { Windows.Media.SetTab(1); Windows.Media.Open(); }),
+                    new KeyValuePair<string, Action>(Loc.T("KI-Werkzeuge", "AI tools"), () => { Windows.Media.SetTab(2); Windows.Media.Open(); }),
+                    new KeyValuePair<string, Action>(Loc.T("Fan-Convention", "Fan convention"), () => { Windows.Media.SetTab(3); Windows.Media.Open(); }),
+                }));
+
             // Leiste verbreitern, linke Kante bleibt stehen
             var rt = (RectTransform)_bar;
             if (_baseBar != _bar) { _baseBar = _bar; _baseSize = rt.sizeDelta; _basePos = rt.anchoredPosition; }

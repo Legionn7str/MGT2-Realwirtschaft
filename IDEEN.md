@@ -1,7 +1,7 @@
 # Ideen für weitere Features
 
 Stand: 29.11.2026 · Sammlung aus dem Gespräch mit dem Nutzer. Mit ✅ markierte Punkte sind seit Version 1.1.0 umgesetzt (Details in der README).
-Noch offen und empfohlen: **feindliche Übernahme gegen dich**, **Leerverkäufe**, **Early Access**. Das größte neue Vorhaben ist der Wunsch des Nutzers, Chiphersteller zu werden: siehe [KONZEPT_HALBLEITER.md](KONZEPT_HALBLEITER.md).
+Noch offen und empfohlen: **feindliche Übernahme gegen dich**, **Leerverkäufe**. Das größte neue Vorhaben ist der Wunsch des Nutzers, Chiphersteller zu werden: siehe [KONZEPT_HALBLEITER.md](KONZEPT_HALBLEITER.md).
 
 ## Weiterentwicklung bestehender Systeme
 
@@ -22,7 +22,7 @@ Noch offen und empfohlen: **feindliche Übernahme gegen dich**, **Leerverkäufe*
 - ✅ **Konzern-Releasekalender**: zeigt Kannibalisierung und große NPC-Releases, Verschieben als Entscheidung.
 
 ### Finanzierung
-- ✅ **Crowdfunding** (ab 2009, Boom 2012). Offen: **Early Access** (ab 2013).
+- ✅ **Crowdfunding** (ab 2009, Boom 2012). ✅ **Early Access** (ab 2009, Steam ab 2013, seit 1.7).
 - ✅ **Publishing-Vorschuss gegen Lizenzgebühren** (Recoup-Modell).
 
 ### Gamepass
@@ -58,13 +58,21 @@ Noch offen und empfohlen: **feindliche Übernahme gegen dich**, **Leerverkäufe*
 - ✅ **Game Awards** mit allen Kategorien im Dezember.
 - ✅ **Streamer und Let's Plays** ab 2011.
 - ✅ **Insolvenzauktionen** statt einfacher Pleiten.
-- Offen: Review-Embargos und Vorab-Keys für Presse, Early Access, Abo-Stores (Xbox Game Pass für PC als Store-Kanal), Refund-Wellen bei schlechten Releases, Store-Sales (Steam Summer Sale) als Ereignis mit Preisaktion.
+- ✅ Review-Embargos, Early Access und Refund-Wellen (seit 1.7). Offen: Abo-Stores (Xbox Game Pass für PC als Store-Kanal), Store-Sales (Steam Summer Sale) als Ereignis mit Preisaktion.
 
 ### Version 1.6
 - ✅ **Kostendeckel**, **Konzern-Marketing und Rechtsabteilung**, **Mindestwertung bei IP-Aufträgen** mit Optionen, **viele Store-Einstellungen**.
 - ✅ **Echte Streamer** (rund 125) und **E-Sport** (Turniere, Ligen, Lizenzen, eigene Organisation gegen echte Teams).
 - ✅ **Features vor dem Spielstart wählen**, im Spielstand festgeschrieben.
 - Offen für E-Sport: Spieler-Transfermarkt zwischen NPC-Organisationen, Wetten und Integritätseinheiten, Olympische E-Sport-Spiele als Ereignis, regionale Ligen (Nordamerika, Europa, Korea, China), eigene Teams in fremden Franchise-Ligen per Startplatzkauf.
+
+### Version 1.7
+- ✅ **Lieblingsmarken reservieren** vor dem Spielstart.
+- ✅ **Verfilmungen und Serien** eigener Marken (eigene Vorschläge an Studios und Streamingdienste, Angebote, Staffeln).
+- ✅ **Reviews, Embargos, Spielerwertungen, Review-Bombing, Rückerstattungen, Early Access**.
+- ✅ **KI-Werkzeuge** ab 2021 mit Gegenwind, Aufdeckung und Synchronsprecher-Streik.
+- ✅ **Eigene Fan-Convention** ab 1996.
+- Offen: Merchandise-Lizenzen (Spielzeug, Brettspiele, Bücher), Soundtrack-Alben und Orchester-Touren, Freizeitpark-Attraktionen, KI-Dienstleister in der Auslagerung, Steam-Sales als Ereignis, Kurator- und Streamer-Vorabzugang mit Embargo.
 
 ## Komfort
 - Tooltips und Hilfe in allen Fenstern, Schwierigkeitsstufen als Einstellungspakete, Filter für pausierende Ereignisse.

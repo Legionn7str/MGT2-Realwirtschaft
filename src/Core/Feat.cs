@@ -40,6 +40,8 @@ namespace Realwirtschaft
         public static readonly Dictionary<string, bool> PendingB = new Dictionary<string, bool>();
         public static readonly Dictionary<string, float> PendingF = new Dictionary<string, float>();
         public static bool PendingActive;
+        /// <summary>Im Menü „Neues Spiel“ gewählte Lieblingsmarken (seit 1.7).</summary>
+        public static readonly HashSet<string> PendingIps = new HashSet<string>();
 
         public static bool Get(BOpt o)
         {
@@ -61,7 +63,7 @@ namespace Realwirtschaft
         public static void BeginPending()
         {
             if (PendingActive) return;
-            PendingB.Clear(); PendingF.Clear();
+            PendingB.Clear(); PendingF.Clear(); PendingIps.Clear();
             foreach (var o in Bools) PendingB[o.Key] = o.Entry.Value;
             foreach (var o in Floats) PendingF[o.Key] = o.Entry.Value;
             PendingActive = true;
@@ -89,6 +91,7 @@ namespace Realwirtschaft
                 s.FeatF[o.Key] = usePending && PendingF.TryGetValue(o.Key, out var p) ? p : o.Entry.Value;
                 added++;
             }
+            if (usePending) { s.ReservedIps = PendingIps.ToList(); s.ReservedNotified = new List<string>(); if (PendingIps.Count > 0) Plugin.Log.LogInfo($"Markenreservierung: {PendingIps.Count} Marken für dich reserviert."); }
             if (fresh) PendingActive = false;
             if (added > 0)
                 Plugin.Log.LogInfo($"Features für diesen Spielstand festgeschrieben ({added} Werte{(usePending ? ", Auswahl aus dem Menü Neues Spiel" : ", Vorgabe aus der Config")}): "
@@ -132,6 +135,10 @@ namespace Realwirtschaft
             { "Insolvenzauktionen", new[] { "Insolvenzauktionen", "Insolvency auctions" } },
             { "Wertungsboni", new[] { "Wertungsboni", "Rating bonuses" } },
             { "ESport", new[] { "E-Sport", "Esports" } },
+            { "Verfilmungen", new[] { "Verfilmungen & Serien", "Film & TV adaptations" } },
+            { "ReviewsUndEarlyAccess", new[] { "Reviews, Embargos & Early Access", "Reviews, embargoes & early access" } },
+            { "KIWerkzeuge", new[] { "KI-Werkzeuge (ab 2021)", "AI tools (from 2021)" } },
+            { "FanConvention", new[] { "Eigene Fan-Convention", "Own fan convention" } },
             { "KonzernAbteilungen", new[] { "Konzern-Marketing & Rechtsabteilung", "Corporate marketing & legal" } },
             { "Kostendeckel", new[] { "Kostendeckel (AAAA max. 2 Mrd. $)", "Cost cap (AAAA max $2bn)" } },
             { "Lohnindex", new[] { "Lohnindex (Inflation)", "Wage index (inflation)" } },
@@ -151,7 +158,7 @@ namespace Realwirtschaft
             new[] { "Wirtschaft & Börse", "Economy & stock market", "Aktienmarkt", "Finanzierungsrunden", "PrognoseRatingAnleihen", "Konjunktur", "Steuern", "Lohnnebenkosten", "AktivereRivalen", "RankingUndJahresbericht", "Insolvenzauktionen" },
             new[] { "Konzern & Personal", "Group & staff", "TochterfirmenSteuerung", "StudioStandorte", "Vorstand", "KonzernAbteilungen", "PersonalUndTarif", "Belegschaft", "Rechtsstreitigkeiten", "Jugendschutz", "Halbleiter", "Auslagerung" },
             new[] { "Spiele & Vertrieb", "Games & distribution", "Katalog", "KatalogAuchFuerNPC", "GamepassLizenzen", "PlattformUndAbodienste", "Seasons", "Releasekalender", "CrowdfundingUndPublishing", "Wertungsboni", "PCStores", "KonsolenUndMobileStores", "SteamGehoertZuValve" },
-            new[] { "Branche & Medien", "Industry & media", "Messen", "GameAwards", "Streamer", "EchteStreamer", "ESport" },
+            new[] { "Branche & Medien", "Industry & media", "Messen", "GameAwards", "Streamer", "EchteStreamer", "ESport", "Verfilmungen", "ReviewsUndEarlyAccess", "KIWerkzeuge", "FanConvention" },
             new[] { "Realismus", "Realism", "Lohnindex", "Kostendeckel", "KonjunkturStaerke", "LohnindexStaerke", "BudgetSkalierung", "EntwicklungszeitSkalierung", "Boersenvolatilitaet", "KatalogVerkaufsSkalierung" },
         };
 

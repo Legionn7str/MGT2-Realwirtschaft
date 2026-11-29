@@ -389,6 +389,7 @@ namespace Realwirtschaft
             }
             try { Catalog.OnRelease(g); } catch (Exception e) { Plugin.Err("Catalog.OnRelease", e); }
             try { PassDeals.OnRelease(g); } catch (Exception e) { Plugin.Err("PassDeals.OnRelease", e); }
+            try { Reviews.OnRelease(g); } catch (Exception e) { Plugin.Err("Reviews.OnRelease", e); }
         }
 
         static void JudgeLaunch(gameScript g, GameTrack t)

@@ -31,6 +31,19 @@ namespace Realwirtschaft
         }
     }
 
+    // ======================================================================= Markenreservierung (seit 1.7)
+    [HarmonyPatch(typeof(textScript), "GetRandomNpcIP")]
+    static class P_ReserveNpcIp
+    {
+        static void Prefix(textScript __instance) { try { Brands.BlockIps(__instance); } catch (Exception e) { Plugin.Err("Brands.BlockIps", e); } }
+    }
+
+    [HarmonyPatch(typeof(textScript), "GetRandomNpcGame")]
+    static class P_ReserveNpcGameName
+    {
+        static void Prefix(textScript __instance) { try { Brands.BlockGameNames(__instance); } catch (Exception e) { Plugin.Err("Brands.BlockGameNames", e); } }
+    }
+
     [HarmonyPatch(typeof(Menu_NewGameSettings), "BUTTON_Abbrechen")]
     static class P_NewGameSettingsCancel
     {

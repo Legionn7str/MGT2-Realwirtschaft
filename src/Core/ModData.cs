@@ -21,6 +21,8 @@ namespace Realwirtschaft
         /// <summary>Features dieses Spielstands (seit 1.6, null = noch nicht festgeschrieben).</summary>
         public Dictionary<string, bool> FeatB;
         public Dictionary<string, float> FeatF;
+        public List<string> ReservedIps;            // seit 1.7: für dich reservierte NPC-Marken
+        public List<string> ReservedNotified;
         public int CreatedWeek;
         public int LastWeeklyTick = -1;
         public int LastMonthlyTick = -1;

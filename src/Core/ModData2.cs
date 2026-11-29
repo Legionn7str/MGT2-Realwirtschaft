@@ -22,6 +22,7 @@ namespace Realwirtschaft
         public IndustryState Ind = new IndustryState();
         public DeptState Dept = new DeptState();
         public EsportState Es = new EsportState();             // seit 1.6
+        public MediaState Media = new MediaState();            // seit 1.7: Verfilmungen, Reviews, Early Access, KI, Convention
 
         // ---------------------------------------------------------- Konjunktur
         public double Demand = 1.0;
