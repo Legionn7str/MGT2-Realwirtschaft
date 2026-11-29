@@ -23,6 +23,7 @@ namespace Realwirtschaft
             Decisions.Register("ip_done", OnDone);
             Decisions.Register("ip_event", OnEvent);
             Decisions.Register("ip_insolvent", OnInsolvent);
+            Decisions.Register("ip_minfail", OnMinFail);
         }
 
         /// <summary>Auftragsarten: 1 Fortsetzung, 2 Spin-off, 3 Remaster, 5 Port (PC/Konsole), 9 Handy-Port.</summary>
@@ -143,7 +144,7 @@ namespace Realwirtschaft
             r.Stars = p ? p.stars : 40;
             r.PriceF = 0.8 + r.Stars / 250.0;
             Subsidiaries.Reference(o, out double rb, out int rw, out _);
-            r.AskBudget = rb * r.PriceF;
+            r.AskBudget = Cfg.CostCap.Value ? Math.Min(Econ.MaxDevBudget, rb * r.PriceF) : rb * r.PriceF;
             r.AskWeeks = Math.Max(4, (int)Math.Round(rw * (1.15 - r.Stars / 400.0)));
             r.Xp = G.AllGames.Count(g => g.developerID == p.myID && !g.inDevelopment && g.maingenre == o.Genre);
             r.Familiar = b && G.AllGames.Any(g => g.developerID == p.myID && g.mainIP == b.mainIP && !g.inDevelopment);
@@ -190,7 +191,25 @@ namespace Realwirtschaft
         }
 
         /// <summary>Ein versprochener Wertungsbonus spornt das Studio an (je höher der Bonus, desto mehr).</summary>
-        public static double BonusMotivation(IpCommission c) => c.BonusTarget > 0 && c.BonusPct > 0 ? Math.Min(6, 1.5 + c.BonusPct * 25) : 0;
+        public static double BonusMotivation(IpCommission c) => BonusMotivation(c.BonusTarget, c.BonusPct, c.ForecastMid);
+
+        /// <summary>Anreiz durch den Bonus: höherer Bonus spornt mehr an, ein unerreichbares Ziel kaum.</summary>
+        public static double BonusMotivation(int target, double pct, double forecastMid)
+        {
+            if (target <= 0 || pct <= 0) return 0;
+            double reach = forecastMid > 0 ? G.Clamp(1 - (target - forecastMid - 5) / 20.0, 0.2, 1) : 1;
+            return Math.Min(6, 1.5 + pct * 25) * reach;
+        }
+
+        /// <summary>Wie das Studio auf eine Mindestwertung reagiert: Risikoaufschlag oder Ablehnung.</summary>
+        public static string MinRatingTerms(int minRating, double forecastMid, out double premium)
+        {
+            premium = 0;
+            if (minRating <= 0) return null;
+            if (minRating > forecastMid + 12) return Loc.T($"Das Studio lehnt eine Mindestwertung von {minRating} % ab – die Prognose liegt bei etwa {forecastMid:0} %.", $"The studio refuses a minimum rating of {minRating}% – the forecast is about {forecastMid:0}%.");
+            premium = G.Clamp((minRating - (forecastMid - 6)) * 0.02, 0, 0.3);
+            return null;
+        }
 
         public static double Sigma(IpCommission c) => (c.Model == 1 ? 15 : 13) * (1 - c.Spec.Progress * 0.7);
 
@@ -207,13 +226,21 @@ namespace Realwirtschaft
             return null;
         }
 
-        public static string Start(publisherScript p, Order spec, int model, int bonusTarget = 0, double bonusPct = 0)
+        public static string Start(publisherScript p, Order spec, int model, int bonusTarget = 0, double bonusPct = 0, int bonusDouble = 0, int minRating = 0)
         {
             var q = Quote(p, spec, model);
-            string err = Validate(p, spec, model, q);
-            if (err != null) return err;
             var o = spec;
             if (model == 1) { o.Budget = q.OwnBudget; o.Weeks = q.OwnWeeks; }
+            double premium = 0;
+            if (minRating > 0)
+            {
+                double mid0 = Score(p, o, o.Budget, o.Weeks, q, null);
+                string refuse = MinRatingTerms(minRating, mid0, out premium);
+                if (refuse != null) return refuse;
+                if (model == 0) o.Budget *= 1 + premium;
+            }
+            string err = Validate(p, spec, model, q);
+            if (err != null) return err;
             o.Id = -1; o.PubId = p.myID; o.Status = 1; o.StartWeek = G.Now; o.WeeksDone = 0;
             o.QualitySeed = G.Gauss() * 6.5;
             gameScript g;
@@ -224,10 +251,11 @@ namespace Realwirtschaft
                 Id = O.NextCommissionId++, DevId = p.myID, DevName = p.GetName(), Spec = o, Model = model,
                 Royalty = q.Royalty, Upfront = q.Upfront, StartWeek = G.Now, GameId = g.myID, Stars = q.Stars,
             };
+            c.MinRating = G.Clamp(minRating, 0, 99);
             if (model == 0 && bonusTarget > 0 && bonusPct > 0 && ReviewBonus.On)
             {
                 c.BonusTarget = bonusTarget; c.BonusPct = bonusPct;
-                ReviewBonus.Add(g.myID, p.myID, p.GetName(), 1, bonusTarget, o.TotalBudget * bonusPct, Math.Min(95, bonusTarget + 8), "ip");
+                ReviewBonus.Add(g.myID, p.myID, p.GetName(), 1, bonusTarget, o.TotalBudget * bonusPct, bonusDouble > bonusTarget ? Math.Min(99, bonusDouble) : 0, "ip");
             }
             if (model == 0)
             {
@@ -286,6 +314,17 @@ namespace Realwirtschaft
                 var p = G.Pub(c.DevId); var g = G.Game(c.GameId);
                 var o = c.Spec;
                 if (!g) { Cancel(c, Loc.T("Spielobjekt fehlt", "game object missing"), false); continue; }
+                if (c.InHouse)
+                {
+                    // Eigenes Studio stellt fertig: Kosten wie das eigene Team, keine Raten
+                    if (!G.CanPay(c.InHouseWeekly)) { if (G.Now % 4 == 0) News.Add(Loc.T($"Kein Geld für die Fertigstellung von „{Title(c)}“ – die Arbeit ruht.", $"No money to finish \"{Title(c)}\" – work paused."), News.Own, G.PlayerId, true); continue; }
+                    G.Pay(c.InHouseWeekly, Book.OutsourceDev, "ip.inhouse");
+                    c.Paid += c.InHouseWeekly; Outsource.Spend("ip", c.InHouseWeekly);
+                    o.WeeksDone++;
+                    g.costs_entwicklung = (long)Math.Round(c.Paid);
+                    if (o.WeeksDone >= o.TotalWeeks) Complete(c, p, g);
+                    continue;
+                }
                 if (!p || G.IsClosed(p) || Bankrupt(p))
                 {
                     if (!S.Decisions.Any(d => d.Type == "ip_insolvent" && d.A == c.Id))
@@ -347,9 +386,11 @@ namespace Realwirtschaft
                 return;
             }
             int w = Math.Max(4, o.TotalWeeks / 6);
+            string warn = c.MinRating > 0 && c.ForecastMid < c.MinRating
+                ? Loc.T($"\n\n<color=#A01010>Achtung: Die Prognose liegt unter der vereinbarten Mindestwertung von {c.MinRating} %.</color>", $"\n\n<color=#A01010>Warning: the forecast is below the agreed minimum rating of {c.MinRating}%.</color>") : "";
             var d = Decisions.Push("ip_milestone", Loc.T($"Meilenstein „{name}“: {Title(c)}", $"Milestone \"{name}\": {Title(c)}"),
-                Loc.T($"{c.DevName} hat den Meilenstein „{name}“ erreicht. Die nächste Rate ({G.MoneyShort(o.TotalBudget * 0.25)}) wird fällig.\n\nPrognose: <b>{c.ForecastLo:0} – {c.ForecastHi:0} %</b> (wahrscheinlich {c.ForecastMid:0} %)\nGezahlt: {G.MoneyShort(c.Paid)} von {G.MoneyShort(o.TotalBudget)}\nRestzeit: {G.Weeks(o.TotalWeeks - o.WeeksDone)}",
-                      $"{c.DevName} reached the \"{name}\" milestone. The next instalment ({G.MoneyShort(o.TotalBudget * 0.25)}) is due.\n\nForecast: <b>{c.ForecastLo:0} – {c.ForecastHi:0}%</b> (likely {c.ForecastMid:0}%)\nPaid: {G.MoneyShort(c.Paid)} of {G.MoneyShort(o.TotalBudget)}\nTime left: {G.Weeks(o.TotalWeeks - o.WeeksDone)}"),
+                Loc.T($"{c.DevName} hat den Meilenstein „{name}“ erreicht. Die nächste Rate ({G.MoneyShort(o.TotalBudget * 0.25)}) wird fällig.\n\nPrognose: <b>{c.ForecastLo:0} – {c.ForecastHi:0} %</b> (wahrscheinlich {c.ForecastMid:0} %)\nGezahlt: {G.MoneyShort(c.Paid)} von {G.MoneyShort(o.TotalBudget)}\nRestzeit: {G.Weeks(o.TotalWeeks - o.WeeksDone)}" + warn,
+                      $"{c.DevName} reached the \"{name}\" milestone. The next instalment ({G.MoneyShort(o.TotalBudget * 0.25)}) is due.\n\nForecast: <b>{c.ForecastLo:0} – {c.ForecastHi:0}%</b> (likely {c.ForecastMid:0}%)\nPaid: {G.MoneyShort(c.Paid)} of {G.MoneyShort(o.TotalBudget)}\nTime left: {G.Weeks(o.TotalWeeks - o.WeeksDone)}" + warn),
                 Loc.T("Weiter wie geplant", "Continue as planned"),
                 Loc.T($"Politur: +{w} Wochen (+{G.MoneyShort(o.TotalBudget * 0.12)})", $"Polish: +{w} weeks (+{G.MoneyShort(o.TotalBudget * 0.12)})"),
                 Loc.T($"Budget +25 % (+{G.MoneyShort(o.TotalBudget * 0.25)})", $"Budget +25% (+{G.MoneyShort(o.TotalBudget * 0.25)})"),
@@ -443,16 +484,38 @@ namespace Realwirtschaft
                 double rest = Math.Max(0, o.TotalBudget - c.Paid);
                 if (rest > 0) { if (G.CanPay(rest)) PayAdvance(c, g, rest); else { o.WeeksDone = o.TotalWeeks - 1; return; } }
             }
-            var q = Quote(p, o, c.Model); q.Stars = c.Stars;
-            double final = Score(p, o, o.TotalBudget, o.TotalWeeks, q, null) + o.EventBonus + o.QualitySeed + BonusMotivation(c);
             var b = G.Game(o.BaseGameId);
-            if (o.Kind == 5 && b) final = Score(p, o, o.TotalBudget, o.TotalWeeks, q, null) + o.QualitySeed * 0.4;
-            c.FinalScore = G.Clamp(final, 3, 99);
+            bool again = c.FinalScore >= 0;
+            if (c.InHouse)
+            {
+                c.FinalScore = G.Clamp(c.FinalScore + c.InHouseBonus, 3, 99);
+                c.InHouseBonus = 0;
+            }
+            else
+            {
+                var q = Quote(p, o, c.Model); q.Stars = c.Stars;
+                double final = Score(p, o, o.TotalBudget, o.TotalWeeks, q, null) + o.EventBonus + o.QualitySeed + BonusMotivation(c);
+                if (o.Kind == 5 && b) final = Score(p, o, o.TotalBudget, o.TotalWeeks, q, null) + o.QualitySeed * 0.4 + o.EventBonus * 0.5;
+                c.FinalScore = G.Clamp(final, 3, 99);
+            }
             Subsidiaries.ApplyPoints(o, g, c.FinalScore);
             g.ClearReview();
-            if (b && (o.Kind == 1 || o.Kind == 2)) g.hype = Mathf.Clamp(g.hype + 10 + b.reviewTotal * 0.3f, 0, 70);
-            else g.hype = Mathf.Clamp(g.hype + 8, 0, 50);
+            if (!again)
+            {
+                if (b && (o.Kind == 1 || o.Kind == 2)) g.hype = Mathf.Clamp(g.hype + 10 + b.reviewTotal * 0.3f, 0, 70);
+                else g.hype = Mathf.Clamp(g.hype + 8, 0, 50);
+            }
             c.DoneWeek = G.Now;
+            // Mindestwertung: Testwertung wie bei der Veröffentlichung
+            if (c.MinRating > 0)
+            {
+                int test = (int)c.FinalScore;
+                try { test = Subsidiaries.ProbeReview(o, g, c.FinalScore); } catch { }
+                c.TestScore = test;
+                Subsidiaries.ApplyPoints(o, g, c.FinalScore);
+                if (test < c.MinRating) { c.Status = 1; MinFail(c, test); return; }
+                News.Add(Loc.T($"„{Title(c)}“ besteht die Mindestwertung: Testwertung {test} % (verlangt {c.MinRating} %).", $"\"{Title(c)}\" passes the minimum rating: test score {test}% (required {c.MinRating}%)."), News.Own, c.DevId);
+            }
             if (c.Model == 0)
             {
                 c.Status = 1;
@@ -480,6 +543,127 @@ namespace Realwirtschaft
             }
         }
 
+        // ===================================================================== Mindestwertung verfehlt
+        static double ExtendCost(IpCommission c) => c.Spec.TotalBudget * 0.2 * (1 + 0.25 * c.Extensions);
+        static int ExtendWeeks(IpCommission c) => Math.Max(6, c.Spec.TotalWeeks / 5);
+        static double ExtendGain(IpCommission c) => Math.Max(1, 4.5 - c.Extensions * 1.2);
+        static double RestartCost(IpCommission c) => c.Spec.Budget * 0.5;
+        static int RestartWeeks(IpCommission c) => Math.Max(12, (int)(c.Spec.Weeks * 0.6));
+        static double HandoverCost(IpCommission c) => c.Spec.TotalBudget * 0.35;
+        static int HandoverWeeks(IpCommission c) => Math.Max(10, (int)(c.Spec.TotalWeeks * 0.35));
+        static int InHouseWeeks(IpCommission c) => Math.Max(6, (int)(c.Spec.TotalWeeks * 0.3));
+        static double InHouseWeeklyCost(IpCommission c) => c.Spec.TotalBudget / Math.Max(1, c.Spec.TotalWeeks) * 0.8;
+        static double InHouseSeverance(IpCommission c) => c.Model == 0 ? c.Spec.TotalBudget * 0.05 : 0;
+
+        /// <summary>Qualitätsgewinn, wenn dein Studio übernimmt: orientiert sich an den Wertungen deiner letzten Spiele.</summary>
+        static double InHouseGain()
+        {
+            var mine = G.AllGames.Where(x => x.developerID == G.PlayerId && !x.inDevelopment && x.reviewTotal > 0).OrderByDescending(x => x.date_year * 12 + x.date_month).Take(5).ToList();
+            double avg = mine.Count > 0 ? mine.Average(x => x.reviewTotal) : 60;
+            return G.Clamp((avg - 55) / 4.0, 2, 9);
+        }
+
+        static publisherScript HandoverCandidate(IpCommission c) =>
+            Studios(c.Spec.PortPlatform == 1).Where(p => p.myID != c.DevId && p.stars > c.Stars - 5).OrderByDescending(p => p.stars).FirstOrDefault();
+
+        static void MinFail(IpCommission c, int test)
+        {
+            var o = c.Spec;
+            string head = Loc.T($"{c.DevName} hat „{Title(c)}“ fertiggestellt, aber die <b>Testwertung liegt bei {test} %</b> – vereinbart sind mindestens <b>{c.MinRating} %</b>.\n\nGezahlt bisher: {G.MoneyShort(c.Paid)}",
+                                $"{c.DevName} has finished \"{Title(c)}\", but the <b>test score is {test}%</b> – the contract requires at least <b>{c.MinRating}%</b>.\n\nPaid so far: {G.MoneyShort(c.Paid)}");
+            Decision d;
+            if (c.Model == 0)
+            {
+                var next = HandoverCandidate(c);
+                d = Decisions.Push("ip_minfail", Loc.T($"Mindestwertung verfehlt: {Title(c)}", $"Minimum rating missed: {Title(c)}"), head,
+                    Loc.T($"Verlängern: +{ExtendWeeks(c)} Wochen, +{G.MoneyShort(ExtendCost(c))} (etwa +{ExtendGain(c):0.#} Punkte)", $"Extend: +{ExtendWeeks(c)} weeks, +{G.MoneyShort(ExtendCost(c))} (about +{ExtendGain(c):0.#} points)"),
+                    Loc.T($"Mit {c.DevName} neu ansetzen: +{RestartWeeks(c)} Wochen, +{G.MoneyShort(RestartCost(c))}", $"Restart with {c.DevName}: +{RestartWeeks(c)} weeks, +{G.MoneyShort(RestartCost(c))}"),
+                    next ? Loc.T($"An {next.GetName()} ({next.stars:0}★) übergeben: +{HandoverWeeks(c)} Wochen, +{G.MoneyShort(HandoverCost(c))}", $"Hand over to {next.GetName()} ({next.stars:0}★): +{HandoverWeeks(c)} weeks, +{G.MoneyShort(HandoverCost(c))}")
+                         : Loc.T("An ein anderes Studio übergeben (gerade keins frei)", "Hand over to another studio (none free right now)"),
+                    Loc.T($"Selbst übernehmen: {InHouseWeeks(c)} Wochen, etwa {G.MoneyShort(InHouseWeeks(c) * InHouseWeeklyCost(c) + InHouseSeverance(c))} (etwa +{InHouseGain():0.#} Punkte)", $"Take over yourself: {InHouseWeeks(c)} weeks, about {G.MoneyShort(InHouseWeeks(c) * InHouseWeeklyCost(c) + InHouseSeverance(c))} (about +{InHouseGain():0.#} points)"),
+                    Loc.T("Projekt einstellen (Gezahltes ist verloren)", "Shelve the project (money paid is lost)"),
+                    Loc.T("Trotzdem veröffentlichen", "Publish anyway"));
+                d.B = next ? next.myID : -1;
+            }
+            else
+            {
+                d = Decisions.Push("ip_minfail", Loc.T($"Freigabe verweigern? {Title(c)}", $"Refuse approval? {Title(c)}"), head + Loc.T("\n\nIm Lizenzmodell finanziert das Studio. Du kannst Nachbesserung verlangen, die Freigabe verweigern (der Vertrag endet, die Einmalzahlung behältst du) oder freigeben.", "\n\nIn the licence model the studio pays. You can demand rework, refuse approval (the contract ends, you keep the upfront fee) or approve."),
+                    Loc.T($"Nachbessern lassen: +{ExtendWeeks(c)} Wochen auf Kosten des Studios", $"Demand rework: +{ExtendWeeks(c)} weeks at the studio's expense"),
+                    Loc.T("Freigabe verweigern", "Refuse approval"),
+                    Loc.T("Trotzdem freigeben", "Approve anyway"));
+            }
+            d.A = c.Id;
+        }
+
+        static void OnMinFail(Decision d, int opt)
+        {
+            var c = O.Commissions.FirstOrDefault(x => x.Id == d.A); if (c == null || c.Status != 1) return;
+            var o = c.Spec;
+            var g = G.Game(c.GameId);
+            if (!g) { Cancel(c, Loc.T("Spielobjekt fehlt", "game object missing"), false); return; }
+            if (c.Model == 1)
+            {
+                if (opt == 0 && c.Extensions < 2) { c.Extensions++; o.ExtraWeeks += ExtendWeeks(c); o.EventBonus += ExtendGain(c); Resume(c, Loc.T("Nachbesserung", "rework")); }
+                else if (opt == 0 || opt == 2) { c.MinWaived = true; var p = G.Pub(c.DevId); if (p) { try { ReleaseLicensed(c, p, g); } catch (Exception e) { Plugin.Err("ReleaseLicensed", e); } } }
+                else { Cancel(c, Loc.T("Freigabe verweigert", "approval refused"), false); }
+                return;
+            }
+            switch (opt)
+            {
+                case 0:
+                    c.Extensions++;
+                    o.ExtraWeeks += ExtendWeeks(c); o.ExtraBudget += ExtendCost(c); o.EventBonus += ExtendGain(c);
+                    Resume(c, Loc.T("Verlängerung", "extension"));
+                    break;
+                case 1:
+                    c.Restarts++;
+                    o.ExtraWeeks += RestartWeeks(c); o.ExtraBudget += RestartCost(c);
+                    o.QualitySeed = G.Gauss() * 6.5 + 2; o.EventBonus = Math.Max(0, o.EventBonus) + 2;
+                    Resume(c, Loc.T("Neuansatz", "restart"));
+                    break;
+                case 2:
+                    var next = G.Pub(d.B);
+                    if (!next || G.IsClosed(next) || !Studios(o.PortPlatform == 1).Contains(next)) { News.Add(Loc.T("Gerade ist kein passendes Studio frei – entscheide neu.", "No suitable studio is free right now – decide again."), News.Own, G.PlayerId, true); MinFail(c, c.TestScore); return; }
+                    string old = c.DevName;
+                    g.developerID = next.myID;
+                    c.DevId = next.myID; c.DevName = next.GetName(); c.Stars = next.stars; o.PubId = next.myID;
+                    c.Handovers++;
+                    o.ExtraWeeks += HandoverWeeks(c); o.ExtraBudget += HandoverCost(c); o.EventBonus += 1.5;
+                    o.QualitySeed = o.QualitySeed * 0.5 + G.Gauss() * 4;
+                    Resume(c, Loc.T($"Übergabe von {old} an {c.DevName}", $"handover from {old} to {c.DevName}"));
+                    break;
+                case 3:
+                    double sev = InHouseSeverance(c);
+                    if (sev > 0) { G.Pay(sev, Book.PartnerShare, "ip.break"); Outsource.Spend("ip", sev); c.Paid += sev; }
+                    c.InHouse = true; c.Royalty = 0;
+                    c.InHouseWeekly = InHouseWeeklyCost(c); c.InHouseBonus = InHouseGain();
+                    o.ExtraWeeks += InHouseWeeks(c);
+                    g.developerID = G.PlayerId;
+                    Resume(c, Loc.T("vom eigenen Studio übernommen", "taken over by your studio"));
+                    break;
+                case 4:
+                    Cancel(c, Loc.T("Mindestwertung verfehlt, eingestellt", "minimum rating missed, shelved"), false);
+                    break;
+                default:
+                    c.MinWaived = true;
+                    var dd = Decisions.Push("ip_done", Loc.T($"Fertig: {Title(c)}", $"Finished: {Title(c)}"),
+                        Loc.T($"„{Title(c)}“ geht mit einer Testwertung von {c.TestScore} % in den Verkauf.", $"\"{Title(c)}\" goes on sale with a test score of {c.TestScore}%."),
+                        Loc.T("Jetzt veröffentlichen", "Publish now"), Loc.T("Später (Auslagerung → IP-Aufträge)", "Later (Outsourcing → IP deals)"));
+                    dd.A = c.Id;
+                    break;
+            }
+        }
+
+        public static bool MinPending(IpCommission c) => c.MinRating > 0 && c.TestScore >= 0 && c.TestScore < c.MinRating && !c.MinWaived && c.Status == 1;
+
+        static void Resume(IpCommission c, string what)
+        {
+            c.Status = 0; c.TestScore = -1; c.Milestone = Math.Max(c.Milestone, 2);
+            c.Log.Add(what);
+            UpdateForecast(c);
+            News.Add(Loc.T($"„{Title(c)}“: {what} – neuer Termin in {G.Weeks(c.Spec.TotalWeeks - c.Spec.WeeksDone)}.", $"\"{Title(c)}\": {what} – new date in {G.Weeks(c.Spec.TotalWeeks - c.Spec.WeeksDone)}."), News.Own, c.DevId, true);
+        }
+
         /// <summary>Öffnet den Verpackungs- und Release-Dialog des Spiels (wie bei Tochterfirmen-Spielen).</summary>
         public static string Publish(IpCommission c)
         {
@@ -487,6 +671,11 @@ namespace Realwirtschaft
             var g = G.Game(c.GameId);
             if (!g || !g.inDevelopment) return Loc.T("Das Spiel ist nicht mehr vorhanden.", "The game no longer exists.");
             if (DueNow(c) > 0) return Loc.T("Die letzte Rate ist noch offen.", "The final instalment is still outstanding.");
+            if (MinPending(c))
+            {
+                if (!S.Decisions.Any(x => x.Type == "ip_minfail" && x.A == c.Id)) MinFail(c, c.TestScore);
+                return Loc.T("Erst entscheiden: Die Mindestwertung ist verfehlt.", "Decide first: the minimum rating was missed.");
+            }
             try
             {
                 UI.Windows.CloseAll();

@@ -95,7 +95,7 @@ namespace Realwirtschaft
             double baseH = via == 2 ? 14 : via == 1 ? 8 : via == 4 ? 5 : via == 3 ? 0 : 4;
             if (via == 3) return 0;
             double mul = via == 2 ? 1.4 : 1.0;
-            return G.Clamp((baseH + fame + ip + size) * mul, 0, 45);
+            return G.Clamp((baseH + fame + ip + size) * mul * (1 + Departments.AnnounceBoost()), 0, 50);
         }
 
         public static double PressCost(gameScript g) => (15000 + 15000 * g.gameSize) * Econ.Cpi() / Econ.Cpi(2000);

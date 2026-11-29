@@ -32,9 +32,14 @@ namespace Realwirtschaft
         public static double WageIndex()
         {
             if (!Cfg.WageIndex.Value) return 1.0;
-            double raw = Cpi(G.YearF) / Cpi(2010);
+            double raw = Cpi(Cfg.CostCap.Value ? Math.Min(G.YearF, WageCapYear) : G.YearF) / Cpi(2010);
             return Math.Pow(raw, Cfg.WageIndexStrength.Value);
         }
+
+        /// <summary>Ab diesem Jahr steigen Löhne und Entwicklungskosten nicht weiter (Deckel auf Wunsch des Nutzers).</summary>
+        public const double WageCapYear = 2050;
+        /// <summary>Höchstes Richtwert-Budget einer AAAA-Produktion (nominal).</summary>
+        public const double MaxDevBudget = 2e9;
 
         /// <summary>Durchschnittliches Jahresgehalt in der Spielebranche (für NPC-Kosten).</summary>
         public static double AvgWage(double year)
@@ -42,7 +47,7 @@ namespace Realwirtschaft
             double[] x = { 1976, 1985, 1995, 2005, 2015, 2025 };
             double[] y = { 16000, 30000, 50000, 75000, 95000, 120000 };
             if (year <= 2025) return Interp(year, x, y);
-            return 120000 * Cpi(year);
+            return 120000 * Cpi(Cfg.CostCap.Value ? Math.Min(year, WageCapYear) : year);
         }
 
         // ------------------------------------------------------------ Spielbudgets
@@ -55,7 +60,12 @@ namespace Realwirtschaft
         public static double AaaBudget(double year)
         {
             double v = year <= 2030 ? Interp(year, AaaX, AaaY) : 300e6 * Math.Pow(1.04, year - 2030);
-            return v * Cfg.BudgetScale.Value;
+            v *= Cfg.BudgetScale.Value;
+            if (!Cfg.CostCap.Value) return v;
+            // Weicher Deckel: AAAA (Faktor 1,8) kommt nie über 2 Mrd. $, AAA damit nie über rund 1,1 Mrd. $
+            double cap = MaxDevBudget / SizeFactor[5], knee = cap * 0.55;
+            if (v > knee) v = knee + (cap - knee) * (1 - Math.Exp(-(v - knee) / (cap - knee)));
+            return v;
         }
 
         /// <summary>Richtwert-Entwicklungsbudget für eine Spielgröße (0=B ... 5=AAAA).</summary>
@@ -63,7 +73,8 @@ namespace Realwirtschaft
         {
             size = Mathf.Clamp(size, 0, SizeFactor.Length - 1);
             double c = G.Lerp(0.45, 1.0, (year - 1976) / 34.0);
-            return AaaBudget(year) * Math.Pow(SizeFactor[size], c);
+            double r = AaaBudget(year) * Math.Pow(SizeFactor[size], c);
+            return Cfg.CostCap.Value ? Math.Min(MaxDevBudget, r) : r;
         }
         public static double RefBudget(int size) => RefBudget(size, G.YearF);
 

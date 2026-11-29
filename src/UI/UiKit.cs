@@ -184,7 +184,8 @@ namespace Realwirtschaft.UI
             v.spacing = spacing; v.childAlignment = TextAnchor.UpperLeft;
             v.childControlWidth = true; v.childControlHeight = true; v.childForceExpandWidth = true; v.childForceExpandHeight = false;
             v.padding = new RectOffset(pad, pad, pad, pad);
-            LE(rt, width, -1, flexW, 1);
+            var le = LE(rt, width, -1, flexW, 1);
+            if (width > 0) le.minWidth = width;   // feste Spaltenbreite nicht zusammenquetschen
             return rt;
         }
 
@@ -202,7 +203,11 @@ namespace Realwirtschaft.UI
             t.supportRichText = true; t.horizontalOverflow = HorizontalWrapMode.Wrap; t.verticalOverflow = VerticalWrapMode.Overflow;
             t.raycastTarget = false; t.fontStyle = bold ? FontStyle.Bold : FontStyle.Normal;
             t.text = text ?? "";
-            LE(rt, width, -1, width < 0 ? (flex >= 0 ? flex : 1) : flex, -1);
+            float fx = width < 0 ? (flex >= 0 ? flex : 1) : flex;
+            var le = LE(rt, width, -1, fx, -1);
+            // Umbrechender Text darf die Spalten nicht über seine ungebrochene Zeilenlänge auseinanderdrücken:
+            // Er nimmt nur den freien Platz und bricht dort um.
+            if (width < 0 && fx > 0) le.preferredWidth = 0;
             return t;
         }
 
@@ -435,6 +440,16 @@ namespace Realwirtschaft.UI
             sr.horizontal = false; sr.vertical = true; sr.scrollSensitivity = 25;
             LE(go.transform, -1, -1, 1, 1);
             return (RectTransform)go.transform;
+        }
+
+        /// <summary>Spalte, die als Ganzes scrollt (für Formulare und Listen, die über das Fenster hinauswachsen können).
+        /// Darin keine weiteren Scrollbereiche verwenden.</summary>
+        public static RectTransform ScrollCol(Transform parent, float width = -1, float flexW = 1, float spacing = 4)
+        {
+            var sc = Scroll(parent, out var content, spacing);
+            LE(sc, width, -1, flexW, 1);
+            if (width > 0) { var le = sc.GetComponent<LayoutElement>(); le.minWidth = width; }
+            return content;
         }
 
         public static void NoEntry(Transform parent, string text)

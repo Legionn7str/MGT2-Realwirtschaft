@@ -45,6 +45,7 @@ namespace Realwirtschaft
         IpIncome = 84,          // Lizenzgebühren und Tantiemen aus lizenzierten IPs
         OutsourceRefund = 85,   // Gutschriften (SLA, Rückerstattungen)
         StoreIncome = 86,       // Provisionen des eigenen PC-Stores (seit 1.5)
+        Esports = 87,           // E-Sport: Sponsoren, Übertragungsrechte, Tickets, Lizenzen, Preisgelder (seit 1.6)
         Taxes = 40,
         Fees = 41,
         PassLicenses = 42,

@@ -134,8 +134,8 @@ namespace Realwirtschaft
         public static int CampaignMax(int k) { var m = Menu; return m != null && k >= 0 && k < m.maxHype.Length ? m.maxHype[k] : 0; }
         public static int CampaignWeeks(int k) => 2 + Math.Max(0, Math.Min(5, k)) / 2;
 
-        public static double AgencyFee(Vendor v) => G.Clamp(0.12 + (v.PriceF - 0.5) * 0.15, 0.1, 0.45);
-        public static double HypeFactor(Vendor v) => G.Clamp(0.8 + v.Quality * 0.005, 0.8, 1.3);
+        public static double AgencyFee(Vendor v) => G.Clamp(0.12 + (v.PriceF - 0.5) * 0.15, 0.1, 0.45) * (1 - Departments.AgencyDiscount());
+        public static double HypeFactor(Vendor v) => G.Clamp(0.8 + v.Quality * 0.005, 0.8, 1.3) * (1 + Departments.CampaignBoost());
         public static int MaxBonus(Vendor v) => v.Quality >= 75 ? 5 : 0;
         public static double CampaignQuote(Vendor v, int k) => CampaignPrice(k) * (1 + AgencyFee(v));
 
@@ -349,7 +349,9 @@ namespace Realwirtschaft
         }
 
         // ===================================================================== Verwaltung
-        public static double EndPenalty(ServiceContract s)
+        public static double EndPenalty(ServiceContract s) => EndPenaltyRaw(s) * Departments.PenaltyFactor();
+
+        static double EndPenaltyRaw(ServiceContract s)
         {
             if (s.MinUntilWeek <= G.Now) return 0;
             int left = s.MinUntilWeek - G.Now;

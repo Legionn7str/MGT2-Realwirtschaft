@@ -18,6 +18,9 @@ namespace Realwirtschaft
     {
         public int Version = 1;
         public bool Initialized;
+        /// <summary>Features dieses Spielstands (seit 1.6, null = noch nicht festgeschrieben).</summary>
+        public Dictionary<string, bool> FeatB;
+        public Dictionary<string, float> FeatF;
         public int CreatedWeek;
         public int LastWeeklyTick = -1;
         public int LastMonthlyTick = -1;

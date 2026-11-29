@@ -37,7 +37,9 @@ namespace Realwirtschaft
             Decisions.Register("legal_defend", OnDefendDecision);
         }
 
-        static double LawyerWeekly(LawCase c) => G.Clamp(c.Claim * 0.004, 4000 * Econ.Cpi(), 120000 * Econ.Cpi());
+        static double LawyerWeeklyRaw(LawCase c) => G.Clamp(c.Claim * 0.004, 4000 * Econ.Cpi(), 120000 * Econ.Cpi());
+        /// <summary>Externe Anwälte; die eigene Rechtsabteilung übernimmt einen Teil der Arbeit.</summary>
+        static double LawyerWeekly(LawCase c) => LawyerWeeklyRaw(c) * Departments.LegalFeeFactor();
 
         static LawCase New(int kind, gameScript g, int other, double claim, double win, bool plaintiff)
         {
@@ -76,7 +78,7 @@ namespace Realwirtschaft
             foreach (var g in mine.Where(x => x.weeksOnMarket <= 6 && !X.Cases.Any(c => c.GameId == x.myID)))
             {
                 var orig = G.AllGames.FirstOrDefault(o => o.developerID != G.PlayerId && !Calendar.IsOwn(o) && o.reviewTotal >= 80 && o.maingenre == g.maingenre && o.subgenre == g.subgenre && o.gameMainTheme == g.gameMainTheme && o.sellsTotal > 500000);
-                if (!orig || !G.Chance(0.025)) continue;
+                if (!orig || !G.Chance(0.025 * Departments.ClaimChanceFactor())) continue;
                 double claim = Math.Max(300000 * Econ.Cpi(), ProjectFinanceEstimate(g) * 0.08);
                 var c = New(1, g, orig.developerID, claim, 0.65, false);
                 if (G.Chance(0.1)) c.Injunction = true;
@@ -88,7 +90,7 @@ namespace Realwirtschaft
             // 3) Markenstreit kurz nach Release
             foreach (var g in mine.Where(x => x.weeksOnMarket <= 4 && !X.Cases.Any(c => c.GameId == x.myID)))
             {
-                if (!G.Chance(0.015)) continue;
+                if (!G.Chance(0.015 * Departments.ClaimChanceFactor())) continue;
                 var other = Market.Active.Where(c => !c.IsPlayer && !G.IsMySub(G.Pub(c.Id))).OrderBy(_ => G.Rand(0, 1)).FirstOrDefault();
                 if (other == null) continue;
                 double claim = Math.Max(100000 * Econ.Cpi(), ProjectFinanceEstimate(g) * 0.05);
@@ -126,7 +128,8 @@ namespace Realwirtschaft
 
         static void AskDefend(LawCase c, string text)
         {
-            double settle = c.Claim * (c.Kind == 4 ? 0.35 : c.Kind == 3 ? 0.4 : 0.5);
+            double settleRaw = c.Claim * (c.Kind == 4 ? 0.35 : c.Kind == 3 ? 0.4 : 0.5);
+            double settle = settleRaw * Departments.SettleFactor();
             var d = Decisions.Push("legal_defend", KindName(c.Kind) + (c.Other.Length > 0 ? ": " + c.Other : ""),
                 text + Loc.T($"\n\nVergleich jetzt: {G.MoneyShort(settle)}. Vor Gericht: Erfolgschance etwa {G.Pct(c.WinChance, 0)}, Anwaltskosten etwa {G.MoneyShort(LawyerWeekly(c) * 28)}.", $"\n\nSettle now: {G.MoneyShort(settle)}. In court: about {G.Pct(c.WinChance, 0)} chance, legal costs about {G.MoneyShort(LawyerWeekly(c) * 28)}."),
                 Loc.T("Vergleich schließen", "Settle"), Loc.T("Vor Gericht verteidigen", "Defend in court"));
@@ -160,6 +163,7 @@ namespace Realwirtschaft
             if (opt == 0)
             {
                 G.Pay(d.X, Book.Legal, "legal.settle");
+                Departments.Saved(d.X / Math.Max(0.5, Departments.SettleFactor()) - d.X);
                 c.Status = 3; c.Result = -d.X; c.Injunction = false;
                 News.Add(Loc.T($"{KindName(c.Kind)} beigelegt: Vergleich über {G.MoneyShort(d.X)}.", $"{KindName(c.Kind)} settled for {G.MoneyShort(d.X)}."), News.Company, c.OtherId);
                 return;
@@ -181,10 +185,11 @@ namespace Realwirtschaft
                 // Offene Abwehrfälle ohne Entscheidung laufen bis zur Antwort nicht weiter
                 if (!c.PlayerIsPlaintiff && c.Stage == 0) continue;
                 double fee = LawyerWeekly(c);
+                Departments.Saved(LawyerWeeklyRaw(c) - fee);
                 G.Pay(fee, Book.Legal, "legal.fees"); c.Costs += fee;
                 if (c.Injunction && G.Now - c.StartWeek > 8) c.Injunction = false;
                 if (G.Now < c.NextStepWeek) continue;
-                bool win = G.Chance(c.WinChance);
+                bool win = G.Chance(Math.Min(0.95, c.WinChance + Departments.WinBonus()));
                 if (c.PlayerIsPlaintiff)
                 {
                     if (win)

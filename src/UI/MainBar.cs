@@ -23,6 +23,12 @@ namespace Realwirtschaft.UI
 
         public static void Reset() { _buttons.Clear(); _bar = null; _injected = false; }
 
+        // Ursprüngliche Größe der Leiste (damit ein erneutes Einfügen sie nicht immer breiter macht)
+        static Transform _baseBar; static Vector2 _baseSize, _basePos;
+
+        /// <summary>Nach Laden/Neues Spiel: Reiter passend zu den Features des Spielstands neu aufbauen.</summary>
+        public static void Rebuild() { _injected = false; }
+
         public static void SetVisible(bool v)
         {
             foreach (var b in _buttons) if (b.Go) b.Go.SetActive(v);
@@ -64,6 +70,8 @@ namespace Realwirtschaft.UI
                 new KeyValuePair<string, Action>(Loc.T("Personal & Tarif", "Staff & wages"), () => Windows.Staff.Open()),
                 new KeyValuePair<string, Action>(Loc.T("Belegschaft: Entlassungen, Remote, Beteiligung", "Workforce: layoffs, remote, equity"), () => Windows.Workforce.Open()),
                 new KeyValuePair<string, Action>(Loc.T("Recht & Jugendschutz", "Legal & age ratings"), () => Windows.Legal.Open()),
+                new KeyValuePair<string, Action>(Loc.T("Konzernabteilungen: Marketing & Recht", "Corporate departments: marketing & legal"), () => Windows.Dept.Open()),
+                new KeyValuePair<string, Action>(Loc.T("Features dieses Spielstands", "Features of this save"), () => Windows.Features.Open()),
             }));
             if (Cfg.Chips.Value)
                 _buttons.Add(Create(stat, "RW_ButtonChips", "iconHardwareCPU", Loc.T("Halbleiter", "Semiconductors"), new List<KeyValuePair<string, Action>>
@@ -103,8 +111,20 @@ namespace Realwirtschaft.UI
                     new KeyValuePair<string, Action>(Loc.T("Wertungsboni", "Rating bonuses"), () => { Windows.Industry.SetTab(7); Windows.Industry.Open(); }),
                 }));
 
+            if (Cfg.Esports.Value)
+                _buttons.Add(Create(stat, "RW_ButtonEsport", "iconFanEvent_Meisterschaft", Loc.T("E-Sport", "Esports"), new List<KeyValuePair<string, Action>>
+                {
+                    new KeyValuePair<string, Action>(Loc.T("Übersicht & Weltmarkt", "Overview & world market"), () => { Windows.Esport.SetTab(0); Windows.Esport.Open(); }),
+                    new KeyValuePair<string, Action>(Loc.T("Turniere ausrichten", "Host tournaments"), () => { Windows.Esport.SetTab(1); Windows.Esport.Open(); }),
+                    new KeyValuePair<string, Action>(Loc.T("Ligen", "Leagues"), () => { Windows.Esport.SetTab(2); Windows.Esport.Open(); }),
+                    new KeyValuePair<string, Action>(Loc.T("Szene & Lizenzen", "Scene & licences"), () => { Windows.Esport.SetTab(3); Windows.Esport.Open(); }),
+                    new KeyValuePair<string, Action>(Loc.T("Eigenes Team", "Own team"), () => { Windows.Esport.SetTab(4); Windows.Esport.Open(); }),
+                }));
+
             // Leiste verbreitern, linke Kante bleibt stehen
             var rt = (RectTransform)_bar;
+            if (_baseBar != _bar) { _baseBar = _bar; _baseSize = rt.sizeDelta; _basePos = rt.anchoredPosition; }
+            else { rt.sizeDelta = _baseSize; rt.anchoredPosition = _basePos; }
             float spacing = 0;
             var hl = _bar.GetComponent<HorizontalLayoutGroup>(); if (hl) spacing = hl.spacing;
             float add = _buttons.Count * (((RectTransform)stat).sizeDelta.x + spacing);

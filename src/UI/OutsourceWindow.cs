@@ -23,7 +23,7 @@ namespace Realwirtschaft.UI
         int _helpSub = -1, _helpGame = -1; float _helpShare = 1f;
         // IP-Aufträge
         int _ipKind = 1, _ipBase = -1, _ipDev = -1, _ipModel, _ipSize = -1; float _ipBudgetF = 1f, _ipWeeksF = 1f; string _ipName = "";
-        int _ipBonus;   // 0 kein Wertungsbonus, 1 klein, 2 groß
+        string _bonTarget = "", _bonAmount = "", _bonDouble = "", _minRating = "";
         // Support, Fanshop, Marketing
         int _supVendor = -1, _supModel, _supPkg = 1, _merVendor = -1, _merModel, _merPkg = 1, _mktVendor = -1, _mktGame = -1, _mktCamp = -1;
         bool _mktRetainer;
@@ -54,8 +54,8 @@ namespace Realwirtschaft.UI
         void Overview(RectTransform body)
         {
             var cols = UiKit.HBox(body, -1, 16); UiKit.LE(cols, -1, -1, 1, 1);
-            var left = UiKit.VBox(cols, 4, 0, 540, 0);
-            var right = UiKit.VBox(cols, 4);
+            var left = UiKit.ScrollCol(cols, 540, 0);
+            var right = UiKit.ScrollCol(cols);
             UiKit.Header(left, Loc.T("Ausgaben für Auslagerung", "Outsourcing spend"), "iconFinanzJahr");
             Tbl.Head(left, Loc.T("Bereich", "Area"), 230, Loc.T("Dieses Jahr", "This year"), 95, Loc.T("Vorjahr", "Last year"), 95, Loc.T("Gesamt", "Total"), 95);
             double ty = 0, ly = 0, tt = 0;
@@ -105,7 +105,7 @@ namespace Realwirtschaft.UI
             bool avail = Outsource.KindAvailable(_kind, out string why2);
             var cols = UiKit.HBox(body, -1, 14); UiKit.LE(cols, -1, -1, 1, 1);
             var left = UiKit.VBox(cols, 3, 0, 640, 0);
-            var right = UiKit.VBox(cols, 4);
+            var right = UiKit.ScrollCol(cols);
             Tbl.Head(left, Loc.T("Firma", "Company"), 175, Loc.T("Standort", "Location"), 105, Loc.T("Qualität", "Quality"), 60, Loc.T("Preis", "Price"), 55, Loc.T("Termintreue", "Reliability"), 75, Loc.T("Belegt", "Load"), 50, Loc.T("Erfahrung", "Experience"), 70);
             UiKit.Scroll(left, out var c, 2);
             if (!avail) UiKit.NoEntry(c, why2);
@@ -197,8 +197,8 @@ namespace Realwirtschaft.UI
         void Servers(RectTransform body)
         {
             var cols = UiKit.HBox(body, -1, 16); UiKit.LE(cols, -1, -1, 1, 1);
-            var left = UiKit.VBox(cols, 4, 0, 540, 0);
-            var right = UiKit.VBox(cols, 4);
+            var left = UiKit.ScrollCol(cols, 540, 0);
+            var right = UiKit.ScrollCol(cols);
             // ------------------------------------------------ Server
             UiKit.Header(left, Loc.T("Server mieten", "Rent servers"), "iconServerraum");
             long own = 0, used = 0; int rooms = 0;
@@ -267,8 +267,8 @@ namespace Realwirtschaft.UI
         void Helps(RectTransform body)
         {
             var cols = UiKit.HBox(body, -1, 16); UiKit.LE(cols, -1, -1, 1, 1);
-            var left = UiKit.VBox(cols, 4, 0, 540, 0);
-            var right = UiKit.VBox(cols, 4);
+            var left = UiKit.ScrollCol(cols, 540, 0);
+            var right = UiKit.ScrollCol(cols);
             UiKit.Header(left, Loc.T("Tochterstudio hilft bei deinem Spiel", "Subsidiary helps with your game"), "iconTochterfirma");
             UiKit.Para(left, Tbl.Gray(Loc.T("Ein freies Tochterstudio arbeitet an einem deiner Spiele mit: Es verkürzt die Entwicklung und bringt Punkte in Gameplay, Grafik, Sound und Technik. Du zahlst die Gehälter des Studios, die in die Kosten des Spiels eingehen. Jedes weitere Studio bringt durch Abstimmung weniger (2. Studio 80 %, 3. Studio 60 %). Mehrere Töchter an einem Tochter-Auftrag geht über „Co-Development“ im Fenster Tochterfirmen-Aufträge.",
                                                 "A free subsidiary works on one of your games: it shortens development and adds points to gameplay, graphics, sound and tech. You pay the studio's salaries, which count towards the game's costs. Each additional studio adds less due to coordination (2nd 80%, 3rd 60%). Several subsidiaries on one subsidiary order works via \"co-development\" in the subsidiary orders window.")), 12);
@@ -315,7 +315,7 @@ namespace Realwirtschaft.UI
         void IpDeals(RectTransform body)
         {
             var cols = UiKit.HBox(body, -1, 16); UiKit.LE(cols, -1, -1, 1, 1);
-            var left = UiKit.VBox(cols, 4, 0, 560, 0);
+            var left = UiKit.ScrollCol(cols, 560, 0);
             var right = UiKit.VBox(cols, 4);
             UiKit.Header(left, Loc.T("Fremdstudio beauftragen", "Commission an external studio"), "iconIP");
             var kinds = Commissions.Kinds.Where(k => k != 9 || G.Year >= 2008).ToList();
@@ -373,17 +373,42 @@ namespace Realwirtschaft.UI
                 UiKit.KV(left, Loc.T("Prognose", "Forecast"), $"{G.Clamp(s - 15, 1, 100):0} – {G.Clamp(s + 15, 1, 100):0} %", 220, 13);
                 UiKit.Label(left, Tbl.Gray(Loc.T("Ein schwaches Lizenzspiel schadet dem Ruf der IP; die Kontrolle liegt beim Studio.", "A weak licensed game hurts the IP's reputation; control lies with the studio.")), 11);
             }
-            int bonusTarget = 0; double bonusPct = 0;
+            // ---- Vertragsklauseln: Wertungsbonus (frei eingebbar) und Mindestwertung
+            double fc0 = Commissions.Score(dev, spec, budget, weeks, q, null);
+            int bonusTarget = 0, bonusDouble = 0, minRating = 0; double bonusPct = 0;
+            UiKit.Separator(left);
+            UiKit.Label(left, "<b>" + Loc.T("Vertragsklauseln", "Contract clauses") + "</b>" + Tbl.Gray(Loc.T($"  (Prognose etwa {fc0:0} %)", $"  (forecast about {fc0:0}%)")), 13);
             if (_ipModel == 0 && ReviewBonus.On)
             {
-                double fc0 = Commissions.Score(dev, spec, budget, weeks, q, null);
-                int t0 = G.Clamp((int)(Math.Round((fc0 + 4) / 5.0) * 5), 60, 90);
-                DropRow(left, Loc.T("Wertungsbonus", "Rating bonus"), new List<string> { Loc.T("keiner", "none"), Loc.T($"5 % des Budgets ab {t0} %", $"5% of budget from {t0}%"), Loc.T($"10 % des Budgets ab {t0} %", $"10% of budget from {t0}%") }, _ipBonus, i => { _ipBonus = i; Rebuild(); }, 150, 330);
-                if (_ipBonus > 0)
+                var br = UiKit.HBox(left, 30, 6);
+                UiKit.Label(br, Loc.T("Bonus ab Wertung", "Bonus from rating"), 13, 150);
+                UiKit.Input(br, _bonTarget, v => { _bonTarget = v ?? ""; Rebuild(); }, 60, 28, "–", InputField.ContentType.IntegerNumber);
+                UiKit.Label(br, Loc.T("%  Betrag", "%  amount"), 13, 80);
+                UiKit.Input(br, _bonAmount, v => { _bonAmount = v ?? ""; Rebuild(); }, 130, 28, G.MoneyShort(budget * 0.1), InputField.ContentType.IntegerNumber);
+                UiKit.Label(br, Loc.T("doppelt ab", "double from"), 13, 80);
+                UiKit.Input(br, _bonDouble, v => { _bonDouble = v ?? ""; Rebuild(); }, 60, 28, "–", InputField.ContentType.IntegerNumber);
+                if (int.TryParse(_bonTarget, out int bt) && bt > 0)
                 {
-                    bonusTarget = t0; bonusPct = _ipBonus == 1 ? 0.05 : 0.10;
-                    UiKit.Label(left, Tbl.Gray(Loc.T($"Das Studio strengt sich mehr an (+{Commissions.BonusMotivation(new IpCommission { BonusTarget = 1, BonusPct = bonusPct }):0.#} Punkte Erwartung). Ausgezahlt werden {G.MoneyShort(budget * bonusPct)} bei Erreichen, das Doppelte ab {Math.Min(95, t0 + 8)} %.", $"The studio tries harder (+{Commissions.BonusMotivation(new IpCommission { BonusTarget = 1, BonusPct = bonusPct }):0.#} points expected). Pays {G.MoneyShort(budget * bonusPct)} on reaching it, double from {Math.Min(95, t0 + 8)}%.")), 11);
+                    bonusTarget = G.Clamp(bt, 1, 99);
+                    double amt = double.TryParse(_bonAmount, out double a) && a > 0 ? a : budget * 0.1;
+                    bonusPct = amt / Math.Max(1, budget);
+                    if (int.TryParse(_bonDouble, out int dbl) && dbl > bonusTarget) bonusDouble = Math.Min(99, dbl);
+                    double mot = Commissions.BonusMotivation(bonusTarget, bonusPct, fc0);
+                    UiKit.Label(left, Tbl.Gray(Loc.T($"• Du zahlst {G.MoneyShort(amt)} ab {bonusTarget} %{(bonusDouble > 0 ? $", das Doppelte ab {bonusDouble} %" : "")}. Das Studio strengt sich dafür an: etwa +{mot:0.#} Punkte.", $"• You pay {G.MoneyShort(amt)} from {bonusTarget}%{(bonusDouble > 0 ? $", double from {bonusDouble}%" : "")}. The studio tries harder: about +{mot:0.#} points.")), 11);
                 }
+            }
+            var mr = UiKit.HBox(left, 30, 6);
+            UiKit.Label(mr, Loc.T("Mindestwertung für die Veröffentlichung", "Minimum rating for release"), 13, 280);
+            UiKit.Input(mr, _minRating, v => { _minRating = v ?? ""; Rebuild(); }, 60, 28, "–", InputField.ContentType.IntegerNumber);
+            UiKit.Label(mr, "%", 13, 20);
+            if (int.TryParse(_minRating, out int mrv) && mrv > 0)
+            {
+                minRating = G.Clamp(mrv, 1, 99);
+                string refuse = Commissions.MinRatingTerms(minRating, fc0, out double prem);
+                if (refuse != null) UiKit.Label(left, Tbl.Red("• " + refuse), 11);
+                else UiKit.Label(left, Tbl.Gray(_ipModel == 0
+                    ? Loc.T($"• Verfehlt das Spiel {minRating} %, entscheidest du: verlängern, neu ansetzen, an ein anderes Studio geben, selbst übernehmen, einstellen oder trotzdem veröffentlichen.{(prem > 0 ? $" Risikoaufschlag des Studios: +{G.Pct(prem, 0)} Budget." : "")}", $"• If the game misses {minRating}%, you decide: extend, restart, hand over to another studio, take it over yourself, shelve or publish anyway.{(prem > 0 ? $" Studio's risk premium: +{G.Pct(prem, 0)} budget." : "")}")
+                    : Loc.T($"• Verfehlt das Spiel {minRating} %, kannst du Nachbesserung verlangen oder die Freigabe verweigern.", $"• If the game misses {minRating}%, you can demand rework or refuse approval.")), 11);
             }
             if (q.Refuses) UiKit.Label(left, Tbl.Red(q.Why), 12);
             var notes = new List<string>();
@@ -396,8 +421,8 @@ namespace Realwirtschaft.UI
                 sp.Name = _ipName ?? "";
                 var qq = Commissions.Quote(dev, sp, _ipModel);
                 if (_ipModel == 0) { sp.Budget = qq.AskBudget * _ipBudgetF; sp.Weeks = Math.Max(4, (int)Math.Round(qq.AskWeeks * _ipWeeksF)); }
-                string err = Commissions.Start(dev, sp, _ipModel, bonusTarget, bonusPct);
-                if (err == null) { _ipName = ""; _ipBase = -1; }
+                string err = Commissions.Start(dev, sp, _ipModel, bonusTarget, bonusPct, bonusDouble, minRating);
+                if (err == null) { _ipName = ""; _ipBase = -1; _bonTarget = ""; _bonAmount = ""; _bonDouble = ""; _minRating = ""; }
                 Result(err, Loc.T("Vertrag geschlossen.", "Contract signed."));
             }, 300, 38);
             RightList(right);
@@ -409,8 +434,8 @@ namespace Realwirtschaft.UI
         void SupportShop(RectTransform body)
         {
             var cols = UiKit.HBox(body, -1, 16); UiKit.LE(cols, -1, -1, 1, 1);
-            var left = UiKit.VBox(cols, 4, 0, 545, 0);
-            var right = UiKit.VBox(cols, 4);
+            var left = UiKit.ScrollCol(cols, 545, 0);
+            var right = UiKit.ScrollCol(cols);
             // ------------------------------------------------ Support
             UiKit.Header(left, Loc.T("Kundensupport auslagern", "Outsource customer support"), "iconSupport");
             long calls = 0; bool paidHot = false;
@@ -496,8 +521,8 @@ namespace Realwirtschaft.UI
         void MarketingTab(RectTransform body)
         {
             var cols = UiKit.HBox(body, -1, 16); UiKit.LE(cols, -1, -1, 1, 1);
-            var left = UiKit.VBox(cols, 4, 0, 560, 0);
-            var right = UiKit.VBox(cols, 4);
+            var left = UiKit.ScrollCol(cols, 560, 0);
+            var right = UiKit.ScrollCol(cols);
             UiKit.Header(left, Loc.T("Werbeagentur beauftragen", "Hire an ad agency"), "iconMarketing");
             var vs = Outsource.Market(OutServices.KMarketing).Where(Outsource.HasCapacity).ToList();
             var games = OutServices.MarketingTargets().Where(g => !OutServices.Active(OutServices.KMarketing).Any(x => x.GameId == g.myID)).ToList();
@@ -648,13 +673,13 @@ namespace Realwirtschaft.UI
             double monthly = lines.Sum(x => x.Monthly);
             double year = Outsource.StatKeys.Sum(k => Outsource.SpendOf(O.SpendYear, k));
             UiKit.Label(body, Loc.T($"Laufende Kosten etwa <b>{G.MoneyShort(monthly)}</b> im Monat (ohne Umsatzbeteiligungen und Meilensteine) · Ausgaben dieses Jahr <b>{G.MoneyShort(year)}</b>", $"Running costs about <b>{G.MoneyShort(monthly)}</b> per month (excluding revenue shares and milestones) · spend this year <b>{G.MoneyShort(year)}</b>"), 13);
-            Tbl.Head(body, Loc.T("Bereich", "Area"), 120, Loc.T("Partner", "Partner"), 160, Loc.T("Gegenstand", "Subject"), 300, Loc.T("Pro Monat", "Per month"), 85, Loc.T("Gezahlt", "Paid"), 85, Loc.T("Status", "Status"), 110, "", 220);
+            Tbl.Head(body, Loc.T("Bereich", "Area"), 120, Loc.T("Partner", "Partner"), 140, Loc.T("Gegenstand", "Subject"), 250, Loc.T("Pro Monat", "Per month"), 85, Loc.T("Gezahlt", "Paid"), 85, Loc.T("Status", "Status"), 110, "", 240);
             UiKit.Scroll(body, out var c, 2);
             if (shown.Count == 0) UiKit.NoEntry(c, Loc.T("Keine laufenden Verträge.", "No running contracts."));
             foreach (var x in shown.OrderBy(y => y.Cat))
             {
                 var r = Tbl.Row(c);
-                Tbl.Cell(r, x.Area, 120); Tbl.Cell(r, x.Partner, 160); Tbl.Cell(r, x.Subject, 300);
+                Tbl.Cell(r, x.Area, 120); Tbl.Cell(r, x.Partner, 140); Tbl.Cell(r, x.Subject, 250);
                 Tbl.Cell(r, x.Monthly > 0 ? G.MoneyShort(x.Monthly) : Tbl.Gray("–"), 85, true); Tbl.Cell(r, G.MoneyShort(x.Paid), 85, true); Tbl.Cell(r, x.Status, 110);
                 try { x.Controls?.Invoke(r); } catch (Exception e) { Plugin.Err("AllContracts", e); }
             }
@@ -679,7 +704,9 @@ namespace Realwirtschaft.UI
                 var cc = x;
                 var box = UiKit.VBox(c, 2, 4);
                 string model = x.Model == 0 ? Loc.T("Publisher", "Publisher") : Loc.T("Lizenz", "Licence");
-                UiKit.Label(box, $"<b>{Commissions.Title(x)}</b> · {Commissions.KindName(Commissions.KindOf(x))} · {x.DevName} · {model}", 13);
+                UiKit.Label(box, $"<b>{Commissions.Title(x)}</b> · {Commissions.KindName(Commissions.KindOf(x))} · {x.DevName} · {model}" + (x.InHouse ? Loc.T(" · eigenes Studio", " · own studio") : "")
+                    + (x.MinRating > 0 ? Tbl.Gray(Loc.T($" · mind. {x.MinRating} %", $" · min. {x.MinRating}%")) : "") + (x.BonusTarget > 0 ? Tbl.Gray(Loc.T($" · Bonus ab {x.BonusTarget} %", $" · bonus from {x.BonusTarget}%")) : ""), 13);
+                if (Commissions.MinPending(x)) UiKit.Label(box, Tbl.Red(Loc.T($"Testwertung {x.TestScore} % unter der Mindestwertung – Entscheidung offen.", $"Test score {x.TestScore}% below the minimum – decision pending.")), 12);
                 if (x.Status == 0)
                 {
                     var r = UiKit.HBox(box, 22, 6);

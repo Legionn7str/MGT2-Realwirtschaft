@@ -82,6 +82,8 @@ namespace Realwirtschaft
             ["store.cut"] = 12, ["store.direct"] = 12, ["store.console"] = 12, ["store.mobile"] = 12, ["store.recoup"] = 12,
             ["store.team"] = 4, ["store.setup"] = 2, ["store.dev"] = 2, ["store.breach"] = 8,
             ["out.break"] = 8, ["auction.default"] = 8,
+            // seit 1.6
+            ["esport.salary"] = 4, ["esport.balance"] = 4, ["esport.refund"] = 8, ["esport.compendium"] = 58,
         };
 
         public static int RowFor(int idx, string key) => RowOverride.TryGetValue(key, out int r) ? r : DefaultRow(idx);
@@ -197,6 +199,7 @@ namespace Realwirtschaft
             ["liveops.fee"] = new[] { "Gebühr Live-Betreiber", "Live-ops partner fee" },
             ["liveops.buyout"] = new[] { "Rückkauf von Betriebsrechten", "Buy-back of operating rights" },
             ["ip.advance"] = new[] { "Vorschüsse an Fremdentwickler", "Advances to external developers" },
+            ["ip.inhouse"] = new[] { "Eigene Fertigstellung übernommener IP-Projekte", "In-house completion of taken-over IP projects" },
             ["ip.extra"] = new[] { "Nachforderungen Fremdentwickler", "External developer overruns" },
             ["ip.royalty"] = new[] { "Tantiemen an Fremdentwickler", "Royalties to external developers" },
             ["ip.break"] = new[] { "Vertragsauflösung Fremdentwickler", "External developer contract termination" },
@@ -219,6 +222,17 @@ namespace Realwirtschaft
             ["store.guarantee"] = new[] { "Exklusiv-Garantien von Stores", "Store exclusivity guarantees" },
             ["store.breach"] = new[] { "Rückzahlung geplatzter Store-Deals", "Repayment of broken store deals" },
             ["store.commission"] = new[] { "Eigener Store: Provisionen", "Own store: commissions" },
+            ["corp.marketing"] = new[] { "Konzernmarketing: Personal", "Corporate marketing: staff" },
+            ["corp.brand"] = new[] { "Konzernmarketing: Markenkampagnen", "Corporate marketing: brand campaigns" },
+            ["corp.crisis"] = new[] { "Konzernmarketing: Krisen-PR", "Corporate marketing: crisis PR" },
+            ["corp.fyc"] = new[] { "Konzernmarketing: Award-Kampagnen", "Corporate marketing: award campaigns" },
+            ["corp.legal"] = new[] { "Rechtsabteilung: Personal", "Legal department: staff" },
+            ["corp.setup"] = new[] { "Aufbau von Konzernabteilungen", "Setting up corporate departments" },
+            ["corp.severance"] = new[] { "Abbau von Konzernabteilungen (Abfindungen)", "Downsizing corporate departments (severance)" },
+            ["store.listing"] = new[] { "Eigener Store: Einstellgebühren", "Own store: listing fees" },
+            ["store.ads"] = new[] { "Eigener Store: bezahlte Platzierungen", "Own store: paid placements" },
+            ["store.mods"] = new[] { "Eigener Store: Mod-Verkäufe", "Own store: mod sales" },
+            ["store.affiliate"] = new[] { "Eigener Store: Partnerprogramm", "Own store: affiliate programme" },
             ["store.hosting"] = new[] { "Eigener Store: Server und Bandbreite", "Own store: servers and bandwidth" },
             ["store.payment"] = new[] { "Eigener Store: Zahlungsabwicklung und Support", "Own store: payment processing and support" },
             ["store.team"] = new[] { "Eigener Store: Team", "Own store: team" },
@@ -238,6 +252,28 @@ namespace Realwirtschaft
             ["auction.default"] = new[] { "Strafgebühr geplatzter Gebote", "Penalty for defaulted bids" },
             ["pub.reviewbonus"] = new[] { "Wertungsboni von Publishern", "Rating bonuses from publishers" },
             ["ip.reviewbonus"] = new[] { "Wertungsboni an Fremdentwickler", "Rating bonuses to external developers" },
+            // E-Sport (seit 1.6)
+            ["esport.prize"] = new[] { "E-Sport: Preisgelder", "Esports: prize pools" },
+            ["esport.production"] = new[] { "E-Sport: Turnierproduktion", "Esports: event production" },
+            ["esport.league"] = new[] { "E-Sport: Ligabetrieb", "Esports: league operations" },
+            ["esport.teamshare"] = new[] { "E-Sport: Anteile und Zuschüsse an Teams", "Esports: team shares and stipends" },
+            ["esport.refund"] = new[] { "E-Sport: Entschädigungen", "Esports: compensation" },
+            ["esport.balance"] = new[] { "E-Sport: Balancing & Anti-Cheat", "Esports: balancing & anti-cheat" },
+            ["esport.salary"] = new[] { "E-Sport: Gehälter der Profis", "Esports: pro player salaries" },
+            ["esport.training"] = new[] { "E-Sport: Trainer & Bootcamps", "Esports: coaches & bootcamps" },
+            ["esport.transfer"] = new[] { "E-Sport: Handgelder & Verlängerungen", "Esports: signing fees & renewals" },
+            ["esport.found"] = new[] { "E-Sport: Gründung der Organisation", "Esports: founding the organisation" },
+            ["esport.severance"] = new[] { "E-Sport: Abfindungen", "Esports: severance" },
+            ["esport.sponsor"] = new[] { "E-Sport: Sponsoren", "Esports: sponsors" },
+            ["esport.media"] = new[] { "E-Sport: Übertragungsrechte", "Esports: media rights" },
+            ["esport.tickets"] = new[] { "E-Sport: Tickets", "Esports: tickets" },
+            ["esport.merch"] = new[] { "E-Sport: Merchandise", "Esports: merchandise" },
+            ["esport.compendium"] = new[] { "E-Sport: Turnier-Battle-Pass", "Esports: tournament battle pass" },
+            ["esport.franchise"] = new[] { "E-Sport: Franchise-Gebühren", "Esports: franchise fees" },
+            ["esport.license"] = new[] { "E-Sport: Turnierlizenzen", "Esports: tournament licences" },
+            ["esport.prizewin"] = new[] { "E-Sport: Preisgelder des eigenen Teams", "Esports: own team prize money" },
+            ["esport.teamsponsor"] = new[] { "E-Sport: Sponsoren des eigenen Teams", "Esports: own team sponsors" },
+            ["esport.transferin"] = new[] { "E-Sport: Ablösen", "Esports: transfer fees received" },
         };
 
         /// <summary>Namen der alten Sammelkategorien (Buchungen ohne Unterposten).</summary>
@@ -280,6 +316,7 @@ namespace Realwirtschaft
                 case Book.PartnerShare: return Loc.T("Partner-Anteile", "Partner shares");
                 case Book.IpIncome: return Loc.T("IP-Lizenzen", "IP licensing");
                 case Book.StoreIncome: return Loc.T("Eigener Store", "Own store");
+                case Book.Esports: return Loc.T("E-Sport", "Esports");
                 case Book.OutsourceRefund: return Loc.T("Gutschriften Dienstleister", "Vendor credits");
             }
             return Loc.T("Sonstiges", "Miscellaneous");

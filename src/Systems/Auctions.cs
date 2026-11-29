@@ -207,7 +207,7 @@ namespace Realwirtschaft
                 int winner = l.BidderId; double price = l.Bid;
                 if (winner == G.PlayerId && !G.CanPay(price))
                 {
-                    double fee = price * 0.05;
+                    double fee = price * 0.05 * Departments.PenaltyFactor();
                     G.Pay(fee, Book.Legal, "auction.default");
                     News.Add(Loc.T($"Du konntest dein Gebot für „{l.Name}“ nicht bezahlen – {G.MoneyShort(fee)} Strafgebühr.", $"You couldn't pay your bid for \"{l.Name}\" – {G.MoneyShort(fee)} penalty."), News.Own, G.PlayerId, true);
                     winner = Fallback(l, l.Reserve, out price);

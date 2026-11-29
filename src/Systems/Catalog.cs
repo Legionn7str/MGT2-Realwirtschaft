@@ -341,6 +341,7 @@ namespace Realwirtschaft
         public static void Change(double delta, string reason)
         {
             var r = S.Rep;
+            if (delta < 0) delta *= 1 - Departments.ReputationDamping();   // Konzern-PR fängt einen Teil ab
             r.Trust = G.Clamp(r.Trust + delta, 0, 100);
             if (!string.IsNullOrEmpty(reason))
             {

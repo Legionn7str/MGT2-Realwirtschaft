@@ -31,9 +31,11 @@ namespace Realwirtschaft
             Formatting = Formatting.None,
         };
 
-        public static void NewGame()
+        public static void NewGame(bool fresh = false)
         {
             S = new ModState();
+            Feat.Snapshot(S, fresh);
+            try { UI.MainBar.Rebuild(); } catch { }
             S.CreatedWeek = G.Now;
             S.Ledger.Year = G.Year;
             S.Initialized = false; // Aufbau erfolgt beim ersten Frame im Spiel (Sim.EnsureInit)
@@ -74,6 +76,8 @@ namespace Realwirtschaft
                 if (File.Exists(f))
                 {
                     S = JsonConvert.DeserializeObject<ModState>(File.ReadAllText(f), Js);
+                    Feat.Snapshot(S, false);
+                    try { UI.MainBar.Rebuild(); } catch { }
                     Sim.AfterLoad();
                     Plugin.Log.LogInfo("Mod-Daten geladen: Slot " + slot);
                     return;

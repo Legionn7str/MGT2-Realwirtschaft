@@ -423,7 +423,7 @@ namespace Realwirtschaft
                 double share = ShareOf(key);
                 // Garantie: entgangener Umsatz plus Aufschlag – Epic zahlte 2019–2021 sehr großzügig
                 double gen = key == "epic" ? (y < 2022 ? G.Rand(0.7, 1.1) : G.Rand(0.45, 0.7)) : G.Rand(0.4, 0.7);
-                double guarantee = Math.Max(50000 * Econ.Cpi(), exp * gen);
+                double guarantee = Math.Max(50000 * Econ.Cpi(), exp * gen) * (1 + Departments.ContractBonus());
                 int months = key == "epic" ? (G.Chance(0.6) ? 12 : 6) : 12;
                 double cutRed = key == "epic" && y >= 2021.6 && y < 2023 && months == 6 ? 0.12 : 0;
                 double reachEx = Reach(new List<string> { key });
@@ -544,6 +544,87 @@ namespace Realwirtschaft
 
         public static void SetCut(double cut) { I.Own.Cut = G.Clamp(cut, 0, 0.5); }
 
+        // ---- Geschäftsbedingungen des eigenen Stores
+        public static readonly int[] ListingFees = { 0, 100, 1000, 5000 };
+        public static double ListingFeeAmount(int i) => ListingFees[G.Clamp(i, 0, ListingFees.Length - 1)];
+
+        /// <summary>Durchschnittliche Gebühr nach Staffel und Startbonus.</summary>
+        public static double EffectiveCut()
+        {
+            var o = I.Own;
+            double c = o.Cut;
+            if (o.FirstRun) c *= 0.85;                    // etwa 15 % des Umsatzes sind neue Spiele im Startbonus
+            if (o.Tiered) c = Math.Max(0, c - 0.035);     // große Spiele zahlen weniger
+            return c;
+        }
+
+        public static string SetPaidMods(bool on)
+        {
+            var o = I.Own;
+            if (on && o.Features[3] <= 0) return Loc.T("Dafür braucht der Store die Funktion „Community & Workshop“.", "The store needs the \"Community & workshop\" feature for that.");
+            if (on && !o.PaidMods && !Outsource.O.EventsShown.Contains("paidmods"))
+            {
+                Outsource.O.EventsShown.Add("paidmods");
+                if (G.Chance(0.5))
+                {
+                    News.Add(Loc.T($"Shitstorm: Spieler werfen „{o.Name}“ vor, mit Mods Geld machen zu wollen.", $"Backlash: players accuse \"{o.Name}\" of cashing in on mods."), News.Own, G.PlayerId, true);
+                    Reputation.Change(-2, Loc.T("Kostenpflichtige Mods", "Paid mods"));
+                    o.Users *= 0.97;
+                }
+            }
+            o.PaidMods = on;
+            return null;
+        }
+
+        public static int FreeGameFreq() { var o = I.Own; return o.FreeGameFreq < 0 ? (o.FreeGames ? 3 : 0) : o.FreeGameFreq; }
+
+        public static double RefundRate() { var o = I.Own; return o.Refunds == 2 && o.Features[6] > 0 ? 0.03 : o.Refunds == 1 ? 0.008 : 0; }
+
+        static bool SaleWeek()
+        {
+            var o = I.Own;
+            switch (o.SaleFreq)
+            {
+                case 1: return (G.Month == 6 && G.Week >= 3) || (G.Month == 12 && G.Week >= 3);   // Sommer- und Winter-Sale
+                case 2: return G.Month % 3 == 0 && G.Week >= 3;                                    // vierteljährlich
+                case 3: return G.Week == 2 || (G.Month % 3 == 0 && G.Week >= 3);                   // Flash-Sales und Saisonaktionen
+                default: return false;
+            }
+        }
+
+        /// <summary>Umsatzfaktor der Sales: viel mehr Stück zum niedrigeren Preis, dazwischen warten manche Kunden.</summary>
+        public static double SaleFactor()
+        {
+            var o = I.Own;
+            if (o.Features[4] <= 0 || o.SaleFreq <= 0) return 1;
+            double d = G.Clamp(o.SaleDepth / 100.0, 0.05, 0.9);
+            if (SaleWeek()) return (1 + 3 * d * (0.8 + 0.1 * o.Features[4])) * (1 - d);
+            return 1 - 0.015 * o.SaleFreq - (d > 0.5 ? 0.03 : 0);
+        }
+
+        public static double CurationCostMonthly() { var o = I.Own; return (o.Curation == 2 ? 45000 : o.Curation == 1 ? 15000 : 8000) * Econ.Cpi() / Econ.Cpi(2015); }
+
+        /// <summary>Wirkung der Geschäftsbedingungen je Monat: Katalog-Ziel, Ruf bei Entwicklern, Abwanderung und Wachstum der Kunden.</summary>
+        public static void Policy(out double catAdd, out double repAdd, out double churnAdd, out double growthAdd)
+        {
+            var o = I.Own;
+            catAdd = 0; repAdd = 0; churnAdd = 0; growthAdd = 0;
+            if (o.Tiered) { catAdd += 0.05; repAdd += 0.3; }
+            if (o.FirstRun) { catAdd += 0.06; repAdd += 0.5; }
+            if (o.Curation == 0) { catAdd += 0.08; repAdd -= 0.1; churnAdd += 0.002; }
+            else if (o.Curation == 2) { catAdd -= 0.10; repAdd += 0.2; churnAdd -= 0.0015; growthAdd += 0.001; }
+            catAdd += o.ListingFee == 0 ? 0.02 : o.ListingFee == 2 ? -0.02 : o.ListingFee == 3 ? -0.06 : 0;
+            if (o.ListingFee == 3) repAdd -= 0.2;
+            if (o.ListingFee == 0) churnAdd += 0.0005;     // Flut an Billigspielen
+            if (o.RegionalPricing && o.Features[5] > 0) growthAdd += 0.004;
+            if (o.Features[4] > 0 && o.SaleFreq > 0) growthAdd += 0.0012 * o.SaleFreq * (o.SaleDepth / 33.0);
+            churnAdd += o.Refunds == 0 ? 0.003 : o.Refunds == 1 ? 0.001 : (o.Features[6] > 0 ? -0.002 : 0.001);
+            growthAdd += o.Affiliate * 0.08;
+            if (o.DrmFree) { catAdd -= 0.03; churnAdd -= 0.001; growthAdd += 0.0008; }
+            if (o.PaidPlacement) { repAdd -= 0.3; churnAdd += 0.001; }
+            if (o.PaidMods && o.Features[3] > 0) { churnAdd += 0.002; repAdd += 0.1; }
+        }
+
         public static string CloseOwn()
         {
             var o = I.Own;
@@ -594,10 +675,13 @@ namespace Realwirtschaft
             bool down = o.OutageUntil >= G.Now;
             // Fremdspiele: Umsatz der NPC-PC-Spiele dieser Woche
             double npcGmv = 0, exGmv = 0;
+            int newReleases = 0;
             foreach (var g in G.AllGames)
             {
-                if (!g.isOnMarket || g.publisherID == G.PlayerId || g.sellsPerWeek == null || g.sellsPerWeek.Length == 0) continue;
+                if (!g.isOnMarket || g.publisherID == G.PlayerId) continue;
                 if (!OnPc(g)) continue;
+                if (g.weeksOnMarket == 1) newReleases++;
+                if (g.sellsPerWeek == null || g.sellsPerWeek.Length == 0) continue;
                 double units = Math.Max(0, g.sellsPerWeek[0]);
                 if (units <= 0) continue;
                 double dig = g.sellsPerWeekOnline != null && g.sellsPerWeekOnline.Length > 0 ? G.Clamp(g.sellsPerWeekOnline[0] / 100.0, 0, 1) : 0.3;
@@ -609,23 +693,43 @@ namespace Realwirtschaft
             }
             double thirdParty = npcGmv * o.Share * o.CatalogShare + exGmv * 0.9;
             if (down) thirdParty *= 0.3;
-            if (o.Features[4] > 0 && (G.Month == 7 || G.Month == 12)) thirdParty *= 1 + 0.15 * o.Features[4];
-            double comm = thirdParty * o.Cut;
+            thirdParty *= SaleFactor();
+            if (o.RegionalPricing && o.Features[5] > 0) thirdParty *= 0.97;   // günstigere Preise in Schwellenländern
+            double refunded = thirdParty * RefundRate();
+            thirdParty -= refunded;
+            o.RefundYear += refunded;
+            double comm = thirdParty * EffectiveCut();
             o.GmvMonth += thirdParty; o.GmvYear += thirdParty; o.GmvTotal += thirdParty;
             if (comm > 0)
             {
                 G.Earn(comm, Book.StoreIncome, "store.commission");
                 o.CommissionMonth += comm; o.CommissionYear += comm; o.CommissionTotal += comm;
             }
-            // Gratisspiele (ab 2018 üblich): kosten Lizenzgebühren, bringen Konten
-            if (o.FreeGames && G.YearF >= 2015)
+            // Nebeneinnahmen und -kosten der Geschäftsbedingungen
+            double extra = 0, extraCost = 0;
+            if (o.ListingFee > 0 && newReleases > 0)
             {
-                double lic = G.Lerp(80000, 400000, G.Clamp((o.Users / 1e6) / 50.0, 0, 1)) * Econ.Cpi() / Econ.Cpi(2019);
+                double fee = newReleases * o.CatalogShare * ListingFeeAmount(o.ListingFee);
+                if (fee > 0) { G.Earn(fee, Book.StoreIncome, "store.listing"); extra += fee; }
+            }
+            if (o.PaidPlacement && thirdParty > 0) { double ads = thirdParty * 0.02; G.Earn(ads, Book.StoreIncome, "store.ads"); extra += ads; }
+            if (o.PaidMods && o.Features[3] > 0 && thirdParty > 0) { double mods = thirdParty * 0.004 * o.Features[3]; G.Earn(mods, Book.StoreIncome, "store.mods"); extra += mods; }
+            if (o.Affiliate > 0 && thirdParty > 0) { double aff = thirdParty * o.Affiliate; G.PayGame(aff, 12, "store.affiliate"); extraCost += aff; }
+            o.CommissionMonth += extra; o.CommissionYear += extra; o.CommissionTotal += extra; o.ExtraIncomeYear += extra;
+            o.CostMonth += extraCost; o.CostYear += extraCost; o.CostTotal += extraCost; o.ExtraCostYear += extraCost;
+            // Gratisspiele (ab 2015): kosten Lizenzgebühren, bringen Konten
+            int freq = FreeGameFreq();
+            bool due = freq == 3 || (freq == 2 && G.Now % 2 == 0) || (freq == 1 && G.Week == 1);
+            if (due && G.YearF >= 2015)
+            {
+                double tierCost = o.FreeGameTier == 0 ? 0.4 : o.FreeGameTier == 2 ? 3.0 : 1.0;
+                double tierUsers = o.FreeGameTier == 0 ? 0.5 : o.FreeGameTier == 2 ? 2.4 : 1.0;
+                double lic = G.Lerp(80000, 400000, G.Clamp((o.Users / 1e6) / 50.0, 0, 1)) * tierCost * Econ.Cpi() / Econ.Cpi(2019);
                 if (G.CanPay(lic))
                 {
                     G.Pay(lic, Book.PartnerShare, "store.freegames");
                     o.CostMonth += lic; o.CostYear += lic; o.CostTotal += lic;
-                    o.Users += PcUsers(G.YearF) * 0.0015 * Math.Max(0, 1 - o.Users / Math.Max(1, PcUsers(G.YearF)));
+                    o.Users += PcUsers(G.YearF) * 0.0015 * tierUsers * Math.Max(0, 1 - o.Users / Math.Max(1, PcUsers(G.YearF)));
                     o.LastFreeGameWeek = G.Now;
                 }
             }
@@ -648,7 +752,7 @@ namespace Realwirtschaft
             double perUser = G.Lerp(0.25, 0.03, (y - 2003) / 22.0) * Econ.Cpi() / Econ.Cpi(G.Clamp(y, 2003, 2025));
             double hosting = users * perUser;
             double payment = o.GmvMonth * 0.03 + users * 0.01;
-            double team = TeamCostMonthly();
+            double team = TeamCostMonthly() + CurationCostMonthly();
             double mkt = o.MarketingMonthly;
             if (hosting > 0) G.Pay(hosting, Book.Hosting, "store.hosting");
             if (payment > 0) G.Pay(payment, Book.Fees, "store.payment");
@@ -659,14 +763,16 @@ namespace Realwirtschaft
             // Nutzer: Marketing, Qualität, Abwanderung
             double cpa = G.Lerp(4, 18, (y - 2003) / 22.0) * Econ.Cpi() / Econ.Cpi(G.Clamp(y, 2003, 2025));
             double room = Math.Max(0, 1 - users / Math.Max(1, PcUsers(y)));
+            Policy(out double catAdd, out double repAdd, out double churnAdd, out double growthAdd);
+            double cut = EffectiveCut();
             users += mkt / Math.Max(1, cpa) * room;
-            users += users * (q / 100.0 * 0.012 + o.CatalogShare * 0.01) * room;
-            users -= users * (0.008 + Math.Max(0, 50 - q) / 4000.0 + (o.Cut > 0.3 ? (o.Cut - 0.3) * 0.02 : 0));
+            users += users * (q / 100.0 * 0.012 + o.CatalogShare * 0.01 + growthAdd) * room;
+            users -= users * Math.Max(0.002, 0.008 + Math.Max(0, 50 - q) / 4000.0 + (o.Cut > 0.3 ? (o.Cut - 0.3) * 0.02 : 0) + churnAdd);
             o.Users = Math.Max(1000, users);
-            // Fremdentwickler: niedrige Gebühr, Reichweite, Qualität und Ruf locken
-            double target = G.Clamp(0.04 + o.Share * 2.2 + (0.30 - o.Cut) * 1.6 + q * 0.0025 + (o.Reputation - 50) * 0.003, 0.01, 0.95);
+            // Fremdentwickler: niedrige Gebühr, Reichweite, Qualität, Ruf und Geschäftsbedingungen locken
+            double target = G.Clamp(0.04 + o.Share * 2.2 + (0.30 - cut) * 1.6 + q * 0.0025 + (o.Reputation - 50) * 0.003 + catAdd, 0.01, 0.95);
             o.CatalogShare += (target - o.CatalogShare) * 0.06;
-            o.Reputation = G.Clamp(o.Reputation + (0.30 - o.Cut) * 4 + (q - 50) * 0.02 + G.Gauss() * 0.5, 0, 100);
+            o.Reputation = G.Clamp(o.Reputation + (0.30 - cut) * 4 + (q - 50) * 0.02 + repAdd + G.Gauss() * 0.5, 0, 100);
             // Exklusivtitel laufen nach einem Jahr aus
             o.Exclusives.RemoveAll(id => { var g = G.Game(id); return !g || (g.isOnMarket && g.weeksOnMarket > 48) || (!g.isOnMarket && !g.inDevelopment); });
             double profit = o.CommissionMonth - o.CostMonth;
@@ -820,6 +926,7 @@ namespace Realwirtschaft
 
         public static void YearStart()
         {
+            if (On) { I.Own.ExtraIncomeYear = 0; I.Own.ExtraCostYear = 0; I.Own.RefundYear = 0; }
             if (!On) return;
             I.FeesLastYear = I.FeesYear; I.FeesYear = new Dictionary<string, double>();
             var o = I.Own; o.GmvYear = 0; o.CommissionYear = 0; o.CostYear = 0;

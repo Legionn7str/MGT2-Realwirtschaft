@@ -60,5 +60,11 @@ Noch offen und empfohlen: **feindliche Übernahme gegen dich**, **Leerverkäufe*
 - ✅ **Insolvenzauktionen** statt einfacher Pleiten.
 - Offen: Review-Embargos und Vorab-Keys für Presse, Early Access, Abo-Stores (Xbox Game Pass für PC als Store-Kanal), Refund-Wellen bei schlechten Releases, Store-Sales (Steam Summer Sale) als Ereignis mit Preisaktion.
 
+### Version 1.6
+- ✅ **Kostendeckel**, **Konzern-Marketing und Rechtsabteilung**, **Mindestwertung bei IP-Aufträgen** mit Optionen, **viele Store-Einstellungen**.
+- ✅ **Echte Streamer** (rund 125) und **E-Sport** (Turniere, Ligen, Lizenzen, eigene Organisation gegen echte Teams).
+- ✅ **Features vor dem Spielstart wählen**, im Spielstand festgeschrieben.
+- Offen für E-Sport: Spieler-Transfermarkt zwischen NPC-Organisationen, Wetten und Integritätseinheiten, Olympische E-Sport-Spiele als Ereignis, regionale Ligen (Nordamerika, Europa, Korea, China), eigene Teams in fremden Franchise-Ligen per Startplatzkauf.
+
 ## Komfort
 - Tooltips und Hilfe in allen Fenstern, Schwierigkeitsstufen als Einstellungspakete, Filter für pausierende Ereignisse.

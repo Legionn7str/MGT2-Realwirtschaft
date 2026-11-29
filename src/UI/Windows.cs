@@ -18,6 +18,8 @@ namespace Realwirtschaft.UI
         protected abstract string Title { get; }
         protected virtual string IconName => "iconStatistics2";
         public virtual bool AutoRefresh => true;
+        /// <summary>Spiel beim Öffnen anhalten und Spielmenü-Zustand setzen (nicht im Menü „Neues Spiel“).</summary>
+        public virtual bool PausesGame => true;
         public bool IsOpen => Root && Root.activeSelf;
 
         public void Open()
@@ -185,6 +187,9 @@ namespace Realwirtschaft.UI
         public static readonly ChipWindow Semi = new ChipWindow();
         public static readonly OutsourceWindow Out = new OutsourceWindow();
         public static readonly IndustryWindow Industry = new IndustryWindow();
+        public static readonly FeatureWindow Features = new FeatureWindow();
+        public static readonly DeptWindow Dept = new DeptWindow();
+        public static readonly EsportWindow Esport = new EsportWindow();
 
         static ModWindow _scrollWin; static float _scrollPos = -1; static int _scrollFrames;
         static float _tickTimer;
@@ -193,7 +198,7 @@ namespace Realwirtschaft.UI
 
         public static void OnOpen(ModWindow w)
         {
-            if (_open.Count == 0) { try { G.Gui.OpenMenu(false); } catch { } }
+            if (_open.Count == 0 && w.PausesGame) { try { G.Gui.OpenMenu(false); } catch { } }
             if (!_open.Contains(w)) _open.Add(w);
             MainBar.CloseDropdowns();
         }
@@ -201,7 +206,7 @@ namespace Realwirtschaft.UI
         public static void OnClose(ModWindow w)
         {
             _open.Remove(w);
-            if (_open.Count == 0) { try { G.Gui.CloseMenu(); } catch { } }
+            if (_open.Count == 0 && w.PausesGame) { try { G.Gui.CloseMenu(); } catch { } }
         }
 
         public static void CloseAll() { foreach (var w in _open.ToList()) w.Close(); }

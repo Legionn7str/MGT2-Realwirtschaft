@@ -118,6 +118,22 @@ namespace Realwirtschaft
         public List<int> Exclusives = new List<int>();     // Fremdspiele, die exklusiv im eigenen Store laufen
         public int OutageUntil = -1;
         public int LastFreeGameWeek = -1;
+        // ---- Geschäftsbedingungen (seit 1.6)
+        public bool Tiered;                 // Gebührenstaffel: große Spiele zahlen weniger (wie Steam ab 2018)
+        public bool FirstRun;               // Startbonus: neue Spiele 6 Monate ohne Gebühr (wie Epic First Run)
+        public int Curation = 1;            // 0 offen, 1 Standard, 2 streng kuratiert
+        public int ListingFee = 1;          // Einstellgebühr je Spiel: 0 keine, 1 100 $, 2 1.000 $, 3 5.000 $
+        public bool RegionalPricing;        // Regionalpreise (braucht Funktion 5)
+        public int SaleFreq = 1;            // 0 keine, 1 Sommer & Winter, 2 vierteljährlich, 3 ständig Flash-Sales
+        public int SaleDepth = 33;          // durchschnittlicher Rabatt in %
+        public int Refunds = 1;             // 0 keine, 1 nur bei Defekt, 2 kulant (14 Tage, 2 Stunden)
+        public int FreeGameFreq = -1;       // 0 aus, 1 monatlich, 2 alle zwei Wochen, 3 wöchentlich (-1 = aus altem Spielstand übernehmen)
+        public int FreeGameTier = 1;        // 0 Indies, 1 AA, 2 große Hits
+        public double Affiliate;            // Partnerprogramm für Creator (Anteil am Umsatz, 0–10 %)
+        public bool DrmFree;                // DRM-frei wie GOG
+        public bool PaidPlacement;          // bezahlte Startseiten-Plätze
+        public bool PaidMods;               // kostenpflichtige Mods im Workshop (braucht Funktion 3)
+        public double ExtraIncomeYear, ExtraCostYear, RefundYear;
     }
 
     /// <summary>Wo ein eigenes Spiel auf dem PC verkauft wird.</summary>
@@ -196,6 +212,9 @@ namespace Realwirtschaft
         public int CurrentSince = -1;
         public double Mood = 50;            // Verhältnis zu dir
         public int Sponsored;               // Anzahl bezahlter Streams für dich
+        public string Key = "";             // seit 1.6: echter Creator (Name in RealStreamers), leer = Nachwuchs
+        public string Country = "";
+        public string Platform = "";
     }
 
     public class StreamPromo
@@ -259,5 +278,19 @@ namespace Realwirtschaft
         public int Status;                  // 0 offen, 1 gezahlt, 2 verfehlt
         public string Source = "";          // "pub", "deal", "ip"
         public int Score = -1;
+    }
+
+    /// <summary>Konzernabteilungen (seit 1.6).</summary>
+    public class DeptState
+    {
+        public int MktLevel, LegalLevel;
+        public double BrandBudget;              // Markenbudget je Monat
+        public double Brand;                    // Markenstärke 0–100
+        public bool CrisisTeam;                 // Krisen-PR (ab Stufe 2)
+        public double FycBudget;                // Award-Kampagne je Monat im Oktober/November
+        public bool FycActive;
+        public double MktCostYear, MktCostLastYear, LegalCostYear, LegalCostLastYear, SetupTotal;
+        public double SavedYear, SavedLastYear, SavedTotal;
+        public List<float> BrandHist = new List<float>();
     }
 }

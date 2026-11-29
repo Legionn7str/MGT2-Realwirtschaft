@@ -69,12 +69,13 @@ namespace Realwirtschaft
                 new Cat("sports", "Bestes Sport-/Rennspiel", "Best Sports/Racing Game", 1976, g => Genre(g, SportG) ? g.reviewTotal + Sales(g) * 0.5 : -1),
                 new Cat("multiplayer", "Bester Multiplayer", "Best Multiplayer Game", 1997, g => Genre(g, MultiG) || g.gameTyp > 0 ? g.reviewTotal * 0.8 + Sales(g) : -1),
                 new Cat("adaptation", "Beste Adaption", "Best Adaptation", 2020, g => g.gameLicence >= 0 ? g.reviewTotal + Sales(g) * 0.5 : -1),
-                new Cat("esports", "Bestes E-Sport-Spiel", "Best Esports Game", 2015, g => Genre(g, EsportG) && g.weeksOnMarket > 20 ? Sales(g) * 8 + g.reviewTotal * 0.3 + Math.Log10(1 + g.abonnements) * 3 : -1) { Ongoing = true },
+                new Cat("esports", "Bestes E-Sport-Spiel", "Best Esports Game", 2015, g => Genre(g, EsportG) && g.weeksOnMarket > 20 ? Sales(g) * 8 + g.reviewTotal * 0.3 + Math.Log10(1 + g.abonnements) * 3 + Esports.AwardBonus(g) : -1) { Ongoing = true },
                 new Cat("anticipated", "Am meisten erwartet", "Most Anticipated Game", 2003, g => g.hype + g.gameSize * 8) { Upcoming = true },
                 new Cat("voice", "Players' Voice", "Players' Voice", 2016, g => g.hype * 0.6 + Sales(g) * 6 + g.reviewTotal * 0.3),
                 new Cat("studio", "Studio des Jahres", "Studio of the Year", 1983, null) { To = 2013 },
                 new Cat("publisher", "Publisher des Jahres", "Publisher of the Year", 1983, null) { To = 2013 },
                 new Cat("creator", "Content Creator des Jahres", "Content Creator of the Year", 2015, null),
+                new Cat("esteam", "Bestes E-Sport-Team", "Best Esports Team", 2015, null),
             };
         }
 
@@ -136,6 +137,7 @@ namespace Realwirtschaft
                 var cat = new AwardCat { Key = c.Key, Name = c.Name };
                 if (c.Key == "studio" || c.Key == "publisher") FillCompanies(cat, c.Key == "publisher", eligible);
                 else if (c.Key == "creator") FillCreators(cat);
+                else if (c.Key == "esteam") FillEsTeams(cat);
                 else
                 {
                     var pool = c.Upcoming ? upcoming : c.Ongoing ? ongoing : eligible;
@@ -144,7 +146,7 @@ namespace Realwirtschaft
                     {
                         double s; try { s = c.Score(g); } catch { s = -1; }
                         if (s < 0) continue;
-                        scored.Add(new KeyValuePair<double, gameScript>(s + G.Rand(-2.5, 2.5), g));
+                        scored.Add(new KeyValuePair<double, gameScript>(s + G.Rand(-2.5, 2.5) + Departments.AwardBoost(g), g));
                     }
                     foreach (var kv in scored.OrderByDescending(x => x.Key).Take(c.Noms))
                         cat.Noms.Add(new AwardNom { GameId = kv.Value.myID, Name = kv.Value.GetNameSimple(), Studio = Studio(kv.Value), Mine = Mine(kv.Value), Score = kv.Key });
@@ -200,6 +202,17 @@ namespace Realwirtschaft
         static void FillCreators(AwardCat cat)
         {
             foreach (var s in Streamers.TopCreators(5)) cat.Noms.Add(new AwardNom { GameId = -1, Name = s.Name, Studio = G.Num(s.Followers) + Loc.T(" Follower", " followers") });
+            if (cat.Noms.Count > 0) cat.Winner = 0;
+        }
+
+        static void FillEsTeams(AwardCat cat)
+        {
+            if (!Esports.On) return;
+            foreach (var t in Esports.TopTeams(5))
+            {
+                bool me = Esports.E.Team != null && t.Key == Esports.E.Team.Name;
+                cat.Noms.Add(new AwardNom { GameId = -1, Name = t.Key, Studio = me ? Loc.T("deine Organisation", "your organisation") : "", Mine = me, Score = t.Value });
+            }
             if (cat.Noms.Count > 0) cat.Winner = 0;
         }
 

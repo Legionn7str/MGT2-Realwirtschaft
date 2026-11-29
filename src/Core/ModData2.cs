@@ -20,6 +20,8 @@ namespace Realwirtschaft
 
         // ---------------------------------------------------------- Branche: Stores, Messen, Awards, Streamer, Insolvenzen (seit 1.5)
         public IndustryState Ind = new IndustryState();
+        public DeptState Dept = new DeptState();
+        public EsportState Es = new EsportState();             // seit 1.6
 
         // ---------------------------------------------------------- Konjunktur
         public double Demand = 1.0;

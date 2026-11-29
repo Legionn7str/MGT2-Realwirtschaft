@@ -14,7 +14,7 @@ namespace Realwirtschaft.UI
         protected override Vector2 Size => new Vector2(1180, 800);
         static IndustryState I => State.S.X.Ind;
 
-        int _game = -1, _streamer = -1, _awardIdx = -1, _auction = -1, _lot = -1;
+        int _game = -1, _streamer = -1, _streamFilter = 0, _awardIdx = -1, _auction = -1, _lot = -1;
         string _storeName = "", _bid = "";
 
         protected override void Build(RectTransform body)
@@ -43,7 +43,7 @@ namespace Realwirtschaft.UI
             if (I.Stores.Count == 0) Stores.UpdateStores();
             var cols = UiKit.HBox(body, -1, 16); UiKit.LE(cols, -1, -1, 1, 1);
             var left = UiKit.VBox(cols, 3, 0, 700, 0);
-            var right = UiKit.VBox(cols, 4);
+            var right = UiKit.ScrollCol(cols);
             UiKit.Header(left, Loc.T("Digitale PC-Stores", "Digital PC stores"), "iconOnlineVertrieb");
             Tbl.Head(left, "Store", 210, Loc.T("Betreiber", "Owner"), 150, Loc.T("Seit", "Since"), 55, Loc.T("Anteil", "Share"), 70, Loc.T("Gebühr", "Fee"), 60, Loc.T("Konten", "Accounts"), 80);
             UiKit.Scroll(left, out var c, 2);
@@ -157,8 +157,8 @@ namespace Realwirtschaft.UI
             if (!Stores.On) { Off(body, "PCStores"); return; }
             var o = I.Own;
             var cols = UiKit.HBox(body, -1, 16); UiKit.LE(cols, -1, -1, 1, 1);
-            var left = UiKit.VBox(cols, 4, 0, 560, 0);
-            var right = UiKit.VBox(cols, 4);
+            var left = UiKit.ScrollCol(cols, 560, 0);
+            var right = UiKit.ScrollCol(cols);
             if (!o.Active && o.DevWeeksLeft < 0)
             {
                 UiKit.Header(left, Loc.T("Eigenen PC-Store gründen", "Found your own PC store"), "iconOnlineVertrieb");
@@ -178,18 +178,50 @@ namespace Realwirtschaft.UI
             if (o.DevWeeksLeft >= 0) UiKit.KV(left, Loc.T("Status", "Status"), Loc.T($"in Entwicklung, Start in {G.Weeks(o.DevWeeksLeft + 1)}", $"in development, launch in {G.Weeks(o.DevWeeksLeft + 1)}"), 200);
             else
             {
-                UiKit.KV(left, Loc.T("Konten", "Accounts"), G.Num(o.Users), 200);
-                UiKit.KV(left, Loc.T("Marktanteil PC-Digital", "PC digital share"), G.Pct(o.Share, 1), 200);
-                UiKit.KV(left, Loc.T("Fremdspiele im Katalog", "Third-party catalogue"), G.Pct(o.CatalogShare, 0), 200, 14, Loc.T("Anteil der PC-Spiele anderer Firmen, die auch bei dir erscheinen.", "Share of other companies' PC games that also release with you."));
-                UiKit.KV(left, Loc.T("Ruf bei Entwicklern", "Developer reputation"), o.Reputation.ToString("0"), 200);
-                UiKit.KV(left, Loc.T("Qualität (Funktionen)", "Quality (features)"), Stores.Quality().ToString("0"), 200);
+                UiKit.KV(left, Loc.T("Konten", "Accounts"), G.Num(o.Users), 220);
+                UiKit.KV(left, Loc.T("Marktanteil PC-Digital", "PC digital share"), G.Pct(o.Share, 1), 220);
+                UiKit.KV(left, Loc.T("Fremdspiele im Katalog", "Third-party catalogue"), G.Pct(o.CatalogShare, 0), 220, 14, Loc.T("Anteil der PC-Spiele anderer Firmen, die auch bei dir erscheinen.", "Share of other companies' PC games that also release with you."));
+                UiKit.KV(left, Loc.T("Ruf bei Entwicklern", "Developer reputation"), o.Reputation.ToString("0"), 220);
+                UiKit.KV(left, Loc.T("Qualität (Funktionen)", "Quality (features)"), Stores.Quality().ToString("0"), 220);
             }
+
+            // ---------------------------------------------------- Gebühren
             UiKit.Separator(left);
-            SliderRow(left, Loc.T("Deine Gebühr", "Your fee"), 0, 50, (float)(o.Cut * 100), true, v => v.ToString("0") + " %", v => Stores.SetCut(v / 100.0), 160, 220);
-            UiKit.Para(left, Tbl.Gray(Loc.T("Niedrige Gebühren locken Entwickler und Kunden, bringen aber weniger pro Verkauf. Über 30 % wandern Kunden ab.", "Low fees attract developers and customers but bring less per sale. Above 30% customers leave.")), 11);
-            SliderRow(left, Loc.T("Marketing im Monat", "Marketing per month"), 0, 20, (float)(o.MarketingMonthly / Math.Max(1, 100000 * Econ.Cpi())), true, v => G.MoneyShort(v * 100000 * Econ.Cpi()), v => o.MarketingMonthly = v * 100000 * Econ.Cpi(), 160, 220);
-            var ft = UiKit.Toggle(left, Loc.T("Wöchentliche Gratisspiele (ab 2015)", "Weekly free games (from 2015)"), o.FreeGames, on => { o.FreeGames = on; Rebuild(); }, 400, 24);
-            ft.interactable = G.YearF >= 2015;
+            UiKit.Header(left, Loc.T("Gebühren für Entwickler", "Fees for developers"), "iconDollar");
+            SliderRow(left, Loc.T("Grundgebühr", "Base fee"), 0, 50, (float)(o.Cut * 100), true, v => v.ToString("0") + " %", v => Stores.SetCut(v / 100.0), 200, 220);
+            UiKit.Toggle(left, Loc.T("Gebührenstaffel: große Spiele zahlen weniger (−3,5 Punkte im Schnitt)", "Tiered fee: big games pay less (−3.5 points on average)"), o.Tiered, on => { o.Tiered = on; Rebuild(); }, 520, 24);
+            UiKit.Toggle(left, Loc.T("Startbonus: neue Spiele 6 Monate ohne Gebühr", "Launch bonus: new games fee-free for 6 months"), o.FirstRun, on => { o.FirstRun = on; Rebuild(); }, 520, 24);
+            DropRow(left, Loc.T("Einstellgebühr je Spiel", "Listing fee per game"), Stores.ListingFees.Select(f => f == 0 ? Loc.T("keine", "none") : G.MoneyShort(f)).ToList(), o.ListingFee, i => { o.ListingFee = i; Rebuild(); }, 200, 200);
+            DropRow(left, Loc.T("Kuratierung", "Curation"), new List<string> { Loc.T("offen (alles erscheint)", "open (everything goes)"), Loc.T("Standard (Grundprüfung)", "standard (basic review)"), Loc.T("streng (nur gute Spiele)", "strict (quality only)") }, o.Curation, i => { o.Curation = i; Rebuild(); }, 200, 280);
+            UiKit.KV(left, Loc.T("Effektive Gebühr", "Effective fee"), "<b>" + G.Pct(Stores.EffectiveCut(), 1) + "</b>", 220, 13);
+
+            // ---------------------------------------------------- Kunden
+            UiKit.Separator(left);
+            UiKit.Header(left, Loc.T("Kunden & Preise", "Customers & prices"), "iconPlayer");
+            bool salesOk = o.Features[4] > 0;
+            var sd = DropRow(left, Loc.T("Sales", "Sales"), new List<string> { Loc.T("keine", "none"), Loc.T("Sommer & Winter", "summer & winter"), Loc.T("vierteljährlich", "quarterly"), Loc.T("ständig Flash-Sales", "constant flash sales") }, o.SaleFreq, i => { o.SaleFreq = i; Rebuild(); }, 200, 220);
+            sd.interactable = salesOk;
+            if (salesOk) SliderRow(left, Loc.T("Rabatt im Schnitt", "Average discount"), 10, 75, o.SaleDepth, true, v => v.ToString("0") + " %", v => o.SaleDepth = (int)v, 200, 200);
+            else UiKit.Label(left, Tbl.Gray(Loc.T("• Sales brauchen die Funktion „Sale-Aktionen“.", "• Sales need the \"Sale events\" feature.")), 11);
+            var rd = DropRow(left, Loc.T("Rückerstattungen", "Refunds"), new List<string> { Loc.T("keine", "none"), Loc.T("nur bei Defekt", "only if broken"), Loc.T("kulant (14 Tage, 2 Stunden)", "generous (14 days, 2 hours)") }, o.Refunds, i => { o.Refunds = i; Rebuild(); }, 200, 280);
+            if (o.Refunds == 2 && o.Features[6] == 0) UiKit.Label(left, Tbl.Red(Loc.T("• Ohne die Funktion „Rückerstattungen“ klappt die Abwicklung nicht – Kunden ärgern sich.", "• Without the \"Refunds\" feature processing fails – customers get annoyed.")), 11);
+            var rp = UiKit.Toggle(left, Loc.T("Regionalpreise (mehr Kunden in Schwellenländern)", "Regional pricing (more customers in emerging markets)"), o.RegionalPricing, on => { o.RegionalPricing = on; Rebuild(); }, 520, 24);
+            rp.interactable = o.Features[5] > 0;
+            UiKit.Toggle(left, Loc.T("DRM-frei wie GOG (Kunden mögen es, manche Publisher nicht)", "DRM-free like GOG (customers like it, some publishers don't)"), o.DrmFree, on => { o.DrmFree = on; Rebuild(); }, 520, 24);
+            var fq = DropRow(left, Loc.T("Gratisspiele", "Free games"), new List<string> { Loc.T("keine", "none"), Loc.T("monatlich", "monthly"), Loc.T("alle zwei Wochen", "every two weeks"), Loc.T("wöchentlich", "weekly") }, Stores.FreeGameFreq(), i => { o.FreeGameFreq = i; o.FreeGames = i > 0; Rebuild(); }, 200, 220);
+            fq.interactable = G.YearF >= 2015;
+            if (Stores.FreeGameFreq() > 0) DropRow(left, Loc.T("Art der Gratisspiele", "Kind of free games"), new List<string> { Loc.T("Indies (günstig)", "indies (cheap)"), Loc.T("AA-Spiele", "AA games"), Loc.T("große Hits (teuer, viele Konten)", "big hits (expensive, many accounts)") }, o.FreeGameTier, i => { o.FreeGameTier = i; Rebuild(); }, 200, 280);
+
+            // ---------------------------------------------------- Marketing & Erlöse
+            UiKit.Separator(left);
+            UiKit.Header(left, Loc.T("Marketing & Zusatzerlöse", "Marketing & extra income"), "iconMarketing");
+            SliderRow(left, Loc.T("Marketing im Monat", "Marketing per month"), 0, 20, (float)(o.MarketingMonthly / Math.Max(1, 100000 * Econ.Cpi())), true, v => G.MoneyShort(v * 100000 * Econ.Cpi()), v => o.MarketingMonthly = v * 100000 * Econ.Cpi(), 200, 200);
+            SliderRow(left, Loc.T("Partnerprogramm für Creator", "Creator affiliate programme"), 0, 10, (float)(o.Affiliate * 100), true, v => v.ToString("0") + Loc.T(" % vom Umsatz", "% of revenue"), v => o.Affiliate = v / 100.0, 200, 200);
+            UiKit.Toggle(left, Loc.T("Bezahlte Startseiten-Plätze (+2 % Erlös, Entwickler murren)", "Paid front page slots (+2% income, developers grumble)"), o.PaidPlacement, on => { o.PaidPlacement = on; Rebuild(); }, 520, 24);
+            var pm = UiKit.Toggle(left, Loc.T("Kostenpflichtige Mods im Workshop", "Paid mods in the workshop"), o.PaidMods, on => Result(Stores.SetPaidMods(on)), 520, 24);
+            pm.interactable = o.Features[3] > 0;
+
+            // ---------------------------------------------------- Funktionen
             UiKit.Separator(left);
             UiKit.Header(left, Loc.T("Funktionen", "Features"), "iconNewAufgaben");
             for (int i = 0; i < o.Features.Length; i++)
@@ -206,14 +238,23 @@ namespace Realwirtschaft.UI
                 }
             }
 
+            // ---------------------------------------------------- rechts: Zahlen, Wirkung, Exklusivtitel
             UiKit.Header(right, Loc.T("Zahlen", "Figures"), "iconFinanzJahr");
             UiKit.KV(right, Loc.T("Umsatz über den Store (Jahr)", "Store GMV (year)"), G.MoneyShort(o.GmvYear), 260);
-            UiKit.KV(right, Loc.T("Provisionen (Jahr)", "Commissions (year)"), Tbl.Green(G.MoneyShort(o.CommissionYear)), 260);
+            UiKit.KV(right, Loc.T("Provisionen & Zusatzerlöse (Jahr)", "Commissions & extra income (year)"), Tbl.Green(G.MoneyShort(o.CommissionYear)) + (o.ExtraIncomeYear > 0 ? Tbl.Gray(Loc.T($" (davon Zusatz {G.MoneyShort(o.ExtraIncomeYear)})", $" (extra {G.MoneyShort(o.ExtraIncomeYear)})")) : ""), 260);
             UiKit.KV(right, Loc.T("Kosten (Jahr)", "Costs (year)"), Tbl.Red(G.MoneyShort(o.CostYear)), 260);
-            UiKit.KV(right, Loc.T("Team im Monat", "Team per month"), G.MoneyShort(Stores.TeamCostMonthly()), 260);
-            UiKit.KV(right, Loc.T("Gesamt: Provisionen / Kosten", "Total: commissions / costs"), G.MoneyShort(o.CommissionTotal) + " / " + G.MoneyShort(o.CostTotal), 260);
-            if (o.UserHist.Count > 1) UiKit.LineChart(right, o.UserHist, 500, 130, UiKit.Blue, Loc.T("Konten je Monat", "Accounts per month"));
-            if (o.ProfitHist.Count > 1) UiKit.LineChart(right, o.ProfitHist, 500, 130, UiKit.Green, Loc.T("Ergebnis je Monat", "Result per month"));
+            if (o.RefundYear > 0) UiKit.KV(right, Loc.T("Erstattete Käufe (Jahr)", "Refunded purchases (year)"), G.MoneyShort(o.RefundYear), 260);
+            UiKit.KV(right, Loc.T("Team & Prüfung im Monat", "Team & review per month"), G.MoneyShort(Stores.TeamCostMonthly() + Stores.CurationCostMonthly()), 260);
+            UiKit.KV(right, Loc.T("Gesamt: Erlöse / Kosten", "Total: income / costs"), G.MoneyShort(o.CommissionTotal) + " / " + G.MoneyShort(o.CostTotal), 260);
+            Stores.Policy(out double catAdd, out double repAdd, out double churnAdd, out double growthAdd);
+            UiKit.Header(right, Loc.T("Wirkung deiner Bedingungen", "Effect of your terms"), "iconMarketAnalyse");
+            UiKit.KV(right, Loc.T("Anziehung auf Entwickler", "Pull on developers"), G.Colored((catAdd >= 0 ? "+" : "") + (catAdd * 100).ToString("0", Loc.Culture) + Loc.T(" Punkte Katalog", " points catalogue"), catAdd), 260, 13);
+            UiKit.KV(right, Loc.T("Ruf bei Entwicklern je Monat", "Developer reputation per month"), G.Colored((repAdd >= 0 ? "+" : "") + repAdd.ToString("0.0", Loc.Culture), repAdd), 260, 13);
+            UiKit.KV(right, Loc.T("Kundenwachstum je Monat", "Customer growth per month"), G.Colored((growthAdd >= 0 ? "+" : "") + (growthAdd * 100).ToString("0.00", Loc.Culture) + " %", growthAdd), 260, 13);
+            UiKit.KV(right, Loc.T("Abwanderung je Monat", "Churn per month"), G.Colored((churnAdd > 0 ? "+" : "") + (churnAdd * 100).ToString("0.00", Loc.Culture) + " %", -churnAdd), 260, 13);
+            if (Stores.SaleFactor() != 1) UiKit.KV(right, Loc.T("Umsatz diese Woche durch Sales", "Revenue this week from sales"), "×" + Stores.SaleFactor().ToString("0.00", Loc.Culture), 260, 13);
+            if (o.UserHist.Count > 1) UiKit.LineChart(right, o.UserHist, 480, 120, UiKit.Blue, Loc.T("Konten je Monat", "Accounts per month"));
+            if (o.ProfitHist.Count > 1) UiKit.LineChart(right, o.ProfitHist, 480, 120, UiKit.Green, Loc.T("Ergebnis je Monat", "Result per month"));
             if (!o.Active) return;
             UiKit.Header(right, Loc.T("Exklusivtitel einkaufen", "Buy exclusive titles"), "iconIP_Buy");
             var cands = Stores.NpcExclusiveCandidates().OrderByDescending(g => g.hype).Take(8).ToList();
@@ -222,7 +263,7 @@ namespace Realwirtschaft.UI
             {
                 var gg = g;
                 var r = UiKit.HBox(right, 26, 6);
-                UiKit.Label(r, g.GetNameSimple() + Tbl.Gray(" · " + G.PubName(g.developerID) + " · Hype " + g.hype.ToString("0")), 12, 330);
+                UiKit.Label(r, g.GetNameSimple() + Tbl.Gray(" · " + G.PubName(g.developerID) + " · Hype " + g.hype.ToString("0")), 12, -1);
                 UiKit.Button(r, G.MoneyShort(Stores.NpcExclusivePrice(g)), () => Result(Stores.BuyNpcExclusive(gg), Loc.T("Deal abgeschlossen.", "Deal signed.")), 130, 24);
             }
             if (o.Exclusives.Count > 0) UiKit.Para(right, Loc.T("Exklusiv bei dir: ", "Exclusive with you: ") + string.Join(", ", o.Exclusives.Select(id => G.Game(id)).Where(x => x).Select(x => x.GetNameSimple())), 12);
@@ -235,7 +276,7 @@ namespace Realwirtschaft.UI
             if (!Fairs.On) { Off(body, "Messen"); return; }
             var cols = UiKit.HBox(body, -1, 16); UiKit.LE(cols, -1, -1, 1, 1);
             var left = UiKit.VBox(cols, 3, 0, 520, 0);
-            var right = UiKit.VBox(cols, 4);
+            var right = UiKit.ScrollCol(cols);
             UiKit.Header(left, Loc.T("Kalender", "Calendar"), "iconFanEvent_Messe");
             foreach (int y in new[] { G.Year, G.Year + 1 })
                 foreach (var e in Fairs.Events(y))
@@ -326,21 +367,38 @@ namespace Realwirtschaft.UI
             if (!Streamers.On) { UiKit.Para(body, Loc.T("Streamer und Let's Plays spielen ab Mitte 2011 (Start von Twitch) eine Rolle. Bis dahin gibt es im Marketing schon die Kampagne „Top-Streamer“.", "Streamers and let's plays matter from mid-2011 (launch of Twitch). Until then marketing already offers the \"Top streamer\" campaign."), 13); return; }
             var cols = UiKit.HBox(body, -1, 16); UiKit.LE(cols, -1, -1, 1, 1);
             var left = UiKit.VBox(cols, 3, 0, 620, 0);
-            var right = UiKit.VBox(cols, 4);
-            UiKit.Header(left, Loc.T("Szene", "Scene"), "iconMAR_Streamer");
-            Tbl.Head(left, Loc.T("Name", "Name"), 150, Loc.T("Stil", "Style"), 130, Loc.T("Follower", "Followers"), 80, Loc.T("Zuschauer", "Viewers"), 70, Loc.T("Spielt", "Playing"), 170);
+            var right = UiKit.ScrollCol(cols);
+            var hr = UiKit.HBox(left, 30, 8);
+            UiKit.Header(hr, Loc.T("Szene", "Scene"), "iconMAR_Streamer");
+            UiKit.Dropdown(hr, new[] { Loc.T("Alle", "All"), Loc.T("Deutschsprachig", "German-speaking"), Loc.T("International", "International"), Loc.T("Twitch", "Twitch"), Loc.T("YouTube", "YouTube"), Loc.T("Nachwuchs (fiktiv)", "Newcomers (fictional)") },
+                _streamFilter, v => { _streamFilter = v; Rebuild(); }, 190, 26);
+            var all = Streamers.Ranked.ToList();
+            IEnumerable<Streamer> list = all;
+            switch (_streamFilter)
+            {
+                case 1: list = all.Where(x => x.German); break;
+                case 2: list = all.Where(x => !x.German); break;
+                case 3: list = all.Where(x => Streamers.IsReal(x) && x.Platform == "Twitch"); break;
+                case 4: list = all.Where(x => Streamers.IsReal(x) && x.Platform == "YouTube"); break;
+                case 5: list = all.Where(x => !Streamers.IsReal(x)); break;
+            }
+            var shown = list.ToList();
+            UiKit.Label(left, Tbl.Gray(Loc.T($"{shown.Count} von {all.Count} aktiven Creatorn · {all.Count(Streamers.IsReal)} echte, {all.Count(x => !Streamers.IsReal(x))} fiktiver Nachwuchs", $"{shown.Count} of {all.Count} active creators · {all.Count(Streamers.IsReal)} real, {all.Count(x => !Streamers.IsReal(x))} fictional newcomers")), 11, -1);
+            Tbl.Head(left, Loc.T("Name", "Name"), 150, Loc.T("Land", "Country"), 60, Loc.T("Stil", "Style"), 110, Loc.T("Follower", "Followers"), 75, Loc.T("Zuschauer", "Viewers"), 65, Loc.T("Spielt", "Playing"), 140);
             UiKit.Scroll(left, out var c, 2);
-            foreach (var s in Streamers.Ranked.Take(40))
+            foreach (var s in shown.Take(160))
             {
                 var ss = s;
                 var cur = G.Game(s.CurrentGame);
                 bool mine = cur && (cur.developerID == G.PlayerId || cur.publisherID == G.PlayerId);
                 var r = UiKit.Row(c, 24, () => { _streamer = ss.Id; Rebuild(); }, s.Id == _streamer);
-                Tbl.Cell(r, (s.Id == _streamer ? "<b>" : "") + s.Name + (s.Id == _streamer ? "</b>" : "") + (s.German ? Tbl.Gray(" DE") : ""), 150);
-                Tbl.Cell(r, Streamers.StyleName(s.Style), 130);
-                Tbl.Cell(r, G.Num(s.Followers), 80, true);
-                Tbl.Cell(r, G.Num(s.AvgViewers), 70, true);
-                Tbl.Cell(r, cur ? (mine ? Tbl.Green(cur.GetNameSimple()) : cur.GetNameSimple()) : "–", 170);
+                string plat = Streamers.IsReal(s) ? Tbl.Gray(s.Platform == "YouTube" ? " YT" : " TTV") : Tbl.Gray(Loc.T(" neu", " new"));
+                Tbl.Cell(r, (s.Id == _streamer ? "<b>" : "") + s.Name + (s.Id == _streamer ? "</b>" : "") + plat, 150);
+                Tbl.Cell(r, Streamers.CountryOf(s), 60);
+                Tbl.Cell(r, Streamers.StyleName(s.Style), 110);
+                Tbl.Cell(r, G.Num(s.Followers), 75, true);
+                Tbl.Cell(r, G.Num(s.AvgViewers), 65, true);
+                Tbl.Cell(r, cur ? (mine ? Tbl.Green(cur.GetNameSimple()) : cur.GetNameSimple()) : "–", 140);
             }
 
             UiKit.Header(right, Loc.T("Deine Spiele bei Streamern", "Your games on stream"), "iconMAR_Streamer");
@@ -357,7 +415,17 @@ namespace Realwirtschaft.UI
                 var sel = Streamers.ById(_streamer);
                 if (sel != null && g.isOnMarket) UiKit.Button(r, Loc.T("Sponsern ", "Sponsor ") + G.MoneyShort(Streamers.SponsorCost(sel)), () => Result(Streamers.Sponsor(sel, gg), Loc.T("Stream gebucht.", "Stream booked.")), 150, 24, sel.Name);
             }
-            if (Streamers.ById(_streamer) == null) UiKit.Para(right, Tbl.Gray(Loc.T("Links einen Streamer anklicken, um einen gesponserten Stream zu buchen.", "Click a streamer on the left to book a sponsored stream.")), 11);
+            var selS = Streamers.ById(_streamer);
+            if (selS == null) UiKit.Para(right, Tbl.Gray(Loc.T("Links einen Streamer anklicken, um einen gesponserten Stream zu buchen.", "Click a streamer on the left to book a sponsored stream.")), 11);
+            else
+            {
+                UiKit.Separator(right);
+                UiKit.Header(right, selS.Name, "iconPlayer");
+                UiKit.KV(right, Loc.T("Herkunft · Plattform", "Origin · platform"), Streamers.CountryName(Streamers.CountryOf(selS)) + " · " + (Streamers.IsReal(selS) ? selS.Platform : Loc.T("fiktiver Nachwuchs", "fictional newcomer")), 240);
+                UiKit.KV(right, Loc.T("Stil · aktiv seit", "Style · active since"), Streamers.StyleName(selS.Style) + " · " + selS.StartYear, 240);
+                UiKit.KV(right, Loc.T("Verhältnis zu dir", "Relationship"), $"{selS.Mood:0}/100" + (selS.Sponsored > 0 ? Loc.T($" · {selS.Sponsored} gesponserte Streams", $" · {selS.Sponsored} sponsored streams") : ""), 240);
+                UiKit.KV(right, Loc.T("Preis gesponserter Stream", "Sponsored stream price"), G.MoneyShort(Streamers.SponsorCost(selS)), 240);
+            }
             UiKit.Separator(right);
             bool prog = Streamers.ProgramActive;
             UiKit.Toggle(right, Loc.T($"Creator-Programm ({G.MoneyShort(Streamers.ProgramCostMonthly())} im Monat)", $"Creator programme ({G.MoneyShort(Streamers.ProgramCostMonthly())} per month)"), prog, on => Result(Streamers.ToggleProgram()), 460, 24);
@@ -371,7 +439,7 @@ namespace Realwirtschaft.UI
             if (!Auctions.On) { Off(body, "Insolvenzauktionen"); return; }
             var cols = UiKit.HBox(body, -1, 16); UiKit.LE(cols, -1, -1, 1, 1);
             var left = UiKit.VBox(cols, 3, 0, 440, 0);
-            var right = UiKit.VBox(cols, 4);
+            var right = UiKit.ScrollCol(cols);
             UiKit.Header(left, Loc.T("Laufende Verfahren", "Open proceedings"), "iconIP_Buy");
             var open = Auctions.Open.ToList();
             if (open.Count == 0) UiKit.Para(left, Tbl.Gray(Loc.T("Gerade keine Insolvenzauktion.", "No insolvency auction right now.")), 13);

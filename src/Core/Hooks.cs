@@ -43,6 +43,7 @@ namespace Realwirtschaft
         static void Postfix(int i)
         {
             G.TryFind();
+            Feat.CancelPending();
             State.Load(i);
         }
     }
@@ -53,7 +54,9 @@ namespace Realwirtschaft
         static void Postfix()
         {
             G.TryFind();
-            if (G.Ready && !G.M.multiplayer) State.NewGame();
+            if (G.Ready && !G.M.multiplayer) State.NewGame(true);
+            Feat.CancelPending();
+            try { UI.Windows.Features.Close(); } catch { }
         }
     }
 

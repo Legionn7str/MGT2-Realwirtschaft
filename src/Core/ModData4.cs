@@ -138,6 +138,13 @@ namespace Realwirtschaft
         public int Review = -1;
         public int BonusTarget;         // seit 1.5: Wertungsbonus für das Studio (0 = keiner)
         public double BonusPct;         // Anteil am Budget
+        public int MinRating;           // seit 1.6: Mindestwertung für die Veröffentlichung (0 = keine)
+        public int TestScore = -1;      // Testwertung bei Fertigstellung
+        public int Extensions, Restarts, Handovers;
+        public bool InHouse;            // vom eigenen Studio übernommen
+        public bool MinWaived;          // trotz verfehlter Mindestwertung freigegeben
+        public double InHouseWeekly;    // Kosten je Woche der eigenen Fertigstellung
+        public double InHouseBonus;     // Qualitätsgewinn durch das eigene Studio
         public long LastUmsatz;
         public double RoyaltyPaid;      // Modell 0: an das Studio gezahlt; Modell 1: an dich gezahlt
         public double RevenueTotal;

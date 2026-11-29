@@ -1,0 +1,161 @@
+using System;
+using System.Collections.Generic;
+using System.Linq;
+using BepInEx.Configuration;
+
+namespace Realwirtschaft
+{
+    /// <summary>Schalter eines Mod-Systems. Wert je Spielstand, Vorgabe aus der Config.</summary>
+    public sealed class BOpt
+    {
+        public readonly ConfigEntry<bool> Entry;
+        public readonly string Section, Key, Desc;
+        public BOpt(ConfigEntry<bool> e, string sec, string key, string desc) { Entry = e; Section = sec; Key = key; Desc = desc; }
+        public bool Value => Feat.Get(this);
+        public bool Default => Entry.Value;
+    }
+
+    /// <summary>Zahlenwert (Stärke, Skalierung). Wert je Spielstand, Vorgabe aus der Config.</summary>
+    public sealed class FOpt
+    {
+        public readonly ConfigEntry<float> Entry;
+        public readonly string Section, Key, Desc;
+        public readonly float Min, Max;
+        public FOpt(ConfigEntry<float> e, string sec, string key, string desc, float min, float max) { Entry = e; Section = sec; Key = key; Desc = desc; Min = min; Max = max; }
+        public float Value => Feat.Get(this);
+        public float Default => Entry.Value;
+    }
+
+    /// <summary>
+    /// Features je Spielstand (seit 1.6): Vor dem Spielstart lassen sich alle Systeme im Menü „Neues Spiel“ an- und ausschalten.
+    /// Mit dem Spielstand werden die Werte festgeschrieben und sind danach nicht mehr änderbar. Ältere Spielstände übernehmen
+    /// beim ersten Laden die Werte der Config; Systeme, die in einer neueren Version dazukommen, ebenfalls.
+    /// </summary>
+    public static class Feat
+    {
+        public static readonly List<BOpt> Bools = new List<BOpt>();
+        public static readonly List<FOpt> Floats = new List<FOpt>();
+
+        /// <summary>Auswahl im Menü „Neues Spiel“ (gilt für den nächsten neuen Spielstand).</summary>
+        public static readonly Dictionary<string, bool> PendingB = new Dictionary<string, bool>();
+        public static readonly Dictionary<string, float> PendingF = new Dictionary<string, float>();
+        public static bool PendingActive;
+
+        public static bool Get(BOpt o)
+        {
+            var s = State.S;
+            if (PendingActive && PendingB.TryGetValue(o.Key, out var p)) return p;
+            if (s != null && s.FeatB != null && s.FeatB.TryGetValue(o.Key, out var v)) return v;
+            return o.Entry.Value;
+        }
+
+        public static float Get(FOpt o)
+        {
+            var s = State.S;
+            if (PendingActive && PendingF.TryGetValue(o.Key, out var p)) return p;
+            if (s != null && s.FeatF != null && s.FeatF.TryGetValue(o.Key, out var v)) return v;
+            return o.Entry.Value;
+        }
+
+        /// <summary>Menü „Neues Spiel“ geöffnet: Auswahl mit den Vorgaben der Config beginnen.</summary>
+        public static void BeginPending()
+        {
+            if (PendingActive) return;
+            PendingB.Clear(); PendingF.Clear();
+            foreach (var o in Bools) PendingB[o.Key] = o.Entry.Value;
+            foreach (var o in Floats) PendingF[o.Key] = o.Entry.Value;
+            PendingActive = true;
+        }
+
+        public static void CancelPending() { PendingActive = false; }
+
+        /// <summary>Werte in den Spielstand schreiben. <paramref name="fresh"/>: neues Spiel aus dem Menü (Auswahl übernehmen).</summary>
+        public static void Snapshot(ModState s, bool fresh)
+        {
+            if (s == null) return;
+            bool usePending = fresh && PendingActive;
+            if (s.FeatB == null) s.FeatB = new Dictionary<string, bool>();
+            if (s.FeatF == null) s.FeatF = new Dictionary<string, float>();
+            int added = 0;
+            foreach (var o in Bools)
+            {
+                if (s.FeatB.ContainsKey(o.Key) && !usePending) continue;
+                s.FeatB[o.Key] = usePending && PendingB.TryGetValue(o.Key, out var p) ? p : o.Entry.Value;
+                added++;
+            }
+            foreach (var o in Floats)
+            {
+                if (s.FeatF.ContainsKey(o.Key) && !usePending) continue;
+                s.FeatF[o.Key] = usePending && PendingF.TryGetValue(o.Key, out var p) ? p : o.Entry.Value;
+                added++;
+            }
+            if (fresh) PendingActive = false;
+            if (added > 0)
+                Plugin.Log.LogInfo($"Features für diesen Spielstand festgeschrieben ({added} Werte{(usePending ? ", Auswahl aus dem Menü Neues Spiel" : ", Vorgabe aus der Config")}): "
+                    + string.Join(", ", Bools.Where(o => !s.FeatB[o.Key]).Select(o => o.Key).DefaultIfEmpty("alle Systeme an")));
+        }
+
+        // ------------------------------------------------------------ Anzeige
+        static readonly Dictionary<string, string[]> Names = new Dictionary<string, string[]>
+        {
+            { "Aktienmarkt", new[] { "Börse, Aktien & CEOs", "Stock market & CEOs" } },
+            { "TochterfirmenSteuerung", new[] { "Tochterfirmen nur auf Auftrag", "Subsidiaries on order only" } },
+            { "Finanzierungsrunden", new[] { "Finanzierungsrunden", "Funding rounds" } },
+            { "GamepassLizenzen", new[] { "Gamepass-Lizenzen", "Game pass licensing" } },
+            { "Katalog", new[] { "Katalog & Comeback-Updates", "Back catalogue & updates" } },
+            { "KatalogAuchFuerNPC", new[] { "Katalog auch für NPC-Spiele", "Catalogue for NPC games" } },
+            { "Steuern", new[] { "Unternehmenssteuern", "Corporate taxes" } },
+            { "Lohnnebenkosten", new[] { "Lohnnebenkosten", "Payroll taxes" } },
+            { "PersonalUndTarif", new[] { "Personal & Tarif", "Staff & wages" } },
+            { "Konjunktur", new[] { "Konjunktur", "Economic cycles" } },
+            { "PrognoseRatingAnleihen", new[] { "Prognose, Rating & Anleihen", "Guidance, rating & bonds" } },
+            { "Vorstand", new[] { "Vorstand & Manager", "Board & executives" } },
+            { "AktivereRivalen", new[] { "Aktivere Rivalen", "More active rivals" } },
+            { "StudioStandorte", new[] { "Studios an echten Standorten", "Studios at real locations" } },
+            { "Releasekalender", new[] { "Releasekalender", "Release calendar" } },
+            { "CrowdfundingUndPublishing", new[] { "Crowdfunding & Publishing-Vorschuss", "Crowdfunding & publishing advances" } },
+            { "PlattformUndAbodienste", new[] { "Plattform-Deals & Abodienste", "Platform deals & subscriptions" } },
+            { "Seasons", new[] { "Seasons & Live-Service", "Seasons & live service" } },
+            { "Jugendschutz", new[] { "Jugendschutz je Land", "Age ratings per country" } },
+            { "Belegschaft", new[] { "Belegschaft: Entlassungen, Remote, Aktien", "Workforce: layoffs, remote, equity" } },
+            { "Rechtsstreitigkeiten", new[] { "Rechtsstreitigkeiten", "Lawsuits" } },
+            { "RankingUndJahresbericht", new[] { "Branchenranking & Jahresbericht", "Industry ranking & annual report" } },
+            { "Halbleiter", new[] { "Halbleitersparte", "Semiconductor division" } },
+            { "Auslagerung", new[] { "Auslagerung", "Outsourcing" } },
+            { "PCStores", new[] { "PC-Stores & eigener Store", "PC stores & own store" } },
+            { "KonsolenUndMobileStores", new[] { "Konsolen- & Mobile-Store-Gebühren", "Console & mobile store fees" } },
+            { "SteamGehoertZuValve", new[] { "Steam gehört zu Valve", "Steam belongs to Valve" } },
+            { "Messen", new[] { "Messen & Ankündigungen", "Fairs & announcements" } },
+            { "GameAwards", new[] { "Game Awards", "Game awards" } },
+            { "Streamer", new[] { "Streamer & Let's Plays", "Streamers & let's plays" } },
+            { "EchteStreamer", new[] { "Echte Streamer (Namen & Reichweiten)", "Real streamers (names & reach)" } },
+            { "Insolvenzauktionen", new[] { "Insolvenzauktionen", "Insolvency auctions" } },
+            { "Wertungsboni", new[] { "Wertungsboni", "Rating bonuses" } },
+            { "ESport", new[] { "E-Sport", "Esports" } },
+            { "KonzernAbteilungen", new[] { "Konzern-Marketing & Rechtsabteilung", "Corporate marketing & legal" } },
+            { "Kostendeckel", new[] { "Kostendeckel (AAAA max. 2 Mrd. $)", "Cost cap (AAAA max $2bn)" } },
+            { "Lohnindex", new[] { "Lohnindex (Inflation)", "Wage index (inflation)" } },
+            { "KonjunkturStaerke", new[] { "Stärke der Konjunktur", "Economic cycle strength" } },
+            { "LohnindexStaerke", new[] { "Stärke des Lohnindex", "Wage index strength" } },
+            { "BudgetSkalierung", new[] { "Skalierung der Richtbudgets", "Reference budget scale" } },
+            { "EntwicklungszeitSkalierung", new[] { "Skalierung der Entwicklungszeit", "Development time scale" } },
+            { "Boersenvolatilitaet", new[] { "Börsenvolatilität", "Stock volatility" } },
+            { "KatalogVerkaufsSkalierung", new[] { "Katalogverkäufe", "Catalogue sales" } },
+        };
+
+        public static string Name(string key) => Names.TryGetValue(key, out var n) ? (Loc.De ? n[0] : n[1]) : key;
+
+        /// <summary>Gruppen für die Anzeige.</summary>
+        public static readonly string[][] Groups =
+        {
+            new[] { "Wirtschaft & Börse", "Economy & stock market", "Aktienmarkt", "Finanzierungsrunden", "PrognoseRatingAnleihen", "Konjunktur", "Steuern", "Lohnnebenkosten", "AktivereRivalen", "RankingUndJahresbericht", "Insolvenzauktionen" },
+            new[] { "Konzern & Personal", "Group & staff", "TochterfirmenSteuerung", "StudioStandorte", "Vorstand", "KonzernAbteilungen", "PersonalUndTarif", "Belegschaft", "Rechtsstreitigkeiten", "Jugendschutz", "Halbleiter", "Auslagerung" },
+            new[] { "Spiele & Vertrieb", "Games & distribution", "Katalog", "KatalogAuchFuerNPC", "GamepassLizenzen", "PlattformUndAbodienste", "Seasons", "Releasekalender", "CrowdfundingUndPublishing", "Wertungsboni", "PCStores", "KonsolenUndMobileStores", "SteamGehoertZuValve" },
+            new[] { "Branche & Medien", "Industry & media", "Messen", "GameAwards", "Streamer", "EchteStreamer", "ESport" },
+            new[] { "Realismus", "Realism", "Lohnindex", "Kostendeckel", "KonjunkturStaerke", "LohnindexStaerke", "BudgetSkalierung", "EntwicklungszeitSkalierung", "Boersenvolatilitaet", "KatalogVerkaufsSkalierung" },
+        };
+
+        public static BOpt BoolByKey(string k) => Bools.FirstOrDefault(o => o.Key == k);
+        public static FOpt FloatByKey(string k) => Floats.FirstOrDefault(o => o.Key == k);
+    }
+}
