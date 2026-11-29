@@ -70,7 +70,7 @@ namespace Realwirtschaft
         public static double RawScore(gameScript g)
         {
             if (!g || g.inDevelopment) return 0;
-            if (!g.isOnMarket && g.weeksOnMarket <= 0) return 0;
+            if (!Available(g) && g.weeksOnMarket <= 0) return 0;
             if (g.arcade || g.typ_bundle || g.typ_budget || g.typ_addon || g.typ_mmoaddon || g.typ_bundleAddon) return 0;
             double gw = Math.Max(Gw(g.maingenre), 0.6 * Gw(g.subgenre));
             if (gw < 0.05) return 0;
@@ -91,10 +91,16 @@ namespace Realwirtschaft
             double players = g.gameTyp > 0 ? Math.Max(g.abonnements, g.sellsTotal * 0.15) : g.sellsTotal;
             double baseP = G.Clamp(Math.Log10(1 + Math.Max(0, players)) / 7.0, 0, 1.15);
             double age;
-            if (!g.isOnMarket) age = 0.08;
-            else if (g.gameTyp > 0) age = 1;
-            else { double yrs = g.weeksOnMarket / 48.0; age = yrs < 1.5 ? 1 : Math.Pow(0.82, yrs - 1.5); }
+            if (!Available(g)) age = 0.08;
+            else if (g.gameTyp > 0) age = g.isOnMarket ? 1 : 0.85;
+            else
+            {
+                double yrs = g.weeksOnMarket / 48.0;
+                if (!g.isOnMarket) yrs = Math.Max(yrs, G.YearF - (g.date_year + g.date_month / 12.0));   // im Katalog läuft die Zeit weiter
+                age = yrs < 1.5 ? 1 : Math.Pow(0.82, yrs - 1.5);
+            }
             if (F(84)) age = Math.Max(age, 0.5);                  // E-Sport-Modus hält die Szene länger
+            age = Math.Max(age, LeagueKeepAlive(g));                // eine gut geführte Liga hält das Spiel in der Szene
             return G.Clamp(100 * gw * mp * q * baseP * age, 0, 100);
         }
 
@@ -109,7 +115,7 @@ namespace Realwirtschaft
             _score.Clear();
             foreach (var g in G.AllGames)
             {
-                if (!g || g.inDevelopment || (!g.isOnMarket && !Mine(g))) continue;
+                if (!g || g.inDevelopment || (!Available(g) && !Mine(g))) continue;
                 double r = RawScore(g);
                 if (r <= 0.5) continue;
                 if (Mine(g) && E != null && E.Games.TryGetValue(g.myID, out var eg)) r = G.Clamp(r * (0.8 + 0.4 * eg.Scene / 100.0), 0, 100);
@@ -133,7 +139,13 @@ namespace Realwirtschaft
 
         static bool Mine(gameScript g) => g && (g.developerID == G.PlayerId || g.publisherID == G.PlayerId);
 
-        public static IEnumerable<gameScript> OwnEligible() => G.AllGames.Where(g => Mine(g) && g.isOnMarket && !g.inDevelopment && Score(g) >= 3).OrderByDescending(Score);
+        /// <summary>Spiel ist aus dem Kerngeschäft in den Katalog gewechselt und wird dort weiter verkauft.</summary>
+        public static bool InCatalog(gameScript g) => g && !g.isOnMarket && Cfg.Catalog.Value && S?.Catalog != null && S.Catalog.TryGetValue(g.myID, out var e) && !e.Withdrawn;
+        /// <summary>Im Handel – im Kerngeschäft oder im Katalog. Nur zurückgezogene oder verschwundene Spiele zählen nicht.</summary>
+        public static bool Available(gameScript g) => g && !g.inDevelopment && (g.isOnMarket || InCatalog(g));
+        public static string StatusName(gameScript g) => !g ? "–" : g.isOnMarket ? Loc.T("Kerngeschäft", "front catalogue") : InCatalog(g) ? Loc.T("Katalog", "back catalogue") : Loc.T("zurückgezogen", "withdrawn");
+
+        public static IEnumerable<gameScript> OwnEligible() => G.AllGames.Where(g => Mine(g) && Available(g) && Score(g) >= 3).OrderByDescending(Score);
 
         public static EsGame Info(gameScript g)
         {
@@ -280,7 +292,7 @@ namespace Realwirtschaft
         public static string PlanEvent(gameScript g, int tier, double prize, bool crowd)
         {
             if (!On) return Loc.T("E-Sport ist in diesem Spielstand aus oder es ist noch zu früh (ab 1980).", "Esports is off in this save or it is too early (from 1980).");
-            if (!g || !Mine(g) || !g.isOnMarket) return Loc.T("Nur eigene Spiele im Handel.", "Only your own games on the market.");
+            if (!g || !Mine(g) || !Available(g)) return Loc.T("Nur eigene Spiele im Handel (Kerngeschäft oder Katalog).", "Only your own games on sale (front or back catalogue).");
             if (tier < 0 || tier > 3) return "?";
             if (G.Year < TierFrom[tier]) return Loc.T($"{TierName(tier)} gibt es erst ab {TierFrom[tier]}.", $"{TierName(tier)} only from {TierFrom[tier]}.");
             double sc = Score(g);
@@ -319,6 +331,16 @@ namespace Realwirtschaft
             }
         }
 
+        /// <summary>Preisgeld eines geplanten Turniers erhöhen (straffrei, wird am Turniertag fällig).</summary>
+        public static string RaiseEventPrize(EsEvent ev, double pct)
+        {
+            if (ev == null || ev.Status != 0 || pct <= 0) return Loc.T("Nicht mehr möglich.", "Not possible anymore.");
+            ev.PrizePool *= 1 + pct;
+            var g = G.Game(ev.GameId);
+            if (g) { g.AddHype(0.5f); if (g.hype > 100) g.hype = 100; }
+            return null;
+        }
+
         public static string CancelEvent(EsEvent ev)
         {
             if (ev == null || ev.Status != 0) return Loc.T("Nicht mehr möglich.", "Not possible anymore.");
@@ -331,7 +353,7 @@ namespace Realwirtschaft
         static void RunEvent(EsEvent ev)
         {
             var g = G.Game(ev.GameId);
-            if (!g || !g.isOnMarket) { ev.Status = 2; News.Add(Loc.T($"{ev.Name} fällt aus – das Spiel ist nicht mehr im Handel.", $"{ev.Name} is off – the game is no longer on sale."), News.Own, G.PlayerId); return; }
+            if (!Available(g)) { ev.Status = 2; News.Add(Loc.T($"{ev.Name} fällt aus – das Spiel wurde zurückgezogen.", $"{ev.Name} is off – the game was withdrawn."), News.Own, G.PlayerId); return; }
             var eg = Info(g);
             Forecast(g, ev.Tier, ev.PrizePool, ev.Crowdfunded, out double peak, out double hours, out _, out _);
             peak *= G.Rand(0.8, 1.2); hours = peak * 0.45 * TierHours[ev.Tier];
@@ -387,7 +409,7 @@ namespace Realwirtschaft
         static readonly double[] FormatView = { 0.08, 0.25, 0.45 };
         static readonly double[] FormatHours = { 4, 10, 14 };
         static readonly double[] FormatShare = { 0, 0.2, 0.4 };
-        static readonly double[] FormatMinScore = { 10, 20, 40 };
+        public static readonly double[] FormatMinScore = { 10, 20, 40 };
 
         public static string FormatName(int f)
         {
@@ -415,12 +437,42 @@ namespace Realwirtschaft
             return EsportData.ActiveOrgs(G.Year).Count(o => fair * (0.6 + OrgStrength(o) / 100.0 * 0.8) >= fee);
         }
 
+        /// <summary>Disziplinen einer Liga (ältere Spielstände: nur das Hauptspiel).</summary>
+        public static List<int> Disc(EsLeague lg)
+        {
+            if (lg.GameIds == null) lg.GameIds = new List<int>();
+            if (lg.GameIds.Count == 0 && lg.GameId >= 0) lg.GameIds.Add(lg.GameId);
+            return lg.GameIds;
+        }
+
+        public static List<gameScript> LeagueGames(EsLeague lg) => Disc(lg).Select(G.Game).Where(x => x).ToList();
+        public static EsLeague LeagueOf(int gameId) => E?.Leagues.FirstOrDefault(l => l.Active && Disc(l).Contains(gameId));
+        public static bool InLeague(int gameId) => LeagueOf(gameId) != null;
+
+        /// <summary>Eine gut geführte Liga hält ihr Spiel in der Szene: Untergrenze für den Altersfaktor der Eignung.</summary>
+        static double LeagueKeepAlive(gameScript g)
+        {
+            if (E == null) return 0;
+            var lg = LeagueOf(g.myID);
+            if (lg == null) return 0;
+            double scene = E.Games.TryGetValue(g.myID, out var eg) ? eg.Scene : 0;
+            if (!Available(g)) return G.Clamp(0.15 + 0.3 * lg.Rep / 100.0, 0, 0.45);
+            double f = G.Clamp(0.35 + 0.5 * lg.Rep / 100.0 * (0.5 + 0.5 * scene / 100.0), 0, 0.85);
+            return g.isOnMarket ? f : f * 0.92;                 // Katalogspiele: kaum schwächer
+        }
+
+        static double ProdF(EsLeague lg) => Math.Pow(G.Clamp(lg.Budget, 0.5, 3), 0.35);
+        public static double LeagueWeeklyCost(EsLeague lg) => LeagueWeeklyCost(lg.Format) * (1 + 0.5 * Math.Max(0, Disc(lg).Count - 1)) * G.Clamp(lg.Budget, 0.5, 3);
+        public static double TeamShare(EsLeague lg) => Math.Min(0.85, FormatShare[lg.Format] * G.Clamp(lg.Support, 0.5, 3));
+        public static double SeasonMinPrize(EsLeague lg) => MinSeasonPrize(lg.Format) * (1 + 0.3 * Math.Max(0, Disc(lg).Count - 1));
+        public static double TraditionBonus(EsLeague lg) => Math.Min(10, lg.Seasons * 0.8);
+
         public static string CreateLeague(gameScript g, int format, int slots, double prize, double fee)
         {
             if (!On) return Loc.T("E-Sport ist in diesem Spielstand aus.", "Esports is off in this save.");
-            if (!g || !Mine(g) || !g.isOnMarket) return Loc.T("Nur eigene Spiele im Handel.", "Only your own games on the market.");
+            if (!g || !Mine(g) || !Available(g)) return Loc.T("Nur eigene Spiele im Handel (Kerngeschäft oder Katalog).", "Only your own games on sale (front or back catalogue).");
             if (G.Year < FormatFrom[format]) return Loc.T($"{FormatName(format)} gibt es erst ab {FormatFrom[format]}.", $"{FormatName(format)} only from {FormatFrom[format]}.");
-            if (E.Leagues.Any(l => l.Active && l.GameId == g.myID)) return Loc.T("Für dieses Spiel läuft schon eine Liga.", "This game already has a league.");
+            if (InLeague(g.myID)) return Loc.T("Dieses Spiel ist schon Teil einer Liga.", "This game is already part of a league.");
             double sc = Score(g);
             if (sc < FormatMinScore[format]) return Loc.T($"E-Sport-Eignung {sc:0} reicht nicht (nötig {FormatMinScore[format]:0}).", $"Esports score {sc:0} is not enough (needs {FormatMinScore[format]:0}).");
             var eg = Info(g);
@@ -428,6 +480,7 @@ namespace Realwirtschaft
             prize = Math.Max(prize, MinSeasonPrize(format));
             slots = format == 0 ? 16 : G.Clamp(slots, 8, format == 1 ? 12 : 20);
             var lg = new EsLeague { Id = E.NextId++, GameId = g.myID, GameName = g.GetNameSimple(), Format = format, Slots = slots, PrizePool = prize, StartYear = G.Year, FranchiseFee = format == 2 ? fee : 0 };
+            lg.GameIds.Add(g.myID);
             lg.Name = g.GetNameSimple() + (format == 0 ? " Open Circuit" : format == 1 ? " Pro League" : " League");
             var orgs = EsportData.ActiveOrgs(G.Year).OrderByDescending(o => OrgStrength(o) + G.Rand(-10, 10)).ToList();
             if (format == 2)
@@ -458,10 +511,136 @@ namespace Realwirtschaft
             return null;
         }
 
+        // ---------------------------------------------------------------- Disziplinen und Titelwechsel
+        public static double AddDisciplineCost(EsLeague lg) => LeagueWeeklyCost(lg.Format) * 4 * G.Clamp(lg.Budget, 0.5, 3);
+
+        static bool SameIp(gameScript a, gameScript b) => a && b && a.mainIP >= 0 && a.mainIP == b.mainIP;
+
+        public static IEnumerable<gameScript> DisciplineCandidates(EsLeague lg) =>
+            OwnEligible().Where(x => !InLeague(x.myID) && Score(x) >= FormatMinScore[lg.Format] * 0.6);
+
+        public static string AddDiscipline(EsLeague lg, gameScript g)
+        {
+            if (lg == null || !lg.Active) return Loc.T("Liga läuft nicht.", "League not running.");
+            if (!g || !Mine(g) || !Available(g)) return Loc.T("Nur eigene Spiele im Handel (Kerngeschäft oder Katalog).", "Only your own games on sale (front or back catalogue).");
+            if (InLeague(g.myID)) return Loc.T("Das Spiel ist schon Teil einer Liga.", "The game is already part of a league.");
+            if (Disc(lg).Count >= 6) return Loc.T("Höchstens 6 Disziplinen je Liga.", "At most 6 disciplines per league.");
+            if (Score(g) < FormatMinScore[lg.Format] * 0.6) return Loc.T($"E-Sport-Eignung {Score(g):0} reicht für diese Liga nicht (nötig {FormatMinScore[lg.Format] * 0.6:0}).", $"Esports score {Score(g):0} is not enough for this league (needs {FormatMinScore[lg.Format] * 0.6:0}).");
+            double c = AddDisciplineCost(lg);
+            if (!G.CanPay(c)) return Loc.T("Nicht genug Geld.", "Not enough money.");
+            CostMkt(c, "esport.league"); lg.CostYear += c; lg.CostTotal += c;
+            var games = LeagueGames(lg);
+            double bestScene = games.Count > 0 ? games.Max(x => Info(x).Scene) : 0;
+            var eg = Info(g);
+            eg.Scene = G.Clamp(Math.Max(eg.Scene, eg.Scene + bestScene * 0.3), 0, 100);          // die Community zieht mit
+            if (games.Any(x => SameIp(x, g))) lg.Rep = G.Clamp(lg.Rep + 2, 0, 100);
+            Disc(lg).Add(g.myID);
+            g.AddHype(2 + lg.Format * 2); if (g.hype > 100) g.hype = 100;
+            string msg = Loc.T($"{lg.Name}: „{g.GetNameSimple()}“ kommt als neue Disziplin dazu.", $"{lg.Name}: \"{g.GetNameSimple()}\" joins as a new discipline.");
+            lg.Changes.Add(G.MonthYear(G.Now) + ": " + msg);
+            News.Add(msg, News.Own, G.PlayerId, true);
+            return null;
+        }
+
+        /// <summary>Disziplin entfernen. Kostenlos, wenn das Spiel nicht mehr im Handel ist oder kaum noch Zuschauer zieht.</summary>
+        public static bool RemoveIsFree(EsLeague lg, gameScript g) => !g || !g.isOnMarket || Score(g) < FormatMinScore[lg.Format] * 0.5;   // Katalogspiele kostenlos herausnehmen
+
+        public static string RemoveDiscipline(EsLeague lg, int gameId, bool auto = false)
+        {
+            if (lg == null) return null;
+            var d = Disc(lg);
+            if (!d.Contains(gameId)) return null;
+            if (d.Count <= 1 && !auto) return Loc.T("Eine Liga braucht mindestens eine Disziplin – erst ein neues Spiel hinzufügen.", "A league needs at least one discipline – add a new game first.");
+            var g = G.Game(gameId);
+            if (!auto && !RemoveIsFree(lg, g)) lg.Rep = G.Clamp(lg.Rep - 2, 0, 100);
+            d.Remove(gameId);
+            if (lg.GameId == gameId && d.Count > 0)
+            {
+                lg.GameId = d.OrderByDescending(id => Score(G.Game(id))).First();
+                var ng = G.Game(lg.GameId); if (ng) lg.GameName = ng.GetNameSimple();
+            }
+            string n = g ? g.GetNameSimple() : lg.GameName;
+            string msg = Loc.T($"{lg.Name}: „{n}“ ist keine Disziplin mehr.", $"{lg.Name}: \"{n}\" is no longer a discipline.");
+            lg.Changes.Add(G.MonthYear(G.Now) + ": " + msg);
+            News.Add(msg, News.Own, G.PlayerId);
+            return null;
+        }
+
+        /// <summary>Titelwechsel: neues Spiel wird Hauptdisziplin, das alte geht. Gleiche IP fast ohne Verlust.</summary>
+        public static string SwitchTitle(EsLeague lg, gameScript g)
+        {
+            if (lg == null || !g) return "?";
+            int old = lg.GameId;
+            var og = G.Game(old);
+            string err = AddDiscipline(lg, g);
+            if (err != null) return err;
+            if (!SameIp(og, g)) lg.Rep = G.Clamp(lg.Rep - (og && og.maingenre == g.maingenre ? 2 : 6), 0, 100);
+            var eg = Info(g);
+            if (og && E.Games.TryGetValue(old, out var oe)) eg.Scene = G.Clamp(Math.Max(eg.Scene, oe.Scene * (SameIp(og, g) ? 0.8 : 0.5)), 0, 100);
+            lg.GameId = g.myID; lg.GameName = g.GetNameSimple();
+            if (old != g.myID) RemoveDiscipline(lg, old, true);
+            return null;
+        }
+
+        public static string Rename(EsLeague lg, string name)
+        {
+            name = (name ?? "").Trim();
+            if (lg == null || name.Length < 2 || name == lg.Name) return null;
+            lg.Changes.Add(G.MonthYear(G.Now) + ": " + Loc.T($"umbenannt von „{lg.Name}“", $"renamed from \"{lg.Name}\""));
+            lg.Name = name;
+            return null;
+        }
+
+        /// <summary>Bester Nachfolger: gleiche IP vor gleichem Genre vor höchster Eignung.</summary>
+        public static gameScript Successor(EsLeague lg)
+        {
+            var og = G.Game(lg.GameId);
+            return DisciplineCandidates(lg).OrderByDescending(x => Score(x) + (SameIp(og, x) ? 50 : 0) + (og && og.maingenre == x.maingenre ? 20 : 0)).FirstOrDefault();
+        }
+
+        /// <summary>Titelwechsel anbieten. <paramref name="catalogOnly"/>: Das Spiel ist nur in den Katalog gewechselt – Angebot nur bei einem neueren Spiel im Kerngeschäft, kein Muss.</summary>
+        static void AskMigration(EsLeague lg, bool catalogOnly = false)
+        {
+            if (lg.MigrateAskedWeek >= 0 && G.Now - lg.MigrateAskedWeek < (catalogOnly ? 96 : 48)) return;
+            if (S.Decisions.Any(x => x.Type == "es_migrate" && x.A == lg.Id)) return;
+            var cand = Successor(lg);
+            if (catalogOnly && (!cand || !cand.isOnMarket)) return;
+            lg.MigrateAskedWeek = G.Now;
+            var og = G.Game(lg.GameId);
+            string oldName = og ? og.GetNameSimple() : lg.GameName;
+            string why = catalogOnly ? Loc.T($"„{oldName}“ ist aus dem Kerngeschäft in den Katalog gewechselt. Die Liga läuft damit problemlos weiter.", $"\"{oldName}\" moved from the front to the back catalogue. The league runs on without problems.")
+                                     : Loc.T($"„{oldName}“ wurde zurückgezogen.", $"\"{oldName}\" was withdrawn.");
+            if (!cand)
+            {
+                if (!catalogOnly) News.Add(Loc.T($"{lg.Name}: {why} Ohne Nachfolger läuft die Liga als Klassiker-Liga weiter – mit der Zeit kommen weniger Zuschauer.", $"{lg.Name}: {why} Without a successor the league continues as a classic league – viewers will slowly decline."), News.Own, G.PlayerId, true);
+                return;
+            }
+            var d = Decisions.Push("es_migrate", Loc.T("Liga: Titelwechsel?", "League: switch title?"),
+                Loc.T($"{why} {lg.Name} kann auf „{cand.GetNameSimple()}“ umziehen (Eignung {Score(cand):0}{(SameIp(og, cand) ? ", gleiche Marke – die Community zieht fast vollständig mit" : "")}) oder es als weitere Disziplin aufnehmen. Teams, Ruf und Tradition bleiben in jedem Fall.",
+                      $"{why} {lg.Name} can move to \"{cand.GetNameSimple()}\" (score {Score(cand):0}{(SameIp(og, cand) ? ", same brand – almost the whole community follows" : "")}) or add it as another discipline. Teams, reputation and tradition stay either way."),
+                Loc.T("Auf das neue Spiel umstellen", "Switch to the new game"), Loc.T("Als weitere Disziplin aufnehmen", "Add as another discipline"), Loc.T("So weiterführen", "Carry on as is"));
+            if (d != null) { d.A = lg.Id; d.B = cand.myID; d.ExpireWeek = G.Now + 8; }
+        }
+
+        static void OnMigrate(Decision d, int opt)
+        {
+            if (E == null || opt >= 2) return;
+            var lg = E.Leagues.FirstOrDefault(l => l.Id == d.A && l.Active);
+            var g = G.Game(d.B);
+            if (lg == null || !g) return;
+            string err = opt == 0 ? SwitchTitle(lg, g) : AddDiscipline(lg, g);
+            if (err != null) News.Add(Loc.T($"{lg.Name}: Titelwechsel nicht möglich – {err}", $"{lg.Name}: title switch failed – {err}"), News.Own, G.PlayerId);
+        }
+
+        // ---------------------------------------------------------------- Steuerung (Erhöhen ist immer straffrei)
+        public static void SetBudget(EsLeague lg, double v) { if (lg != null) lg.Budget = G.Clamp(v, 0.5, 3); }
+        public static void SetSupport(EsLeague lg, double v) { if (lg != null) lg.Support = G.Clamp(v, 0.5, 3); }
+        public static void SetPrize(EsLeague lg, double v) { if (lg != null) lg.PrizePool = Math.Max(0, v); }
+
         public static double EndLeagueCost(EsLeague lg)
         {
             if (lg.Format == 2 && lg.Seasons < 5) return lg.FeesCollected * 0.5 * (1 - lg.Seasons / 5.0) * Departments.PenaltyFactor();
-            if (lg.Format == 1) return Stipend() * lg.Teams.Count(t => !t.Mine) * 0.5;
+            if (lg.Format == 1) return Stipend() * G.Clamp(lg.Support, 0.5, 3) * lg.Teams.Count(t => !t.Mine) * 0.5;
             return 0;
         }
 
@@ -471,8 +650,7 @@ namespace Realwirtschaft
             double c = EndLeagueCost(lg);
             if (c > 0) { if (!G.CanPay(c)) return Loc.T("Nicht genug Geld für die Abfindung der Teams.", "Not enough money to compensate the teams."); CostMisc(c, "esport.refund"); }
             lg.Active = false; lg.EndWeek = G.Now;
-            var eg = E.Games.TryGetValue(lg.GameId, out var x) ? x : null;
-            if (eg != null) eg.Scene = G.Clamp(eg.Scene - 8 - lg.Format * 4, 0, 100);
+            foreach (var id in Disc(lg)) if (E.Games.TryGetValue(id, out var eg)) eg.Scene = G.Clamp(eg.Scene - 8 - lg.Format * 4, 0, 100);
             Reputation.Change(lg.Format == 2 ? -3 : -1, Loc.T("Liga eingestellt", "League shut down"));
             News.Add(Loc.T($"{lg.Name} wird eingestellt." + (c > 0 ? $" Die Teams erhalten {G.MoneyShort(c)} Entschädigung." : ""), $"{lg.Name} is shut down." + (c > 0 ? $" Teams receive {G.MoneyShort(c)} compensation." : "")), News.Own, G.PlayerId, true);
             return null;
@@ -480,46 +658,120 @@ namespace Realwirtschaft
 
         static void LeagueWeekly(EsLeague lg)
         {
-            var g = G.Game(lg.GameId);
-            if (!g || !g.isOnMarket) { lg.Active = false; lg.EndWeek = G.Now; News.Add(Loc.T($"{lg.Name} endet – das Spiel ist nicht mehr im Handel.", $"{lg.Name} ends – the game is no longer on sale."), News.Own, G.PlayerId); return; }
-            var eg = Info(g);
+            var games = LeagueGames(lg);
+            // Disziplinen, deren Spiel verschwunden ist, fallen weg
+            foreach (var id in Disc(lg).ToList()) if (!G.Game(id)) Disc(lg).Remove(id);
+            if (games.Count == 0) { AskMigration(lg); return; }
+            // Katalogspiele bleiben Disziplinen. Nur zurückgezogene fallen weg (wenn es noch andere gibt).
+            var avail = games.Where(Available).ToList();
+            if (avail.Count > 0 && avail.Count < games.Count)
+            {
+                foreach (var g0 in games.Where(x => !Available(x)).ToList()) RemoveDiscipline(lg, g0.myID, true);
+                games = avail;
+            }
+            if (avail.Count == 0) AskMigration(lg);
+            else if (games.All(x => !x.isOnMarket)) AskMigration(lg, true);        // nur noch Katalog: Nachfolger anbieten, kein Muss
+            if (!G.Game(lg.GameId) || !Disc(lg).Contains(lg.GameId)) { lg.GameId = games[0].myID; lg.GameName = games[0].GetNameSimple(); }
+
             double strength = lg.Teams.Count > 0 ? lg.Teams.Average(t => StrengthOf(t.Org, lg.GameId)) : 45;
-            double peak = ViewerBase(g) * FormatView[lg.Format] * (lg.Rep / 50.0) * (0.5 + eg.Scene / 100.0) * (0.6 + strength / 160.0) * G.Rand(0.85, 1.15);
-            double hours = peak * 0.5 * FormatHours[lg.Format];
-            lg.PeakViewers = Math.Max(lg.PeakViewers, peak); lg.HoursYear += hours;
-            AddHours(g, hours, peak);
-            double rev = hours * (RateSponsor() + (lg.Format >= 1 ? RateMedia() : 0) + RateMerch());
-            double cost = LeagueWeeklyCost(lg.Format);
+            double hoursTotal = 0;
+            int i = 0;
+            foreach (var g in games.OrderByDescending(ViewerBase))
+            {
+                var eg = Info(g);
+                double div = 1.0 / (1 + 0.35 * i++);           // weitere Disziplinen bringen weniger zusätzlich
+                double peak = ViewerBase(g) * FormatView[lg.Format] * (lg.Rep / 50.0) * (0.5 + eg.Scene / 100.0) * (0.6 + strength / 160.0) * ProdF(lg) * div * G.Rand(0.85, 1.15);
+                double hours = peak * 0.5 * FormatHours[lg.Format];
+                lg.PeakViewers = Math.Max(lg.PeakViewers, peak);
+                hoursTotal += hours;
+                AddHours(g, hours, peak);
+                if (G.Chance(0.3)) { g.AddHype(0.5f + lg.Format * 0.5f); if (g.hype > 100) g.hype = 100; }
+            }
+            lg.HoursYear += hoursTotal;
+            double rev = hoursTotal * (RateSponsor() + (lg.Format >= 1 ? RateMedia() : 0) + RateMerch());
+            double cost = LeagueWeeklyCost(lg);
             CostMkt(cost, "esport.league");
             Income(rev * 0.75, "esport.sponsor");
             Income(rev * 0.25, lg.Format >= 1 ? "esport.media" : "esport.merch");
-            double share = rev * FormatShare[lg.Format];
+            double share = rev * TeamShare(lg);
             if (share > 0) CostMisc(share, "esport.teamshare");
             lg.IncomeYear += rev; lg.IncomeTotal += rev; lg.CostYear += cost + share; lg.CostTotal += cost + share;
             // Spieltag
             var t = lg.Teams.OrderBy(_ => UnityEngine.Random.value).ToList();
-            for (int i = 0; i + 1 < t.Count; i += 2)
+            for (int k = 0; k + 1 < t.Count; k += 2)
             {
-                double a = StrengthOf(t[i].Org, lg.GameId) + G.Gauss() * 8, b = StrengthOf(t[i + 1].Org, lg.GameId) + G.Gauss() * 8;
-                if (a >= b) { t[i].W++; t[i + 1].L++; } else { t[i + 1].W++; t[i].L++; }
+                double a = StrengthOf(t[k].Org, lg.GameId) + G.Gauss() * 8, b = StrengthOf(t[k + 1].Org, lg.GameId) + G.Gauss() * 8;
+                if (a >= b) { t[k].W++; t[k + 1].L++; } else { t[k + 1].W++; t[k].L++; }
             }
-            if (G.Chance(0.3)) { g.AddHype(0.5f + lg.Format * 0.5f); if (g.hype > 100) g.hype = 100; }
         }
 
-        static EsportData.Org OrgByName(string n) => EsportData.Orgs.FirstOrDefault(o => o.Name == n);
+        static EsportData.Org OrgByName(string n) => EsportData.All.FirstOrDefault(o => o.Name == n);
+
+        static void SyncOrgs()
+        {
+            if (E == null) return;
+            if (E.NewOrgs == null) E.NewOrgs = new List<EsportData.Org>();
+            if (!ReferenceEquals(EsportData.Extra, E.NewOrgs)) EsportData.Extra = E.NewOrgs;
+        }
+
+        static readonly string[] NewOrgA = { "Nova", "Apex", "Zenith", "Vortex", "Helix", "Aurora", "Titan", "Orbit", "Pulse", "Echo", "Vanguard", "Nimbus", "Quantum", "Sable", "Onyx", "Ember", "Solstice", "Rift", "Halcyon", "Meridian" };
+        static readonly string[] NewOrgB = { " Esports", " Gaming", " Club", " Collective", " Legion", " Esports Club" };
+
+        /// <summary>Ab 2026 gründen sich gelegentlich neue Organisationen – die Szene bleibt auch in ferner Zukunft lebendig.</summary>
+        static void FoundNewOrgs()
+        {
+            if (G.Year < 2026 || !G.Chance(1 / 18.0)) return;
+            for (int t = 0; t < 10; t++)
+            {
+                string n = NewOrgA[UnityEngine.Random.Range(0, NewOrgA.Length)] + NewOrgB[UnityEngine.Random.Range(0, NewOrgB.Length)];
+                if (EsportData.All.Any(o => o.Name == n)) continue;
+                var o = new EsportData.Org { Name = n, Country = EsportData.PlayerCountries[UnityEngine.Random.Range(0, EsportData.PlayerCountries.Length)], From = G.Year, To = 9999, Strength = G.Rand(58, 82) };
+                E.NewOrgs.Add(o);
+                News.Add(Loc.T($"E-Sport: Neue Organisation {n} ({Streamers.CountryName(o.Country)}) gegründet.", $"Esports: new organisation {n} ({Streamers.CountryName(o.Country)}) founded."), News.Market);
+                break;
+            }
+            // Gelegentlich löst sich eine schwache Organisation auf
+            if (G.Chance(0.25))
+            {
+                var weak = EsportData.ActiveOrgs(G.Year).Where(o => o.From < G.Year - 8 && OrgStrength(o) < 65).OrderBy(_ => UnityEngine.Random.value).FirstOrDefault();
+                if (weak != null && E.NewOrgs.Contains(weak)) { weak.To = G.Year; News.Add(Loc.T($"E-Sport: {weak.Name} löst sich auf.", $"Esports: {weak.Name} disbands."), News.Market); }
+            }
+        }
+
+        /// <summary>Ziel-Ruf der Liga: beste und durchschnittliche Disziplin, Szene, Preisgeld, Produktion, Unterstützung der Teams, Tradition.</summary>
+        public static double RepTarget(EsLeague lg)
+        {
+            var games = LeagueGames(lg);
+            if (games.Count == 0) return 10;
+            double best = games.Max(Score), avg = games.Average(Score);
+            double scene = games.Max(x => Info(x).Scene);
+            double prize = Math.Log10(Math.Max(1, lg.PrizePool / Math.Max(1, SeasonMinPrize(lg))));
+            double target = 25 + best * 0.28 + avg * 0.07 + scene * 0.25 + prize * 6 + lg.Format * 5
+                          + 6 * Math.Log(G.Clamp(lg.Budget, 0.5, 3), 2) + (lg.Format > 0 ? 4 * Math.Log(G.Clamp(lg.Support, 0.5, 3), 2) : 0) + TraditionBonus(lg);
+            if (games.All(x => !Available(x))) target -= 8;
+            else if (games.All(x => !x.isOnMarket)) target -= 2;
+            return G.Clamp(target, 0, 100);
+        }
+
+        public static double SatisfactionTarget(EsLeague lg)
+        {
+            if (lg.Format == 0) return 60;
+            double perTeam = lg.Teams.Count > 0 ? lg.IncomeTotal / Math.Max(1, lg.Seasons + 1) * TeamShare(lg) / lg.Teams.Count : 0;
+            double money = Math.Log10(1 + perTeam / Math.Max(1, 50000 * CpiIdx)) * 6;
+            return G.Clamp(40 + (lg.Rep - 50) * 0.5 + 15 * Math.Log(G.Clamp(lg.Support, 0.5, 3), 2) + money, 0, 100);
+        }
 
         static void LeagueMonthly(EsLeague lg)
         {
-            var g = G.Game(lg.GameId); if (!g) return;
-            var eg = Info(g);
-            double target = 25 + Score(g) * 0.35 + eg.Scene * 0.25 + Math.Log10(Math.Max(1, lg.PrizePool / MinSeasonPrize(lg.Format))) * 6 + lg.Format * 5;
-            lg.Rep = G.Clamp(lg.Rep + (target - lg.Rep) * 0.08, 0, 100);
+            if (LeagueGames(lg).Count == 0) return;
+            lg.Rep = G.Clamp(lg.Rep + (RepTarget(lg) - lg.Rep) * 0.08, 0, 100);
+            lg.Satisfaction = G.Clamp(lg.Satisfaction + (SatisfactionTarget(lg) - lg.Satisfaction) * 0.1, 0, 100);
             if (lg.Format == 1 && G.Month % 3 == 1)
             {
-                double st = Stipend() / 4 * lg.Teams.Count(t => !t.Mine);
+                double st = Stipend() * G.Clamp(lg.Support, 0.5, 3) / 4 * lg.Teams.Count(t => !t.Mine);
                 CostMisc(st, "esport.teamshare"); lg.CostYear += st; lg.CostTotal += st;
             }
-            lg.Hist.Add((float)lg.Rep); if (lg.Hist.Count > 60) lg.Hist.RemoveAt(0);
+            lg.Hist.Add((float)lg.Rep); if (lg.Hist.Count > 120) lg.Hist.RemoveAt(0);
         }
 
         static void LeagueSeasonEnd(EsLeague lg)
@@ -528,6 +780,7 @@ namespace Realwirtschaft
             var champ = lg.Teams.OrderByDescending(t => t.W - t.L + G.Rand(-1, 1)).First();
             lg.Seasons++;
             lg.Champions.Add((G.Year - 1) + ": " + champ.Org);
+            if (lg.Champions.Count > 200) lg.Champions.RemoveAt(0);
             CostMkt(lg.PrizePool, "esport.prize");
             lg.CostYear += lg.PrizePool; lg.CostTotal += lg.PrizePool;
             CountTitle(champ.Org);
@@ -537,21 +790,54 @@ namespace Realwirtschaft
                 if (r != null) TeamPrize(r, lg.PrizePool * 0.35, 1, lg.Name);
             }
             string msg = Loc.T($"{lg.Name}: {champ.Org} ist Meister der Saison {G.Year - 1} ({champ.W}:{champ.L}).", $"{lg.Name}: {champ.Org} wins the {G.Year - 1} season ({champ.W}:{champ.L}).");
+            if (lg.Seasons % 10 == 0) msg += Loc.T($" Die Liga feiert ihre {lg.Seasons}. Saison.", $" The league celebrates its {lg.Seasons}th season.");
             News.Add(msg, News.Own, G.PlayerId, true); AddLog(msg);
-            // Franchise-Teams ohne Perspektive springen ab
-            if (lg.Format == 2 && lg.Rep < 30)
+            // Preisgeld mit der Inflation
+            if (lg.IndexPrize) lg.PrizePool *= G.Clamp(Econ.Cpi(G.YearF) / Econ.Cpi(G.YearF - 1), 1, 1.2);
+            // Unzufriedene Teams gehen, aufgelöste Organisationen ebenso
+            var leave = lg.Teams.Where(t => !t.Mine && OrgByName(t.Org) != null && G.Year > OrgByName(t.Org).To).ToList();
+            if (lg.Format >= 1 && lg.Satisfaction < 30)
+                leave.AddRange(lg.Teams.Where(t => !t.Mine && !leave.Contains(t)).OrderBy(t => t.W - t.L).Take(UnityEngine.Random.Range(1, 3)));
+            foreach (var t in leave)
             {
-                var leave = lg.Teams.Where(t => !t.Mine).OrderBy(t => t.W - t.L).Take(UnityEngine.Random.Range(1, 3)).ToList();
-                foreach (var t in leave)
-                {
-                    double refund = t.Paid * 0.3 * Departments.PenaltyFactor();
-                    CostMisc(refund, "esport.refund"); lg.Teams.Remove(t);
-                    News.Add(Loc.T($"{t.Org} verlässt {lg.Name} und erhält {G.MoneyShort(refund)} der Startplatzgebühr zurück.", $"{t.Org} leaves {lg.Name} and gets {G.MoneyShort(refund)} of its slot fee back."), News.Own, G.PlayerId);
-                }
-                if (lg.Teams.Count < 6) EndLeague(lg);
+                double refund = lg.Format == 2 && lg.Satisfaction < 30 ? t.Paid * 0.3 * Departments.PenaltyFactor() : 0;
+                if (refund > 0) CostMisc(refund, "esport.refund");
+                lg.Teams.Remove(t);
+                News.Add(Loc.T($"{t.Org} verlässt {lg.Name}" + (refund > 0 ? $" und erhält {G.MoneyShort(refund)} der Startplatzgebühr zurück." : "."), $"{t.Org} leaves {lg.Name}" + (refund > 0 ? $" and gets {G.MoneyShort(refund)} of its slot fee back." : ".")), News.Own, G.PlayerId);
             }
+            RefillSlots(lg);
+            if (lg.Teams.Count < 4) EndLeague(lg);
             foreach (var t in lg.Teams) { t.W = 0; t.L = 0; }
             lg.IncomeYear = 0; lg.CostYear = 0; lg.HoursYear = 0;
+        }
+
+        /// <summary>Freie Plätze neu vergeben: Bei gutem Ruf kaufen neue Organisationen Startplätze bzw. rücken Teams nach.</summary>
+        static void RefillSlots(EsLeague lg)
+        {
+            int free = lg.Slots - lg.Teams.Count;
+            if (free <= 0 || lg.Rep < 35) return;
+            var g = G.Game(lg.GameId);
+            var inLeague = new HashSet<string>(lg.Teams.Select(t => t.Org));
+            if (lg.Format == 2)
+            {
+                double fair = g ? FairFee(g) : 0;
+                double fee = Math.Max(fair * 0.8, lg.FranchiseFee * (lg.IndexPrize ? Econ.Cpi() / Econ.Cpi(lg.StartYear) : 1) * 0.6);
+                var buyers = EsportData.ActiveOrgs(G.Year).Where(o => !inLeague.Contains(o.Name) && fair * (0.6 + OrgStrength(o) / 100.0 * 0.8) * (0.7 + lg.Rep / 150.0) >= fee * 0.8).OrderByDescending(OrgStrength).Take(free).ToList();
+                double bonus = 1 + Departments.ContractBonus();
+                foreach (var o in buyers)
+                {
+                    double paid = fee * bonus;
+                    lg.Teams.Add(new EsSlot { Org = o.Name, Paid = paid });
+                    lg.FeesCollected += paid;
+                    Income(paid, "esport.franchise");
+                    News.Add(Loc.T($"{o.Name} kauft einen freien Startplatz in {lg.Name} ({G.MoneyShort(paid)}).", $"{o.Name} buys an open slot in {lg.Name} ({G.MoneyShort(paid)})."), News.Own, G.PlayerId);
+                }
+            }
+            else
+            {
+                foreach (var o in FieldFor(g ? Score(g) : 20, lg.Slots * 2).Where(x => !inLeague.Contains(x.Key)).Take(free))
+                    lg.Teams.Add(new EsSlot { Org = o.Key });
+            }
         }
 
         // ===================================================================== Lizenzen und Szene
@@ -629,10 +915,10 @@ namespace Realwirtschaft
                 var g = G.Game(kv.Key);
                 if (!g) { if (eg.Scene <= 0.5) E.Games.Remove(kv.Key); else eg.Scene *= 0.9; continue; }
                 eg.Name = g.GetNameSimple();
-                if (!g.isOnMarket) { eg.Scene *= 0.93; eg.Balance = 0; continue; }
+                if (!Available(g)) { eg.Scene *= 0.93; eg.Balance = 0; continue; }
                 double raw = RawScore(g);
                 int deals = E.Deals.Count(d => d.Active && d.GameId == g.myID);
-                bool league = E.Leagues.Any(l => l.Active && l.GameId == g.myID);
+                bool league = InLeague(g.myID);
                 double target = raw * (eg.Policy == 0 ? 1.1 : eg.Policy == 2 ? 0.85 : 1.0) + 10 * eg.Balance + (league ? 8 : 0) + deals * 3;
                 double speed = eg.Policy == 0 ? 0.06 : eg.Policy == 2 ? 0.025 : 0.04;
                 eg.Scene = G.Clamp(eg.Scene + (Math.Min(100, target) - eg.Scene) * speed, 0, 100);
@@ -667,7 +953,7 @@ namespace Realwirtschaft
             // Lizenzzahlungen
             foreach (var d in E.Deals.Where(x => x.Active).ToList())
             {
-                if (G.Now >= d.EndWeek || !G.Game(d.GameId) || !G.Game(d.GameId).isOnMarket) { d.Active = false; continue; }
+                if (G.Now >= d.EndWeek || !Available(G.Game(d.GameId))) { d.Active = false; continue; }
                 double m = d.FeeYear / 12; Income(m, "esport.license"); d.Paid += m;
             }
         }
@@ -805,7 +1091,27 @@ namespace Realwirtschaft
             return null;
         }
 
-        public static double RenewSalary(EsPlayer p) => SalaryFor(p.Skill) * (p.Morale >= 60 ? 1.0 : 1.15);
+        /// <summary>Gehalt bei Verlängerung: Marktwert, aber nie weniger als das bisherige (freiwillige Erhöhungen bleiben).</summary>
+        public static double RenewSalary(EsPlayer p) => Math.Max(p.Salary, SalaryFor(p.Skill) * (p.Morale >= 60 ? 1.0 : 1.15));
+
+        /// <summary>Gehalt freiwillig erhöhen: keine Gebühr, keine Strafe – bessere Stimmung, Abwerbeversuche seltener.</summary>
+        public static string RaiseSalary(EsPlayer p, double pct)
+        {
+            if (p == null || pct <= 0) return null;
+            p.Salary *= 1 + pct;
+            p.Morale = G.Clamp(p.Morale + pct * 60, 0, 100);
+            return null;
+        }
+
+        public static string RaiseRoster(EsRoster r, double pct)
+        {
+            if (r == null) return null;
+            foreach (var p in r.Players) RaiseSalary(p, pct);
+            return null;
+        }
+
+        /// <summary>Verhältnis Gehalt zu Marktwert (über 1 = besser bezahlt als üblich).</summary>
+        public static double PayRatio(EsPlayer p) => p.Salary / Math.Max(1, SalaryFor(p.Skill));
 
         public static string Renew(EsPlayer p, int years)
         {
@@ -874,7 +1180,8 @@ namespace Realwirtschaft
                     if (p.Age < 24) p.Skill += (p.Potential - p.Skill) * (0.02 + 0.008 * r.Training);
                     else if (p.Age >= 27) p.Skill -= 0.15;
                     p.Skill = G.Clamp(p.Skill + G.Gauss() * 0.4, 30, 99);
-                    p.Morale = G.Clamp(p.Morale + (55 - p.Morale) * 0.05, 0, 100);
+                    double rest = 55 + G.Clamp((PayRatio(p) - 1) * 40, -10, 25);   // gut bezahlte Spieler sind zufriedener
+                    p.Morale = G.Clamp(p.Morale + (rest - p.Morale) * 0.05, 0, 100);
                 }
                 if (!g || Score(g) < 5 || r.Players.Count < RosterSize(r.Genre)) { r.LastRank = -1; continue; }
                 // Turniere des Monats
@@ -901,14 +1208,15 @@ namespace Realwirtschaft
             foreach (var r in t.Rosters)
                 foreach (var p in r.Players.Where(x => x.Skill >= 82).ToList())
                 {
-                    if (!G.Chance(0.025) || S.Decisions.Any(d => d.Type == "es_poach" && d.A == p.Id)) continue;
+                    double chance = 0.025 * (PayRatio(p) >= 1.2 ? 0.4 : 1);
+                    if (!G.Chance(chance) || S.Decisions.Any(d => d.Type == "es_poach" && d.A == p.Id)) continue;
                     var org = EsportData.ActiveOrgs(G.Year).OrderByDescending(o => OrgStrength(o) + G.Rand(-10, 10)).FirstOrDefault();
                     if (org == null) continue;
                     double fee = p.Salary * G.Rand(1.5, 3.0);
                     var d0 = Decisions.Push("es_poach", Loc.T("Ablöseangebot: ", "Transfer offer: ") + p.Tag,
                         Loc.T($"{org.Name} bietet {G.MoneyShort(fee)} Ablöse für {p.Tag} ({r.GameName}, Können {p.Skill:0}). Lehnst du ab, sinkt seine Stimmung.", $"{org.Name} offers a {G.MoneyShort(fee)} transfer fee for {p.Tag} ({r.GameName}, skill {p.Skill:0}). Declining lowers morale."),
                         Loc.T("Verkaufen", "Sell"), Loc.T("Ablehnen", "Decline"));
-                    if (d0 != null) { d0.A = p.Id; d0.B = r.Id; d0.C = EsportData.Orgs.IndexOf(org); d0.X = fee; d0.ExpireWeek = G.Now + 6; }
+                    if (d0 != null) { d0.A = p.Id; d0.B = r.Id; d0.C = EsportData.All.ToList().IndexOf(org); d0.X = fee; d0.ExpireWeek = G.Now + 6; }
                 }
         }
 
@@ -918,7 +1226,8 @@ namespace Realwirtschaft
             var r = E.Team.Rosters.FirstOrDefault(x => x.Id == d.B);
             var p = r?.Players.FirstOrDefault(x => x.Id == d.A);
             if (p == null) return;
-            string org = d.C >= 0 && d.C < EsportData.Orgs.Count ? EsportData.Orgs[d.C].Name : "";
+            var all = EsportData.All.ToList();
+            string org = d.C >= 0 && d.C < all.Count ? all[d.C].Name : "";
             if (opt == 0)
             {
                 Income(d.X, "esport.transferin");
@@ -1019,6 +1328,7 @@ namespace Realwirtschaft
         {
             Decisions.Register("es_license", OnLicense);
             Decisions.Register("es_poach", OnPoach);
+            Decisions.Register("es_migrate", OnMigrate);
         }
 
         public static void AfterLoad()
@@ -1026,10 +1336,12 @@ namespace Realwirtschaft
             if (S?.X == null) return;
             if (S.X.Es == null) S.X.Es = new EsportState();
             _scoreKey = -1;
+            SyncOrgs();
         }
 
         public static void Weekly()
         {
+            SyncOrgs();
             if (!On) return;
             foreach (var ev in E.Events.Where(e => e.Status == 0 && e.Week <= G.Now).ToList()) RunEvent(ev);
             foreach (var lg in E.Leagues.Where(l => l.Active).ToList()) LeagueWeekly(lg);
@@ -1039,8 +1351,10 @@ namespace Realwirtschaft
         public static void Monthly()
         {
             if (!On) return;
+            SyncOrgs();
+            FoundNewOrgs();
             RefreshScores(true);
-            foreach (var g in G.AllGames.Where(x => Mine(x) && x.isOnMarket && RawScore(x) >= 3)) Info(g);
+            foreach (var g in G.AllGames.Where(x => Mine(x) && Available(x) && RawScore(x) >= 3)) Info(g);
             SceneMonthly();
             foreach (var lg in E.Leagues.Where(l => l.Active)) LeagueMonthly(lg);
             if (G.Year >= 1997) Offers();
@@ -1079,9 +1393,9 @@ namespace Realwirtschaft
             foreach (var eg in E.Games.Values)
             {
                 var g = G.Game(eg.GameId);
-                if (!Mine(g) || !g.isOnMarket) continue;
+                if (!Mine(g) || !Available(g)) continue;
                 double f = 1 + eg.Scene / 100.0 * 0.08;
-                if (E.Leagues.Any(l => l.Active && l.GameId == g.myID)) f += 0.02;
+                if (InLeague(g.myID)) f += 0.02;
                 if (eg.BumpUntil >= G.Now) f *= eg.BumpF;
                 if (Math.Abs(f - 1) > 0.004) Macro.Mul(g.myID, G.Clamp(f, 1, 1.35), Loc.T("E-Sport", "Esports"));
             }

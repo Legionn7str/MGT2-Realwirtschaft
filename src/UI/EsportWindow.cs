@@ -127,8 +127,9 @@ namespace Realwirtschaft.UI
             {
                 var ee = ev;
                 var r = UiKit.HBox(right, 26, 6);
-                UiKit.Label(r, $"<b>{ev.Name}</b>" + Tbl.Gray($" · {Esports.TierName(ev.Tier)} · {ev.City} · {G.DateOf(ev.Week)} · {G.MoneyShort(ev.PrizePool)}"), 12, 470);
-                UiKit.Button(r, Loc.T("Absagen", "Cancel"), () => Result(Esports.CancelEvent(ee)), 90, 24, Loc.T("Die Anzahlung ist verloren, der Ruf leidet.", "The deposit is lost, reputation suffers."));
+                UiKit.Label(r, $"<b>{ev.Name}</b>" + Tbl.Gray($" · {Esports.TierName(ev.Tier)} · {ev.City} · {G.DateOf(ev.Week)} · {G.MoneyShort(ev.PrizePool)}"), 12, 380);
+                UiKit.Button(r, Loc.T("+25 % Preisgeld", "+25% prize"), () => Result(Esports.RaiseEventPrize(ee, 0.25)), 110, 24, Loc.T("Straffrei, wird am Turniertag fällig. Mehr Preisgeld bringt mehr Zuschauer.", "No penalty, due on the event day. More prize money brings more viewers."));
+                UiKit.Button(r, Loc.T("Absagen", "Cancel"), () => Result(Esports.CancelEvent(ee)), 80, 24, Loc.T("Die Anzahlung ist verloren, der Ruf leidet.", "The deposit is lost, reputation suffers."));
             }
             UiKit.Separator(right);
             UiKit.Header(right, Loc.T("Ergebnisse", "Results"), "iconPress");
@@ -159,13 +160,13 @@ namespace Realwirtschaft.UI
             {
                 var ll = lg;
                 var r = UiKit.Row(left, 28, () => { _league = ll.Id; Rebuild(); }, lg.Id == _league);
-                Tbl.Cell(r, "<b>" + lg.Name + "</b>", 250);
-                Tbl.Cell(r, Esports.FormatName(lg.Format), 190);
-                Tbl.Cell(r, Loc.T("Ruf ", "Rep ") + lg.Rep.ToString("0"), 70, true);
+                Tbl.Cell(r, "<b>" + lg.Name + "</b>", 230);
+                Tbl.Cell(r, Esports.FormatName(lg.Format).Split(' ')[0] + Tbl.Gray(Loc.T($" · {Esports.Disc(lg).Count} Spiel(e) · {lg.Seasons} Saisons", $" · {Esports.Disc(lg).Count} game(s) · {lg.Seasons} seasons")), 210);
+                Tbl.Cell(r, Loc.T("Ruf ", "Rep ") + lg.Rep.ToString("0"), 60, true);
             }
             UiKit.Separator(left);
             UiKit.Header(left, Loc.T("Neue Liga gründen", "Found a new league"), "iconNewAufgaben");
-            var games = OwnGames().Where(x => !E.Leagues.Any(l => l.Active && l.GameId == x.myID)).ToList();
+            var games = OwnGames().Where(x => !Esports.InLeague(x.myID)).ToList();
             var formats = Enumerable.Range(0, 3).Where(f => G.Year >= Esports.FormatFrom[f]).ToList();
             if (formats.Count == 0) UiKit.Para(left, Tbl.Gray(Loc.T("Ligen gibt es ab 1997 (offener Circuit), Pro-Ligen ab 2005, Franchise-Ligen ab 2015.", "Leagues exist from 1997 (open circuit), pro leagues from 2005, franchise leagues from 2015.")), 12);
             else if (games.Count == 0) UiKit.Para(left, Tbl.Gray(Loc.T("Kein passendes eigenes Spiel ohne Liga.", "No suitable own game without a league.")), 12);
@@ -194,6 +195,7 @@ namespace Realwirtschaft.UI
                 int slots = _lgFormat == 0 ? 16 : _lgSlots;
                 UiKit.Button(left, Loc.T("Liga gründen", "Found league"), () => Result(Esports.CreateLeague(g, _lgFormat, slots, LgPrizeFromV(_lgFormat, _lgPrizeV), fee), Loc.T("Liga gegründet.", "League founded.")), 200, 30);
                 UiKit.Para(left, Tbl.Gray(Loc.T("Eine Liga läuft das ganze Jahr: wöchentliche Spieltage bringen Zuschauer, Sponsoren und ab der Pro-Liga Übertragungsrechte. Saisonende ist im Januar, dann wird das Preisgeld fällig. Franchise-Ligen bringen sofort viel Geld, wer sie vor fünf Saisons einstellt, muss Gebühren zurückzahlen.", "A league runs all year: weekly match days bring viewers, sponsors and, from pro leagues, media rights. The season ends in January when the prize pool is due. Franchise leagues bring a lot of money upfront; shutting them down within five seasons means refunding fees.")), 11);
+                UiKit.Para(left, Tbl.Gray(Loc.T("Eine Liga hat kein Ablaufdatum: Weitere eigene Spiele kommen als Disziplinen dazu, Nachfolger übernehmen (gleiche Marke fast ohne Verlust), Katalogspiele bleiben dabei. Gute Spiele, gutes Budget und zufriedene Teams halten sie über Jahrzehnte am Laufen – mit jeder Saison wächst die Tradition.", "A league has no end date: more own games join as disciplines, successors take over (same brand with hardly any loss), back-catalogue games stay in. Good games, a solid budget and happy teams keep it going for decades – tradition grows with every season.")), 11);
             }
 
             var sel = E.Leagues.FirstOrDefault(l => l.Id == _league && l.Active) ?? active.FirstOrDefault();
@@ -204,17 +206,62 @@ namespace Realwirtschaft.UI
                 return;
             }
             _league = sel.Id;
+            var lgS = sel;
             UiKit.Header(right, sel.Name, "iconFanEvent_Meisterschaft");
-            UiKit.KV(right, Loc.T("Format · seit", "Format · since"), Esports.FormatName(sel.Format) + " · " + sel.StartYear + Loc.T($" · {sel.Seasons} Saisons", $" · {sel.Seasons} seasons"), 220);
-            UiKit.KV(right, Loc.T("Ruf der Liga", "League reputation"), sel.Rep.ToString("0") + " / 100", 220);
-            UiKit.KV(right, Loc.T("Zuschauer-Spitze · Stunden (Jahr)", "Peak viewers · hours (year)"), G.Num(sel.PeakViewers) + " · " + G.Num(sel.HoursYear), 220);
-            UiKit.KV(right, Loc.T("Einnahmen / Kosten (Jahr)", "Income / cost (year)"), G.MoneyShort(sel.IncomeYear) + " / " + G.MoneyShort(sel.CostYear), 220);
-            UiKit.KV(right, Loc.T("Preisgeld der Saison", "Season prize pool"), G.MoneyShort(sel.PrizePool), 220);
-            if (sel.Format == 2) UiKit.KV(right, Loc.T("Startplatzgebühren erhalten", "Slot fees received"), G.MoneyShort(sel.FeesCollected), 220);
-            if (sel.Champions.Count > 0) UiKit.KV(right, Loc.T("Letzte Meister", "Recent champions"), string.Join(", ", sel.Champions.Skip(Math.Max(0, sel.Champions.Count - 3))), 220);
+            var rn = UiKit.HBox(right, 30, 8);
+            string newName = sel.Name;
+            UiKit.Input(rn, sel.Name, v => newName = v, 320, 28);
+            UiKit.Button(rn, Loc.T("Umbenennen", "Rename"), () => Result(Esports.Rename(lgS, newName)), 130, 28);
+            UiKit.KV(right, Loc.T("Format · seit", "Format · since"), Esports.FormatName(sel.Format) + " · " + sel.StartYear + Loc.T($" · {sel.Seasons} Saisons", $" · {sel.Seasons} seasons"), 230);
+            UiKit.KV(right, Loc.T("Ruf der Liga (Ziel)", "League reputation (target)"), $"{sel.Rep:0} / 100 ({Esports.RepTarget(sel):0})", 230);
+            UiKit.KV(right, Loc.T("Tradition", "Tradition"), "+" + Esports.TraditionBonus(sel).ToString("0.#") + Loc.T(" Ruf (wächst mit jeder Saison)", " reputation (grows every season)"), 230);
+            if (sel.Format > 0) UiKit.KV(right, Loc.T("Zufriedenheit der Teams", "Team satisfaction"), (sel.Satisfaction < 30 ? Tbl.Red(sel.Satisfaction.ToString("0")) : sel.Satisfaction.ToString("0")) + Loc.T(" / 100 (unter 30 gehen Teams)", " / 100 (below 30 teams leave)"), 230);
+            UiKit.KV(right, Loc.T("Zuschauer-Spitze · Stunden (Jahr)", "Peak viewers · hours (year)"), G.Num(sel.PeakViewers) + " · " + G.Num(sel.HoursYear), 230);
+            double resY = sel.IncomeYear - sel.CostYear;
+            UiKit.KV(right, Loc.T("Einnahmen / Kosten (Jahr)", "Income / cost (year)"), G.MoneyShort(sel.IncomeYear) + " / " + G.MoneyShort(sel.CostYear) + " = " + (resY >= 0 ? Tbl.Green(G.MoneyShort(resY)) : Tbl.Red(G.MoneyShort(resY))), 230);
+            if (sel.Format == 2) UiKit.KV(right, Loc.T("Startplatzgebühren erhalten", "Slot fees received"), G.MoneyShort(sel.FeesCollected), 230);
+
+            UiKit.Separator(right);
+            UiKit.Label(right, "<b>" + Loc.T("Disziplinen", "Disciplines") + "</b>", 14, -1);
+            var disc = Esports.LeagueGames(sel);
+            foreach (var dg in disc)
+            {
+                var dgg = dg;
+                var eg = Esports.Info(dg);
+                var r = UiKit.HBox(right, 26, 6);
+                bool main = dg.myID == sel.GameId;
+                UiKit.Label(r, (main ? "<b>" : "") + dg.GetNameSimple() + (main ? "</b>" + Tbl.Gray(Loc.T(" (Hauptspiel)", " (main)")) : "") + Tbl.Gray($" · {Esports.StatusName(dg)} · {Loc.T("Eignung", "score")} {Esports.Score(dg):0} · {Loc.T("Szene", "scene")} {eg.Scene:0}"), 12, 400);
+                bool free = Esports.RemoveIsFree(sel, dg);
+                var rb = UiKit.Button(r, Loc.T("Herausnehmen", "Remove"), () => Result(Esports.RemoveDiscipline(lgS, dgg.myID)), 120, 24, free ? Loc.T("Kostenlos (Katalogspiel oder kaum noch Zuschauer).", "Free (back-catalogue game or few viewers left).") : Loc.T("Kostet 2 Punkte Ruf, weil das Spiel noch beliebt ist.", "Costs 2 reputation points because the game is still popular."));
+                UiKit.SetInteractable(rb, disc.Count > 1);
+            }
+            var cands = Esports.DisciplineCandidates(sel).ToList();
+            if (cands.Count > 0 && disc.Count < 6)
+            {
+                var ar = UiKit.HBox(right, 30, 6);
+                int pick = 0;
+                UiKit.Dropdown(ar, cands.Select(x => $"{x.GetNameSimple()} ({Esports.Score(x):0})").ToList(), 0, v => pick = v, 250, 28);
+                UiKit.Button(ar, Loc.T("Hinzufügen", "Add"), () => Result(Esports.AddDiscipline(lgS, cands[pick]), Loc.T("Neue Disziplin.", "New discipline.")), 110, 28, Loc.T($"Einmalig {G.MoneyShort(Esports.AddDisciplineCost(sel))} für Produktion; jede Disziplin erhöht die Betriebskosten um 50 %.", $"One-off {G.MoneyShort(Esports.AddDisciplineCost(sel))} for production; each discipline raises operating costs by 50%."));
+                UiKit.Button(ar, Loc.T("Als Hauptspiel", "As main game"), () => Result(Esports.SwitchTitle(lgS, cands[pick]), Loc.T("Titel gewechselt.", "Title switched.")), 130, 28, Loc.T("Titelwechsel: Das neue Spiel ersetzt das Hauptspiel. Gleiche Marke ohne Rufverlust, gleiches Genre −2, sonst −6 Ruf; die Community zieht großteils mit.", "Title switch: the new game replaces the main game. Same brand without reputation loss, same genre −2, otherwise −6; most of the community follows."));
+            }
+            else if (cands.Count == 0) UiKit.Label(right, Tbl.Gray(Loc.T("Kein weiteres eigenes Spiel passt gerade als Disziplin.", "No other own game fits as a discipline right now.")), 11, -1);
+
+            UiKit.Separator(right);
+            UiKit.Label(right, "<b>" + Loc.T("Steuerung", "Management") + "</b>" + Tbl.Gray(Loc.T(" · Erhöhen ist jederzeit straffrei", " · raising is always penalty-free")), 14, -1);
+            SliderRow(right, Loc.T("Produktion & Personal", "Production & staff"), 2, 12, (float)Math.Round(sel.Budget * 4), true,
+                v => $"×{v / 4f:0.00} · " + G.MoneyShort(Esports.LeagueWeeklyCost(sel.Format) * (1 + 0.5 * Math.Max(0, Esports.Disc(sel).Count - 1)) * v / 4f) + Loc.T("/Woche", "/week"),
+                v => Esports.SetBudget(lgS, v / 4f), 170, 200);
+            if (sel.Format > 0)
+                SliderRow(right, Loc.T("Unterstützung der Teams", "Team support"), 2, 12, (float)Math.Round(sel.Support * 4), true,
+                    v => $"×{v / 4f:0.00} · " + Loc.T("Anteil ", "share ") + G.Pct(Math.Min(0.85, (sel.Format == 1 ? 0.2 : 0.4) * v / 4f), 0) + (sel.Format == 1 ? " + " + G.MoneyShort(Esports.Stipend() * v / 4f) + Loc.T(" je Team", " per team") : ""),
+                    v => Esports.SetSupport(lgS, v / 4f), 170, 200);
+            double minP = Math.Max(1, Esports.SeasonMinPrize(sel));
+            float pv = (float)G.Clamp(Math.Log10(Math.Max(1, sel.PrizePool / minP)) / 2.0 * 100, 0, 100);
+            SliderRow(right, Loc.T("Preisgeld je Saison", "Prize pool per season"), 0, 100, pv, true, v => G.MoneyShort(minP * Math.Pow(10, v / 100.0 * 2)), v => Esports.SetPrize(lgS, minP * Math.Pow(10, v / 100.0 * 2)), 170, 200);
+            UiKit.Toggle(right, Loc.T("Preisgeld jedes Jahr an die Inflation anpassen", "Adjust prize pool to inflation every year"), sel.IndexPrize, on => sel.IndexPrize = on, 460, 24);
+            UiKit.Para(right, Tbl.Gray(Loc.T("Mehr Produktion bringt mehr Zuschauer und Ruf, mehr Unterstützung macht die Teams zufriedener (sie bleiben und neue kaufen freie Plätze), mehr Preisgeld hebt das Ansehen. Senken ist ebenfalls ohne Strafe möglich, die Wirkung lässt dann eben nach.", "More production brings more viewers and reputation, more support keeps teams happy (they stay and new ones buy open slots), more prize money raises prestige. Lowering is also penalty-free; the effect just fades.")), 11);
             double endCost = Esports.EndLeagueCost(sel);
-            var ll2 = sel;
-            UiKit.Button(right, Loc.T("Liga einstellen", "Shut down league") + (endCost > 0 ? " (" + G.MoneyShort(endCost) + ")" : ""), () => Result(Esports.EndLeague(ll2)), 260, 28);
+            UiKit.Button(right, Loc.T("Liga einstellen", "Shut down league") + (endCost > 0 ? " (" + G.MoneyShort(endCost) + ")" : ""), () => Result(Esports.EndLeague(lgS)), 260, 28);
             UiKit.Separator(right);
             Tbl.Head(right, Loc.T("Team", "Team"), 230, Loc.T("Siege", "Wins"), 60, Loc.T("Niederl.", "Losses"), 60, Loc.T("Gezahlt", "Paid"), 90);
             foreach (var t in sel.Teams.OrderByDescending(x => x.W - x.L))
@@ -225,6 +272,8 @@ namespace Realwirtschaft.UI
                 Tbl.Cell(r, t.L.ToString(), 60, true);
                 Tbl.Cell(r, t.Paid > 0 ? G.MoneyShort(t.Paid) : "–", 90, true);
             }
+            if (sel.Champions.Count > 0) UiKit.Para(right, "<b>" + Loc.T("Meister", "Champions") + ":</b> " + string.Join(" · ", sel.Champions.Skip(Math.Max(0, sel.Champions.Count - 8))), 11);
+            foreach (var c in sel.Changes.AsEnumerable().Reverse().Take(5)) UiKit.Para(right, Tbl.Gray(c), 11);
             if (sel.Hist.Count > 1) UiKit.LineChart(right, sel.Hist, 460, 110, UiKit.Blue, Loc.T("Ruf je Monat", "Reputation per month"));
         }
 
@@ -308,7 +357,7 @@ namespace Realwirtschaft.UI
                 return;
             }
             var cols = UiKit.HBox(body, -1, 16); UiKit.LE(cols, -1, -1, 1, 1);
-            var left = UiKit.ScrollCol(cols, 520, 0);
+            var left = UiKit.ScrollCol(cols, 440, 0);
             var right = UiKit.ScrollCol(cols);
             UiKit.Header(left, t.Name, "iconPlayer");
             UiKit.KV(left, Loc.T("Gegründet · Fans · Marke", "Founded · fans · brand"), $"{t.Founded} · {G.Num(t.Fans)} · {t.Brand:0}", 230);
@@ -322,10 +371,10 @@ namespace Realwirtschaft.UI
             {
                 var rr = r;
                 var row = UiKit.Row(left, 28, () => { _roster = rr.Id; Rebuild(); }, r.Id == _roster);
-                Tbl.Cell(row, "<b>" + r.GameName + "</b>", 190);
-                Tbl.Cell(row, $"{r.Players.Count}/{Esports.RosterSize(r.Genre)}", 50, true);
-                Tbl.Cell(row, Loc.T("Stärke ", "Str ") + Esports.RosterStrength(r).ToString("0"), 80, true);
-                Tbl.Cell(row, r.LastRank > 0 ? Loc.T("zuletzt Platz ", "last place ") + r.LastRank : "–", 120);
+                Tbl.Cell(row, "<b>" + r.GameName + "</b>", 165);
+                Tbl.Cell(row, $"{r.Players.Count}/{Esports.RosterSize(r.Genre)}", 45, true);
+                Tbl.Cell(row, Loc.T("Stärke ", "Str ") + Esports.RosterStrength(r).ToString("0"), 75, true);
+                Tbl.Cell(row, r.LastRank > 0 ? Loc.T("zuletzt Platz ", "last place ") + r.LastRank : "–", 110);
             }
             UiKit.Separator(left);
             var titles = Esports.TopTitles(12).Where(kv => kv.Value >= 8 && !t.Rosters.Any(r => r.GameId == kv.Key.myID)).ToList();
@@ -333,8 +382,8 @@ namespace Realwirtschaft.UI
             {
                 var row = UiKit.HBox(left, 32, 8);
                 int pick = 0;
-                UiKit.Dropdown(row, titles.Select(kv => $"{kv.Key.GetNameSimple()} ({kv.Value:0})").ToList(), 0, v => pick = v, 320, 28);
-                UiKit.Button(row, Loc.T("Team aufstellen", "Create team"), () => Result(Esports.AddRoster(titles[pick].Key)), 160, 28);
+                UiKit.Dropdown(row, titles.Select(kv => $"{kv.Key.GetNameSimple()} ({kv.Value:0})").ToList(), 0, v => pick = v, 260, 28);
+                UiKit.Button(row, Loc.T("Team aufstellen", "Create team"), () => Result(Esports.AddRoster(titles[pick].Key)), 150, 28);
             }
             UiKit.Para(left, Tbl.Gray(Loc.T("Jedes Team spielt monatlich in der Turnierserie seines Spiels. Das Preisgeld der Serie hängt von der Größe des Spiels im E-Sport ab. Sponsoren zahlen nach Fans und Marke (die Konzern-Marketingabteilung hilft).", "Each team plays the monthly circuit of its game. The circuit's prize money depends on the game's esports size. Sponsors pay by fans and brand (the corporate marketing department helps).")), 11);
             UiKit.Button(left, Loc.T("Organisation auflösen", "Dissolve organisation"), () => Result(Esports.DissolveTeam()), 220, 26, Loc.T("Abfindung: halbes Jahresgehalt aller Spieler.", "Severance: half a year's salary of all players."));
@@ -350,37 +399,40 @@ namespace Realwirtschaft.UI
             if (g) UiKit.KV(right, Loc.T("Preisgeld der Serie im Monat", "Circuit prize money per month"), G.MoneyShort(Esports.TitlePrizeMonth(g)), 200);
             DropRow(right, Loc.T("Training", "Training"), Enumerable.Range(0, 4).Select(l => (l == 0 ? Loc.T("nur Spieler", "players only") : l == 1 ? Loc.T("Trainer", "coach") : l == 2 ? Loc.T("Trainer + Analyst", "coach + analyst") : Loc.T("volles Bootcamp", "full bootcamp")) + (l > 0 ? " (" + G.MoneyShort(Esports.TrainingMonthly(l)) + Loc.T("/Monat)", "/month)") : "")).ToList(), sel.Training, v => { sel.Training = v; Rebuild(); }, 200, 280);
             var ss = sel;
-            UiKit.Button(right, Loc.T("Team auflösen", "Disband team"), () => { _roster = -1; Result(Esports.RemoveRoster(ss)); }, 160, 24);
+            var tb = UiKit.HBox(right, 28, 8);
+            UiKit.Button(tb, Loc.T("Alle Gehälter +10 %", "All salaries +10%"), () => Result(Esports.RaiseRoster(ss, 0.10), Loc.T("Gehälter erhöht.", "Salaries raised.")), 180, 24, Loc.T("Ohne Gebühr und ohne Strafe: bessere Stimmung, seltener Abwerbeversuche.", "No fee, no penalty: better morale, fewer poaching attempts."));
+            UiKit.Button(tb, Loc.T("Team auflösen", "Disband team"), () => { _roster = -1; Result(Esports.RemoveRoster(ss)); }, 150, 24);
             UiKit.Separator(right);
             UiKit.Label(right, "<b>" + Loc.T("Kader", "Roster") + "</b>", 14, -1);
-            Tbl.Head(right, Loc.T("Spieler", "Player"), 120, Loc.T("Land", "Ctry"), 40, Loc.T("Alter", "Age"), 40, Loc.T("Können", "Skill"), 50, Loc.T("Stimmung", "Morale"), 60, Loc.T("Gehalt", "Salary"), 80, Loc.T("Vertrag", "Contract"), 60, "", 180);
+            Tbl.Head(right, Loc.T("Spieler", "Player"), 110, Loc.T("Land", "Ctry"), 35, Loc.T("Alter", "Age"), 35, Loc.T("Können", "Skill"), 45, Loc.T("Stimm.", "Mor."), 45, Loc.T("Gehalt", "Salary"), 70, Loc.T("Vertrag", "Contract"), 50, "", 210);
             foreach (var p in sel.Players.OrderByDescending(x => x.Skill))
             {
                 var pp = p;
                 var r = Tbl.Row(right);
-                Tbl.Cell(r, p.Tag, 120);
-                Tbl.Cell(r, p.Country, 40);
-                Tbl.Cell(r, p.Age.ToString(), 40, true);
-                Tbl.Cell(r, p.Skill.ToString("0"), 50, true);
-                Tbl.Cell(r, p.Morale.ToString("0"), 60, true);
-                Tbl.Cell(r, G.MoneyShort(p.Salary), 80, true);
-                Tbl.Cell(r, p.ContractEndYear <= G.Year ? Tbl.Red(p.ContractEndYear.ToString()) : p.ContractEndYear.ToString(), 60, true);
-                UiKit.Button(r, Loc.T("+1 Jahr", "+1 year"), () => Result(Esports.Renew(pp, 1)), 80, 22, Loc.T($"Neues Gehalt {G.MoneyShort(Esports.RenewSalary(pp))}, Handgeld 15 %", $"New salary {G.MoneyShort(Esports.RenewSalary(pp))}, 15% signing fee"));
-                UiKit.Button(r, Loc.T("Entlassen", "Release"), () => Result(Esports.Release(sel, pp)), 90, 22, Loc.T("Abfindung: 40 % des Restvertrags", "Severance: 40% of the remaining contract"));
+                Tbl.Cell(r, p.Tag, 110);
+                Tbl.Cell(r, p.Country, 35);
+                Tbl.Cell(r, p.Age.ToString(), 35, true);
+                Tbl.Cell(r, p.Skill.ToString("0"), 45, true);
+                Tbl.Cell(r, p.Morale.ToString("0"), 45, true);
+                Tbl.Cell(r, G.MoneyShort(p.Salary) + (Esports.PayRatio(p) >= 1.2 ? Tbl.Green("+") : ""), 70, true);
+                Tbl.Cell(r, p.ContractEndYear <= G.Year ? Tbl.Red(p.ContractEndYear.ToString()) : p.ContractEndYear.ToString(), 50, true);
+                UiKit.Button(r, Loc.T("+1 J.", "+1 yr"), () => Result(Esports.Renew(pp, 1)), 60, 22, Loc.T($"Vertrag +1 Jahr. Gehalt dann {G.MoneyShort(Esports.RenewSalary(pp))} (nie weniger als bisher), Handgeld 15 %", $"Contract +1 year. Salary then {G.MoneyShort(Esports.RenewSalary(pp))} (never less than now), 15% signing fee"));
+                UiKit.Button(r, "+10 %", () => Result(Esports.RaiseSalary(pp, 0.10)), 60, 22, Loc.T("Gehalt erhöhen: ohne Gebühr und Strafe, bessere Stimmung, seltener Abwerbeversuche (ab 20 % über Marktwert).", "Raise salary: no fee or penalty, better morale, fewer poaching attempts (from 20% above market)."));
+                UiKit.Button(r, Loc.T("Entl.", "Rel."), () => Result(Esports.Release(sel, pp)), 70, 22, Loc.T("Entlassen. Abfindung: 40 % des Restvertrags", "Release. Severance: 40% of the remaining contract"));
             }
             UiKit.Separator(right);
             UiKit.Label(right, "<b>" + Loc.T("Freie Spieler", "Free agents") + "</b>" + Tbl.Gray(Loc.T(" · Handgeld 25 % des Jahresgehalts, Vertrag 2 Jahre", " · signing fee 25% of yearly salary, 2-year contract")), 14, -1);
-            Tbl.Head(right, Loc.T("Spieler", "Player"), 120, Loc.T("Land", "Ctry"), 40, Loc.T("Alter", "Age"), 40, Loc.T("Können", "Skill"), 50, Loc.T("Potenzial", "Potential"), 70, Loc.T("Gehalt", "Salary"), 80, "", 110);
+            Tbl.Head(right, Loc.T("Spieler", "Player"), 110, Loc.T("Land", "Ctry"), 35, Loc.T("Alter", "Age"), 35, Loc.T("Können", "Skill"), 45, Loc.T("Potenzial", "Potential"), 60, Loc.T("Gehalt", "Salary"), 70, "", 110);
             foreach (var p in Esports.Agents(sel.Genre).Take(12).ToList())
             {
                 var pp = p;
                 var r = Tbl.Row(right);
-                Tbl.Cell(r, p.Tag, 120);
-                Tbl.Cell(r, p.Country, 40);
-                Tbl.Cell(r, p.Age.ToString(), 40, true);
-                Tbl.Cell(r, p.Skill.ToString("0"), 50, true);
-                Tbl.Cell(r, p.Potential.ToString("0"), 70, true);
-                Tbl.Cell(r, G.MoneyShort(p.Salary), 80, true);
+                Tbl.Cell(r, p.Tag, 110);
+                Tbl.Cell(r, p.Country, 35);
+                Tbl.Cell(r, p.Age.ToString(), 35, true);
+                Tbl.Cell(r, p.Skill.ToString("0"), 45, true);
+                Tbl.Cell(r, p.Potential.ToString("0"), 60, true);
+                Tbl.Cell(r, G.MoneyShort(p.Salary), 70, true);
                 UiKit.Button(r, Loc.T("Verpflichten", "Sign"), () => Result(Esports.Sign(sel, pp, 2)), 110, 22, Loc.T($"Handgeld {G.MoneyShort(Esports.SigningFee(pp))}", $"Signing fee {G.MoneyShort(Esports.SigningFee(pp))}"));
             }
             if (t.Trophies.Count > 0)

@@ -121,7 +121,10 @@ Esports World Cup|SA|2024|0|3|0
             }
         }
 
-        public static IEnumerable<Org> ActiveOrgs(int year) => Orgs.Where(o => year >= o.From && year <= o.To);
+        /// <summary>Organisationen, die erst im Spiel entstehen (ab 2026, im Spielstand gespeichert).</summary>
+        public static List<Org> Extra = new List<Org>();
+        public static IEnumerable<Org> All => Orgs.Concat(Extra);
+        public static IEnumerable<Org> ActiveOrgs(int year) => All.Where(o => year >= o.From && year <= o.To);
         public static IEnumerable<Organizer> ActiveOrganizers(int year) => Organizers.Where(o => year >= o.From && year <= o.To);
 
         public static readonly Milestone[] Milestones =

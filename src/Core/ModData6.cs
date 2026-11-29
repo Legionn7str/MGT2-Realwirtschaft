@@ -22,6 +22,7 @@ namespace Realwirtschaft
         public double HoursYear, HoursLastYear, HoursMonth;
         public List<float> HoursHist = new List<float>();
         public int LastWorldNewsWeek = -1;
+        public List<EsportData.Org> NewOrgs = new List<EsportData.Org>();   // seit 1.6.1: neue Organisationen der Zukunft
     }
 
     public class EsGame
@@ -64,6 +65,14 @@ namespace Realwirtschaft
         public List<EsSlot> Teams = new List<EsSlot>();
         public List<float> Hist = new List<float>();
         public List<string> Champions = new List<string>();
+        // seit 1.6.1: mehrere Disziplinen, Titelwechsel, Steuerung
+        public List<int> GameIds = new List<int>();       // alle Disziplinen, GameId = Hauptspiel
+        public double Budget = 1;                         // Produktion & Personal (0,5–3)
+        public double Support = 1;                        // Zuschüsse und Anteile für die Teams (0,5–3)
+        public bool IndexPrize = true;                    // Preisgeld wächst mit der Inflation
+        public double Satisfaction = 60;                  // Zufriedenheit der Teams
+        public int MigrateAskedWeek = -1;
+        public List<string> Changes = new List<string>(); // Chronik: Disziplinen, Umbenennungen
     }
 
     public class EsSlot
