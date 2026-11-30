@@ -336,7 +336,7 @@ Entscheidungen (Meilensteine, Shitstorms, Gewerkschaft, Betriebsprüfung …) er
 - Wie bei großen Studios („Team 1, 2, 3“): Unter **Produktion → Entwicklerteams** legst du Teams an und ordnest ihnen Räume zu – Entwicklung, Grafikstudio, Soundstudio, Motion Capture und Qualitätssicherung. Jeder Raum gehört zu höchstens einem Team, jedes Team hat einen Namen und eine Farbe.
 - **Automatik**: Startet ein Entwicklungsraum des Teams ein Spiel, legen die übrigen Räume selbst los. Grafik, Sound, Motion Capture und QA kaufen **alle noch offenen Pakete** (wie „Alles aktivieren“ im Raummenü, zu denselben Preisen) und wechseln danach **ins Polishing**. Die **QA geht zuerst ins Bugfixing**, bei null Bugs ins Polishing und bei neuen Bugs zurück. Hat ein Team mehrere Räume eines Typs, **unterstützen** die weiteren den ersten; weitere Entwicklungsräume unterstützen den führenden.
 - Die Mod übernimmt nur Räume, die frei sind, warten, polieren, Bugs fixen oder unterstützen. Was du von Hand gestartet hast (Pakete, Forschung, Aufträge, Engines …), bleibt unangetastet. Pakete, die gerade ein Dienstleister der Auslagerung macht, werden nicht doppelt gekauft.
-- **Geld**: Pakete werden nur gekauft, wenn danach die eingestellte **Rücklage** übrig bleibt. Reicht es nicht für alle, kauft das Team die bezahlbaren und holt den Rest nach, sobald Geld da ist. Pro Team lassen sich Automatik, Paketkauf, Polishing der QA und Unterstützung einzeln abschalten.
+- **Geld**: Mit der Vorgabe **Rücklage „auch im Minus“** kauft das Team alle Pakete sofort, auch wenn das Konto dadurch ins Minus rutscht (seit 1.9.2; Achtung: bleibt das Konto zu lange im Minus, droht im Spiel die Pleite). Ist eine **Rücklage** eingestellt, kauft es nur, was danach noch darüber liegt, und holt den Rest nach, sobald Geld da ist. Pro Team lassen sich Automatik, Paketkauf, Polishing der QA und Unterstützung einzeln abschalten.
 - **Übersicht** je Team: aktuelles Spiel mit Fortschritt und Bugs, Mitarbeiter, monatliche Kosten (Gehälter und Raumkosten), bisher für Pakete ausgegeben, jeder Raum mit seiner Tätigkeit und alle bisherigen Spiele mit Wertung. Der Reiter „Spiele der Teams“ listet alle Spiele mit Start, Fertigstellung, Wertung, Umsatz und Paketkosten (sortierbar). Das Cockpit meldet Räume ohne Mitarbeiter, Teams ohne Entwicklungsraum und Pakete, die auf Geld warten.
 
 ## 49. Kopierschutz und Anti-Cheat automatisch (seit 1.9)
@@ -348,6 +348,9 @@ Entscheidungen (Meilensteine, Shitstorms, Gewerkschaft, Betriebsprüfung …) er
 ## 50. Mehrere Türen pro Raum (seit 1.9)
 - Im Tür-Modus des Raumbaus (neuer Raum oder „Raum umgestalten“) setzt jeder Klick eine **weitere Tür**, bis zu vier pro Raum. Ein Klick auf eine gesetzte Tür entfernt sie wieder, **Entf** löscht wie gewohnt alle.
 - Es gelten die Regeln des Spiels: Jede Tür muss zum Flur zeigen und erreichbar sein. Gespeichert und geladen werden die Türen vom Spiel selbst, die Wegfindung nutzt alle Türen.
+
+## Version 1.9.2: Entwicklerteams auch im Minus
+- Entwicklerteams starten ihre Pakete jetzt auch, wenn das Konto im Minus ist. Die Rücklagen-Einstellung „keine“ heißt jetzt **„auch im Minus“** und ist die Vorgabe. Wer das nicht will, stellt eine Rücklage ein (50.000 $ bis 25 Mio. $).
 
 ## Version 1.9.1: Fehlerbehebung
 - **Firmenwert nach dem Wechsel des Spielstands**: Wer erst einen späteren Spielstand und danach einen früheren geladen hat, bekam einen viel zu hohen Firmenwert (zum Beispiel 3 Mrd. $ bei 8 Mio. $ Umsatz). Die Mod hat den Wert der Spiele in Entwicklung und der Marken aus dem anderen Spielstand behalten. Jetzt wird beim Laden alles neu berechnet. Betroffen waren auch alles, was den Firmenwert nutzt: Rückkauf, Börsengang, Finanzierungsrunden und Jahresbericht.

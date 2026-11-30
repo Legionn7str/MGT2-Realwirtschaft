@@ -310,18 +310,19 @@ namespace Realwirtschaft
             if (slots.Count == 0) return false;
             var buy = new List<int>(); long total = 0;
             long money = G.UnlimitedMoney ? long.MaxValue / 4 : G.Money;
+            // Ohne Rücklage („auch im Minus“) wird immer gekauft, auch wenn das Konto dadurch ins Minus rutscht.
+            bool reserve = t.MinCash > 0;
             foreach (int s in slots)
             {
                 if (!Outsource.MenuData(kind, s, game, out int cost, out _)) continue;
-                if (money - total - cost < t.MinCash) continue;
+                if (reserve && money - total - cost < t.MinCash) continue;
                 buy.Add(s); total += cost;
             }
             if (buy.Count == 0)
             {
-                Note(t, Loc.T($"Pakete für „{game.GetNameSimple()}“ warten auf Geld ({TypeName(typ)}).", $"Packages for \"{game.GetNameSimple()}\" are waiting for money ({TypeName(typ)})."));
+                if (reserve) Note(t, Loc.T($"Pakete für „{game.GetNameSimple()}“ warten auf Geld über der Rücklage ({TypeName(typ)}).", $"Packages for \"{game.GetNameSimple()}\" are waiting for money above the reserve ({TypeName(typ)})."));
                 return false;
             }
-            if (G.M.NotEnoughMoney(total)) return false;
             Replace(r);
             G.M.Pay(total, 10);
             t.PackageSpend += total;

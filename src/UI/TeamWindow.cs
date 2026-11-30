@@ -101,7 +101,7 @@ namespace Realwirtschaft.UI
             UiKit.Toggle(opt, Loc.T("Weitere Räume helfen mit", "Extra rooms support"), t.SupportRooms, v => { tt.SupportRooms = v; Rebuild(); }, 230, 28);
             UiKit.Label(opt, Loc.T("Rücklage:", "Reserve:"), 13, 80);
             int ri = Array.IndexOf(Reserves, t.MinCash); if (ri < 0) ri = 0;
-            UiKit.Dropdown(opt, Reserves.Select(x => x == 0 ? Loc.T("keine", "none") : G.MoneyShort(x)).ToList(), ri, i => { tt.MinCash = Reserves[i]; Rebuild(); }, 130, 30);
+            UiKit.Dropdown(opt, Reserves.Select(x => x == 0 ? Loc.T("auch im Minus", "even if negative") : G.MoneyShort(x)).ToList(), ri, i => { tt.MinCash = Reserves[i]; Rebuild(); }, 130, 30);
 
             // Spiele
             var done = t.Games.OrderByDescending(x => x.StartWeek).Take(6).ToList();
@@ -114,9 +114,9 @@ namespace Realwirtschaft.UI
             UiKit.Header(c, Loc.T("So arbeiten Teams", "How teams work"), "iconInfo");
             UiKit.Para(c, Tbl.Gray(Loc.T(
                 "Startet ein Entwicklungsraum des Teams ein Spiel, legen die anderen Räume selbst los: Grafik, Sound, Motion Capture und QA kaufen alle noch offenen Pakete (wie „Alles aktivieren“) und wechseln danach ins Polishing – die QA zuerst ins Bugfixing und erst bei null Bugs ins Polishing. Hat ein Team mehrere Räume eines Typs, unterstützen die weiteren den ersten. " +
-                "Die Mod übernimmt nur Räume, die frei sind, warten, polieren, Bugs fixen oder unterstützen. Was du von Hand gestartet hast (Pakete, Forschung, Aufträge …), bleibt unangetastet. Reicht das Geld nicht, kauft das Team nur die Pakete, die über der Rücklage bezahlbar sind; der Rest folgt, sobald Geld da ist.",
+                "Die Mod übernimmt nur Räume, die frei sind, warten, polieren, Bugs fixen oder unterstützen. Was du von Hand gestartet hast (Pakete, Forschung, Aufträge …), bleibt unangetastet. Mit der Rücklage „auch im Minus“ kauft das Team alle Pakete, auch wenn das Konto dadurch ins Minus rutscht. Ist eine Rücklage eingestellt, kauft es nur, was darüber bezahlbar ist; der Rest folgt, sobald Geld da ist.",
                 "When a team's development room starts a game, the other rooms get going on their own: graphics, sound, motion capture and QA buy all open packages (like \"activate all\") and then switch to polishing – QA first to bugfixing and only at zero bugs to polishing. If a team has several rooms of one type, the extra ones support the first. " +
-                "The mod only takes over rooms that are idle, waiting, polishing, bugfixing or supporting. Anything you started by hand (packages, research, contracts …) stays untouched. If money is short, the team only buys the packages it can afford above the reserve; the rest follows once money is there.")), 12);
+                "The mod only takes over rooms that are idle, waiting, polishing, bugfixing or supporting. Anything you started by hand (packages, research, contracts …) stays untouched. With the reserve set to \"even if negative\", the team buys all packages even if that pushes the account below zero. With a reserve set, it only buys what is affordable above it; the rest follows once money comes in.")), 12);
         }
 
         // ------------------------------------------------------------------ Räume zuordnen

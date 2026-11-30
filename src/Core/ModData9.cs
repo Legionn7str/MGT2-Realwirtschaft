@@ -25,7 +25,7 @@ namespace Realwirtschaft
         public bool BuyPackages = true;   // alle Pakete (Grafik, Sound, Motion Capture, QA) kaufen
         public bool QaPolish = true;      // QA: nach dem Bugfixing polieren, bei neuen Bugs zurück
         public bool SupportRooms = true;  // weitere Räume gleichen Typs unterstützen den ersten
-        public long MinCash;              // Pakete nur kaufen, wenn danach so viel Geld übrig bleibt
+        public long MinCash;              // Pakete nur kaufen, wenn danach so viel Geld übrig bleibt (0 = immer kaufen, auch im Minus)
         public int CreatedWeek;
         public int CurrentGame = -1;
         public int CurrentSince = -1;
