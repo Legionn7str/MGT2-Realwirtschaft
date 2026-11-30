@@ -215,12 +215,12 @@ namespace Realwirtschaft
                 var g = G.Game(tg.gameID);
                 if (g && g.inDevelopment && g.developerID == G.PlayerId) { game = g; lead = r; break; }
             }
-            if (!game) { FinishCurrent(t); return; }
+            if (!game) { FinishCurrent(t); OfferNextGame(t, rooms); return; }
             if (t.CurrentGame != game.myID)
             {
                 FinishCurrent(t);
                 t.CurrentGame = game.myID; t.CurrentSince = G.Now;
-                if (!t.Games.Any(x => x.GameId == game.myID)) t.Games.Add(new TeamGame { GameId = game.myID, Name = game.GetNameSimple(), StartWeek = G.Now });
+                if (!t.Games.Any(x => x.GameId == game.myID)) t.Games.Add(new TeamGame { GameId = game.myID, Name = game.GetNameSimple(), StartWeek = G.Now, Genre = game.maingenre });
                 if (t.Auto) G.Ticker(Loc.T($"{t.Name} startet „{game.GetNameSimple()}“ – die Räume des Teams legen los.", $"{t.Name} starts \"{game.GetNameSimple()}\" – the team's rooms get to work."));
             }
             if (!t.Auto) return;
@@ -240,6 +240,85 @@ namespace Realwirtschaft
                 foreach (var r in list.Skip(1))
                     if (TaskObject(first) && Free(r, game, first)) Support(r, first);
             }
+        }
+
+        // ================================================================== Seit 1.10: Kennzahlen, Erfahrung, nächstes Spiel
+
+        /// <summary>Ergebnis eines Team-Spiels: Umsatz minus alle Kosten (wie in den Spiel-Details).</summary>
+        public static long Result(TeamGame rec)
+        {
+            var g = G.Game(rec.GameId);
+            try { return g ? g.umsatzTotal - (g.costs_entwicklung + g.costs_mitarbeiter + g.costs_marketing + g.costs_enginegebuehren + g.costs_server + g.costs_production + g.costs_updates) : 0; } catch { return 0; }
+        }
+
+        static IEnumerable<TeamGame> Finished(DevTeam t) => t.Games.Where(x => x.Review > 0);
+        public static double AvgReview(DevTeam t) { var l = Finished(t).ToList(); return l.Count == 0 ? 0 : l.Average(x => x.Review); }
+        public static double AvgResult(DevTeam t) { var l = Finished(t).ToList(); return l.Count == 0 ? 0 : l.Average(x => (double)Result(x)); }
+
+        /// <summary>Genre-Erfahrung: fertige Team-Spiele je Hauptgenre.</summary>
+        public static Dictionary<int, int> GenreXp(DevTeam t)
+        {
+            var d = new Dictionary<int, int>();
+            foreach (var rec in Finished(t))
+            {
+                int gen = rec.Genre;
+                if (gen < 0) { var g = G.Game(rec.GameId); if (g) gen = rec.Genre = g.maingenre; }
+                if (gen >= 0) d[gen] = (d.TryGetValue(gen, out var n) ? n : 0) + 1;
+            }
+            return d;
+        }
+
+        /// <summary>Erfahrungsbonus auf die Punkte: +1 % je früherem Team-Spiel im selben Hauptgenre, höchstens +5 %.</summary>
+        public const double XpPerGame = 0.01, XpMax = 0.05;
+        public static double XpBonus(DevTeam t, int genre, int exceptGame)
+            => Math.Min(XpMax, Finished(t).Count(x => x.GameId != exceptGame && (x.Genre >= 0 ? x.Genre : (G.Game(x.GameId) ? G.Game(x.GameId).maingenre : -1)) == genre) * XpPerGame);
+
+        /// <summary>Aus dem Prefix von gameScript.CalcReview: Erfahrungsbonus einmalig auf die Punkte des Spiels.</summary>
+        public static void ApplyXp(gameScript g)
+        {
+            if (!On || State.S == null || !g || g.developerID != G.PlayerId) return;
+            foreach (var t in All)
+            {
+                var rec = t.Games.FirstOrDefault(x => x.GameId == g.myID);
+                if (rec == null || rec.BonusApplied) continue;
+                rec.BonusApplied = true;
+                if (rec.Genre < 0) rec.Genre = g.maingenre;
+                double b = XpBonus(t, g.maingenre, g.myID);
+                rec.Bonus = b;
+                if (b <= 0) return;
+                float f = (float)(1 + b);
+                g.points_gameplay *= f; g.points_grafik *= f; g.points_sound *= f; g.points_technik *= f;
+                G.Ticker(Loc.T($"{t.Name}: Genre-Erfahrung bringt „{g.GetNameSimple()}“ +{b * 100:0} % Punkte.", $"{t.Name}: genre experience gives \"{g.GetNameSimple()}\" +{b * 100:0}% points."));
+                return;
+            }
+        }
+
+        /// <summary>
+        /// Nach dem Release des letzten Team-Spiels einmalig das Fenster „Neues Spiel“ für einen freien
+        /// Entwicklungsraum des Teams öffnen (Option „Nächstes Spiel anbieten“).
+        /// </summary>
+        static void OfferNextGame(DevTeam t, List<roomScript> rooms)
+        {
+            if (!t.NextGamePrompt || !G.Gui) return;
+            var last = t.Games.OrderByDescending(x => x.StartWeek).FirstOrDefault();
+            if (last == null || last.GameId == t.PromptedAfter) return;
+            var lg = G.Game(last.GameId);
+            if (lg && lg.inDevelopment) return;
+            var room = rooms.FirstOrDefault(r => r.typ == Dev && !r.pause && !TaskObject(r));
+            if (!room) return;
+            if (G.Gui.menuOpen || UI.Windows.AnyOpen) return;
+            t.PromptedAfter = last.GameId;
+            try
+            {
+                var go = G.Gui.uiObjects[56];
+                G.Gui.OpenMenu(false);
+                G.Gui.ActivateMenu(go);
+                var dg = go.GetComponent<Menu_DevGame>();
+                dg.InitNewGame(room, 0);
+                try { dg.uiObjects[14].GetComponent<UnityEngine.UI.Text>().text = G.Txt.GetText(318); } catch { }
+                G.Ticker(Loc.T($"{t.Name} ist frei – plane das nächste Spiel (Tipp: „Konzept automatisch“).", $"{t.Name} is free – plan the next game (tip: \"auto concept\")."));
+            }
+            catch (Exception e) { Plugin.Err("Team.NextGame", e); }
         }
 
         static void FinishCurrent(DevTeam t)
@@ -302,6 +381,9 @@ namespace Realwirtschaft
             else StartPolishing(r, game);
         }
 
+        /// <summary>Pleite-Bremse greift, wenn höchstens so viele Monate bis zur Pleite bleiben.</summary>
+        public const int BrakeMonths = 6;
+
         static bool StartPackages(DevTeam t, roomScript r, int typ, gameScript game)
         {
             int kind = OutKind(typ);
@@ -310,6 +392,13 @@ namespace Realwirtschaft
             if (slots.Count == 0) return false;
             var buy = new List<int>(); long total = 0;
             long money = G.UnlimitedMoney ? long.MaxValue / 4 : G.Money;
+            // Pleite-Bremse: kurz vor der Übernahme durch die Bank keine neuen Pakete mehr (seit 1.10)
+            int broke = G.MonthsToBankruptcy;
+            if (t.BankruptcyBrake && broke >= 0 && broke <= BrakeMonths)
+            {
+                Note(t, Loc.T($"Pleite-Bremse: nur noch {broke} Monat(e) bis zur Pleite – keine neuen Pakete.", $"Bankruptcy brake: only {broke} month(s) until bankruptcy – no new packages."));
+                return false;
+            }
             // Ohne Rücklage („auch im Minus“) wird immer gekauft, auch wenn das Konto dadurch ins Minus rutscht.
             bool reserve = t.MinCash > 0;
             foreach (int s in slots)

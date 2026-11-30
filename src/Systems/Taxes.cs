@@ -71,6 +71,69 @@ namespace Realwirtschaft
             return null;
         }
 
+        // ------------------------------------------------------------------ Gewinn ohne Steuerzahlungen (seit 1.10)
+        // Vorauszahlungen und Nachzahlungen betreffen meist ein anderes Jahr (Vorauszahlung nach Vorjahressteuer,
+        // Nachzahlung im Januar für das Vorjahr). Für Bewertung, Rating, Börsengang und Dividende zählt deshalb der
+        // Gewinn ohne diese Zahlungen, belastet mit der normalen Steuer auf eben diesen Gewinn.
+
+        /// <summary>Steuerzahlungen minus Steuererstattungen in einem Bilanz-Array des Spiels.</summary>
+        public static double TaxFlows(long[] a) { try { return a[(int)Book.Taxes] - a[(int)Book.TaxRefund]; } catch { return 0; } }
+
+        /// <summary>Gewinn laut Spielbilanz ohne Steuerzahlungen (laufendes Jahr oder Vorjahr).</summary>
+        public static double PreTaxYear(bool lastYear)
+        {
+            try
+            {
+                long p = lastYear ? G.M.finanzenJahrLast_GetGewinn() : G.M.finanzenJahr_GetGewinn();
+                return p + TaxFlows(lastYear ? G.M.finanzenJahrLast : G.M.finanzenJahr);
+            }
+            catch { return 0; }
+        }
+
+        /// <summary>Satz für die normalisierte Steuer (0, wenn Steuern aus sind).</summary>
+        public static double NormRate { get { try { return S != null && Cfg.Taxes.Value ? EffectiveRate : 0; } catch { return 0; } } }
+
+        /// <summary>Gewinn nach normaler Steuer; Verluste werden ebenso gemindert (künftige Steuerersparnis).</summary>
+        public static double AfterTax(double preTax) => preTax * (1 - NormRate);
+
+        /// <summary>Jahresgewinn nach normaler Steuer, ohne die tatsächlichen Steuerzahlungen.</summary>
+        public static double NetYear(bool lastYear) => AfterTax(PreTaxYear(lastYear));
+
+        // ------------------------------------------------------------------ Vorauszahlungen herabsetzen (seit 1.10)
+        static readonly int[] PrepayMonths = { 3, 6, 9, 12 };
+
+        /// <summary>Nächste Vorauszahlung je Quartal (herabgesetzt oder ein Viertel der Vorjahressteuer).</summary>
+        public static double PrepayQuarterNow => S == null ? 0 : T.PrepayYear == G.Year && T.PrepayQuarter >= 0 ? T.PrepayQuarter : T.LastYearTax / 4.0;
+
+        /// <summary>Noch ausstehende Vorauszahlungstermine in diesem Jahr.</summary>
+        public static int PrepaymentsLeft => PrepayMonths.Count(m => m > G.Month);
+
+        public static bool PrepayAdjusted => S != null && T.PrepayYear == G.Year && T.PrepayQuarter >= 0;
+
+        /// <summary>
+        /// Antrag auf Herabsetzung beim Finanzamt: Läuft das Jahr schlechter als das Vorjahr, werden die Vorauszahlungen
+        /// an die hochgerechnete Steuer angepasst; zu viel Gezahltes kommt sofort zurück. Höchstens alle drei Monate.
+        /// Fällt die Steuer am Jahresende doch höher aus, kostet die Nachzahlung 3 % Zinsen.
+        /// </summary>
+        public static string AdjustPrepayments()
+        {
+            if (S == null || !Cfg.Taxes.Value) return Loc.T("Steuern sind deaktiviert.", "Taxes are disabled.");
+            int since = G.Now - T.PrepayAdjustWeek;
+            if (since >= 0 && since < 12) return Loc.T("Ein neuer Antrag ist erst drei Monate nach dem letzten möglich.", "A new request is only possible three months after the last one.");
+            double est = Math.Max(0, EstimateYearTax(out _, out _, out _));
+            int left = PrepaymentsLeft;
+            double refund = Math.Max(0, T.Prepaid - est);
+            double perQ = left > 0 ? Math.Max(0, est - T.Prepaid) / left : 0;
+            double cur = PrepayQuarterNow;
+            if (refund < 1 && (left == 0 || perQ >= cur - 1))
+                return Loc.T("Die hochgerechnete Steuer liegt nicht unter deinen Vorauszahlungen – das Finanzamt sieht keinen Grund zur Herabsetzung.", "The projected tax isn't below your prepayments – the tax office sees no reason to reduce them.");
+            T.PrepayYear = G.Year; T.PrepayQuarter = perQ; T.PrepayAdjustWeek = G.Now;
+            if (refund >= 1) { G.Earn(refund, Book.TaxRefund, "tax.prepay.refund"); T.Prepaid -= refund; }
+            News.Add(Loc.T($"Finanzamt setzt die Vorauszahlungen {G.Year} herab: künftig {G.MoneyShort(perQ)} pro Quartal" + (refund >= 1 ? $", Erstattung {G.MoneyShort(refund)}." : "."),
+                           $"Tax office reduces the {G.Year} prepayments: {G.MoneyShort(perQ)} per quarter from now on" + (refund >= 1 ? $", refund {G.MoneyShort(refund)}." : ".")), News.Tax, G.PlayerId, true);
+            return null;
+        }
+
         /// <summary>Gewinn vor Steuern (ohne Kapitalbewegungen) – laufendes Jahr oder abgeschlossenes Vorjahr.</summary>
         public static double ProfitBeforeTax(bool lastYear = false)
         {
@@ -117,7 +180,7 @@ namespace Realwirtschaft
             // Vorauszahlungen im März, Juni, September, Dezember
             if (G.Month == 3 || G.Month == 6 || G.Month == 9 || G.Month == 12)
             {
-                double q = T.LastYearTax / 4.0;
+                double q = PrepayQuarterNow;
                 if (q > 0) { G.Pay(q, Book.Taxes, "tax.prepay"); T.Prepaid += q; }
             }
         }
@@ -131,6 +194,8 @@ namespace Realwirtschaft
             double tax = Compute(profit, out double taxable, out double credits, out double lossUse, true, G.M.finanzenJahrLast[3]);
             double settle = tax - T.Prepaid;
             if (settle > 0) G.Pay(settle, Book.Taxes, "tax.settle");
+            // Herabgesetzte Vorauszahlungen, aber doch Nachzahlung: Zinsen wie beim Finanzamt
+            if (settle > 0 && T.PrepayYear == G.Year - 1 && T.PrepayQuarter >= 0) G.Pay(settle * 0.03, Book.Fees, "tax.interest");
             else if (settle < 0) G.Earn(-settle, Book.TaxRefund, "tax.refund");
             if (T.Holding) T.AggressiveSavings += Math.Max(0, baseRateTax * (1 - HoldingFactor()));
             var y = new TaxYear
@@ -140,7 +205,7 @@ namespace Realwirtschaft
             };
             T.History.Add(y);
             if (T.History.Count > 60) T.History.RemoveAt(0);
-            T.LastYearTax = tax; T.Prepaid = 0; T.RealizedGains = 0; T.PayrollYear = 0;
+            T.LastYearTax = tax; T.Prepaid = 0; T.RealizedGains = 0; T.PayrollYear = 0; T.PrepayQuarter = -1;
             string msg = settle >= 0
                 ? Loc.T($"Steuerbescheid {G.Year - 1}: {G.MoneyShort(tax)} Steuern ({G.Pct(EffectiveRate)} effektiv), Nachzahlung {G.MoneyShort(settle)}.", $"Tax assessment {G.Year - 1}: {G.MoneyShort(tax)} tax ({G.Pct(EffectiveRate)} effective), additional payment {G.MoneyShort(settle)}.")
                 : Loc.T($"Steuerbescheid {G.Year - 1}: {G.MoneyShort(tax)} Steuern, Erstattung {G.MoneyShort(-settle)}.", $"Tax assessment {G.Year - 1}: {G.MoneyShort(tax)} tax, refund {G.MoneyShort(-settle)}.");

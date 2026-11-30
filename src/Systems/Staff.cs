@@ -165,7 +165,7 @@ namespace Realwirtschaft
         public static void YearEnd()
         {
             if (!Cfg.Personnel.Value || P.Tarif == null || P.Tarif.ProfitShare <= 0) return;
-            long prof = 0; try { prof = G.M.finanzenJahrLast_GetGewinn(); } catch { }
+            double prof = Taxes.PreTaxYear(true);   // Erfolgsbeteiligung auf den Gewinn vor Steuern
             if (prof <= 0) return;
             double pool = prof * P.Tarif.ProfitShare;
             G.PayGame(pool, 9, "staff.profit");

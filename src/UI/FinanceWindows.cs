@@ -32,6 +32,8 @@ namespace Realwirtschaft.UI
             var r = F.OpenPlayerRound();
             double val = Market.PlayerValuation();
             UiKit.KV(c, Loc.T("Bewertung deiner Firma (Schätzung)", "Your company valuation (estimate)"), "<b>" + G.MoneyShort(val) + "</b>", 300);
+            double floor = F.PreMoneyFloor();
+            if (floor > val) UiKit.KV(c, Loc.T("Mindestbewertung in Runden", "Minimum valuation in rounds"), G.MoneyShort(floor), 300, 13, Loc.T("Investoren bewerten Gründerteam und Studio mindestens so hoch (Seed-Niveau bzw. etwa 120.000 $ von heute je Mitarbeiter).", "Investors value the founding team and studio at least this high (seed level or about $120k in today's money per employee)."));
             if (r != null)
             {
                 UiKit.Header(c, Loc.T($"Laufende Runde: {F.StageName(r.Stage)}", $"Running round: {F.StageName(r.Stage)}"), "iconBank");
@@ -152,7 +154,8 @@ namespace Realwirtschaft.UI
             }
             if (_kind == F.Loan || _kind == F.Convertible)
                 SliderRow(rc, Loc.T("Zinssatz", "Interest rate"), 1, 20, (float)(_interest * 100), true, v => G.Pct(v / 100, 0), v => { _interest = v / 100; if (sum) sum.text = OfferSummary(rr); }, 220, 220);
-            SliderRow(rc, Loc.T("Laufzeit", "Term"), 1, 8, _years, true, v => Loc.T(v + " Jahre", v + " years"), v => _years = (int)v, 220, 220);
+            if (_kind != F.Equity)   // Anteile gelten unbefristet – Laufzeit nur für Darlehen, Wandeldarlehen und Umsatzbeteiligung
+                SliderRow(rc, Loc.T("Laufzeit", "Term"), 1, 8, _years, true, v => Loc.T(v + " Jahre", v + " years"), v => _years = (int)v, 220, 220);
             sum = UiKit.Para(rc, OfferSummary(rr), 13);
             UiKit.BigButton(rc, Loc.T("Angebot abgeben", "Submit offer"), "iconDollar", () =>
             {

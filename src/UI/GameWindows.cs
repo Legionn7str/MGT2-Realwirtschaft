@@ -81,6 +81,30 @@ namespace Realwirtschaft.UI
             foreach (int pid in g.gamePlatform) { var p = ExtraPlatforms.P(pid); if (!p) continue; n++; UiKit.Label(left, $"{n}. " + p.GetName() + Tbl.Gray("  " + SafeTyp(p) + Loc.T($" · Marktanteil {p.GetMarktanteil():0.0} %", $" · share {p.GetMarktanteil():0.0}%")), 13); }
             foreach (int pid in ExtraPlatforms.Of(g.myID)) { var p = ExtraPlatforms.P(pid); if (!p) continue; n++; UiKit.Label(left, $"{n}. " + p.GetName() + Tbl.Gray("  " + SafeTyp(p) + Loc.T(" · Platz 5–8", " · slot 5–8")), 13); }
 
+            // --- Engine-Features (seit 1.10)
+            if (EngineCheck.On && EngineCheck.Applies(g))
+            {
+                UiKit.Header(left, Loc.T("Engine-Features", "Engine features"), "iconEngineFeatures");
+                var slots = EngineCheck.Slots(g);
+                foreach (var s in slots)
+                {
+                    if (s.Used < 0) continue;
+                    string cur = G.M.eF_.GetName(s.Used);
+                    string pen = s.PenaltyNow > 0 ? Tbl.Red(Loc.T($" −{s.PenaltyNow} Pkt.", $" −{s.PenaltyNow} pts")) : Tbl.Gray(Loc.T(" aktuell", " up to date"));
+                    string to = s.CanImprove ? Tbl.Gray(Loc.T($"  → {G.M.eF_.GetName(s.Best)}", $"  → {G.M.eF_.GetName(s.Best)}")) : "";
+                    UiKit.Label(left, EngineCheck.SlotName(s.Index) + ": " + cur + pen + to, 13);
+                }
+                int saved = slots.Where(s => s.CanImprove).Sum(s => s.PenaltyNow - s.PenaltyAfter);
+                if (saved > 0)
+                {
+                    long cost = slots.Where(s => s.CanImprove).Sum(s => s.Cost);
+                    UiKit.Button(left, Loc.T($"Auf neueste Features umstellen ({G.MoneyShort(cost)}, +{saved} Pkt.)", $"Switch to newest features ({G.MoneyShort(cost)}, +{saved} pts)"), () => Result(EngineCheck.Upgrade(g), Loc.T("Engine-Features umgestellt.", "Engine features switched.")), 420, 30,
+                        Loc.T("Das Spiel bekommt die neuesten passenden Features deiner Engine. Kosten: Mehrkosten der Features plus 25 % Umstellungsaufwand. Schon entwickelte Features bringen die zusätzlichen Punkte sofort.", "The game gets the newest matching features of your engine. Cost: extra feature cost plus 25% switching effort. Features already developed add the extra points right away."));
+                }
+                else if (slots.Any(s => s.PenaltyNow > 0))
+                    UiKit.Para(left, Tbl.Gray(Loc.T("Deine Engine hat nichts Neueres. Entwickle ein Engine-Update (Entwicklung → Engine) und stelle danach hier um.", "Your engine has nothing newer. Develop an engine update (Development → Engine), then switch here.")), 12);
+            }
+
             // --- Rechte Seite: Systeme
             Card(right, Loc.T("Stores", "Stores"), () =>
             {

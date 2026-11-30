@@ -26,11 +26,46 @@ namespace Realwirtschaft
             long rev = 0, exp = 0;
             for (int i = 50; i < 100; i++) rev += m.finanzenMonatLast[i];
             for (int i = 0; i < 50; i++) exp += m.finanzenMonatLast[i];
+            // Steuerzahlungen gehören meist zu einem anderen Jahr: herausrechnen, normale Steuer abziehen (seit 1.10)
+            double pre = rev - exp + Taxes.TaxFlows(m.finanzenMonatLast);
+            double net = Taxes.AfterTax(pre);
+            if (o.MonthPreTax == null || o.MonthPreTax.Length != 12) o.MonthPreTax = new double[12];
             o.MonthRev[o.MonthRing] = rev;
-            o.MonthProfit[o.MonthRing] = rev - exp;
+            o.MonthPreTax[o.MonthRing] = pre;
+            o.MonthProfit[o.MonthRing] = net;
             o.MonthRing = (o.MonthRing + 1) % 12;
-            o.QProfit += rev - exp; o.QMonths++;
+            o.QProfit += net; o.QMonths++;
             if (o.QMonths >= 3) QuarterReport();
+        }
+
+        /// <summary>
+        /// Alte Spielstände (vor 1.10): Die Monatsgewinne enthalten noch Steuerzahlungen. Einmalig die Zahlungen im
+        /// 12-Monats-Fenster aus den Jahresbilanzen schätzen, gleichmäßig zurückrechnen und normal besteuern.
+        /// </summary>
+        public static void MigrateTaxRing()
+        {
+            var o = S?.Own; if (o == null || o.MonthPreTax != null || !G.M) return;
+            o.MonthPreTax = new double[12];
+            var idx = Enumerable.Range(0, 12).Where(i => o.MonthRev[i] != 0).ToList();
+            double flows = 0;
+            try
+            {
+                var m = G.M;
+                int curMonths = Math.Min(idx.Count, Math.Max(0, G.Month - 1));
+                int lastMonths = Math.Max(0, idx.Count - curMonths);
+                double cur = Taxes.TaxFlows(m.finanzenJahr) - Taxes.TaxFlows(m.finanzenMonat);
+                double last = Taxes.TaxFlows(m.finanzenJahrLast);
+                flows = cur + last * lastMonths / 12.0;
+            }
+            catch { }
+            double before = o.MonthProfit.Sum();
+            foreach (int i in idx)
+            {
+                double pre = o.MonthProfit[i] + flows / Math.Max(1, idx.Count);
+                o.MonthPreTax[i] = pre;
+                o.MonthProfit[i] = Taxes.AfterTax(pre);
+            }
+            Plugin.Log.LogInfo($"Steuer-Umrechnung der Monatsgewinne: {idx.Count} Monate, Steuerzahlungen {flows:0} herausgerechnet, 12-Monats-Gewinn {before:0} → {o.MonthProfit.Sum():0}.");
         }
 
         static void QuarterReport()
@@ -205,7 +240,7 @@ namespace Realwirtschaft
         {
             var o = S.Own;
             if (!IsPublic) { o.LastDividendTotal = 0; return; }
-            long prof = 0; try { prof = G.M.finanzenJahrLast_GetGewinn(); } catch { }
+            double prof = Taxes.NetYear(true);
             o.LastDividendTotal = 0;
             if (o.Payout > 0 && prof > 0)
             {

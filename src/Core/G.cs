@@ -156,6 +156,12 @@ namespace Realwirtschaft
         // ------------------------------------------------------------ Spieler
         public static int PlayerId => M ? M.myID : 100000;
         public static long Money => M ? M.money : 0;
+
+        /// <summary>
+        /// Monate bis zur Pleite (wie die Anzeige des Spiels: nach 18 Monatsenden im Minus übernimmt die Bank);
+        /// −1, wenn das Konto nicht im Minus ist. Seit 1.10.
+        /// </summary>
+        public static int MonthsToBankruptcy { get { try { return M && M.money < 0 && !UnlimitedMoney ? Math.Max(0, 18 - M.bankWarning) : -1; } catch { return -1; } } }
         public static bool Sandbox => M && M.settings_sandbox;
         public static bool UnlimitedMoney => M && M.settings_sandbox && M.sandbox_unlimitedMoney;
         public static string CompanyName { get { try { return M.GetCompanyName(); } catch { return "Player"; } } }

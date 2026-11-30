@@ -28,7 +28,7 @@ namespace Realwirtschaft
             try { var a = last ? G.M.finanzenJahrLast : G.M.finanzenJahr; for (int i = 50; i < 100; i++) r += a[i]; } catch { }
             return r;
         }
-        static double YearProfit(bool last) { try { return last ? G.M.finanzenJahrLast_GetGewinn() : G.M.finanzenJahr_GetGewinn(); } catch { return 0; } }
+        static double YearProfit(bool last) => Taxes.NetYear(last);
 
         /// <summary>Analystenbasis für das neue Jahr: Vorjahr plus Wachstum aus der Pipeline.</summary>
         public static void Baseline(out double rev, out double profit, out double growth)

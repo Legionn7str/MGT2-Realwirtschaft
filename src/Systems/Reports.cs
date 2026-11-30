@@ -283,7 +283,8 @@ namespace Realwirtschaft
             var S = State.S; if (S == null || !G.M) return l;
             Try(l, x =>
             {
-                if (G.M.money < 0) x.Add(new Alert { Level = 2, Bar = "fin", Link = "w:Capital:1", Text = Loc.T($"Konto im Minus: {G.Money0(G.M.money)}", $"Account overdrawn: {G.Money0(G.M.money)}") });
+                int left = G.MonthsToBankruptcy;
+                if (G.M.money < 0) x.Add(new Alert { Level = 2, Bar = "fin", Link = "w:Capital:1", Text = Loc.T($"Konto im Minus: {G.Money0(G.M.money)} – noch {left} Monat(e) bis zur Pleite", $"Account overdrawn: {G.Money0(G.M.money)} – {left} month(s) until bankruptcy") });
             });
             Try(l, x =>
             {
@@ -367,6 +368,7 @@ namespace Realwirtschaft
                 var a = SoftwareAuto.CheatResearched ? SoftwareAuto.BetterCheat() : null;
                 if (a) x.Add(new Alert { Level = 1, Bar = "prod", Link = "act:cheat", Text = Loc.T($"Besseres Anti-Cheat zu haben: {a.GetName()} ({a.effekt:0} %)", $"Better anti-cheat available: {a.GetName()} ({a.effekt:0}%)") });
             });
+            Try(l, x => x.AddRange(EngineCheck.Alerts()));
             if (S.Decisions.Count > 0) l.Add(new Alert { Level = 1, Bar = "ov", Entry = "w:Overview:0", Text = Loc.T($"{S.Decisions.Count} Entscheidung(en) offen – erscheinen, sobald kein Menü offen ist", $"{S.Decisions.Count} decision(s) open – shown when no menu is open") });
             return l.OrderByDescending(a => a.Level).ToList();
         }

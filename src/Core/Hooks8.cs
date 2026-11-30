@@ -37,6 +37,19 @@ namespace Realwirtschaft
         }
     }
 
+    // ======================================================================= Genre-Erfahrung der Teams (seit 1.10)
+
+    /// <summary>Vor der Wertung beim Release: Erfahrungsbonus des Teams einmalig auf die Punkte.</summary>
+    [HarmonyPatch(typeof(gameScript), "CalcReview")]
+    static class P_TeamXp
+    {
+        static void Prefix(gameScript __instance, bool entwicklungsbericht)
+        {
+            if (entwicklungsbericht || !__instance || __instance.reviewTotal > 0) return;
+            try { Teams.ApplyXp(__instance); } catch (Exception e) { Plugin.Err("Teams.Xp", e); }
+        }
+    }
+
     // ======================================================================= Mehrere Türen pro Raum (seit 1.9)
 
     /// <summary>

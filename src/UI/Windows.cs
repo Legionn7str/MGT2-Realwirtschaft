@@ -252,6 +252,7 @@ namespace Realwirtschaft.UI
         public static readonly SalesWindow Sales = new SalesWindow();
         public static readonly SubIpoWindow SubIpo = new SubIpoWindow();
         public static readonly TeamWindow DevTeams = new TeamWindow();
+        public static readonly DiagnoseWindow Diagnose = new DiagnoseWindow();
 
         static ModWindow _scrollWin; static float _scrollPos = -1; static int _scrollFrames;
         static float _tickTimer;

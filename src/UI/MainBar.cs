@@ -60,8 +60,9 @@ namespace Realwirtschaft.UI
                 E("Cockpit: was ansteht", "Cockpit: what's next", W(Windows.Overview, 0)),
                 E("Wochenberichte", "Weekly reports", W(Windows.Overview, 1)),
                 E("Jahresbilanzen (Archiv)", "Annual reports (archive)", W(Windows.Overview, 2)),
-                E("Spiel-Details", "Game details", () => Windows.GameInfo.Show(-1)),
+                E("Spiel-Details", "Game details", K("w:GameInfo", () => Windows.GameInfo.Show(-1))),
                 E("Features dieses Spielstands", "Features of this save", W(Windows.Features)),
+                E("Mod-Diagnose", "Mod diagnostics", W(Windows.Diagnose)),
             };
             l.Add(new BarDef { Key = "ov", Name = "RW_ButtonOverview", Icon = "iconStatistics2", Title = Loc.T("Übersicht", "Overview"), Items = ov });
 

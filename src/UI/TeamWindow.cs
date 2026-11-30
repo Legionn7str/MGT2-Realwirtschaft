@@ -74,6 +74,20 @@ namespace Realwirtschaft.UI
             UiKit.Label(p, $"<b>{Loc.T("Aktuell", "Now")}:</b> {cur}", 14);
             UiKit.Label(p, Loc.T($"{Teams.MemberCount(t)} Mitarbeiter · {rooms.Count} Räume · <b>{G.MoneyShort(Teams.MonthlyCost(t))}</b> pro Monat (Gehälter und Raumkosten) · Pakete bisher {G.MoneyShort(t.PackageSpend)}",
                 $"{Teams.MemberCount(t)} staff · {rooms.Count} rooms · <b>{G.MoneyShort(Teams.MonthlyCost(t))}</b> per month (salaries and room costs) · packages so far {G.MoneyShort(t.PackageSpend)}"), 13);
+            // Bilanz und Erfahrung (seit 1.10)
+            int fin = t.Games.Count(x => x.Review > 0);
+            if (fin > 0)
+            {
+                double ar = Teams.AvgResult(t);
+                var xp = Teams.GenreXp(t).OrderByDescending(x => x.Value).Take(4).Select(x => G.GenreName(x.Key) + " " + x.Value);
+                UiKit.Label(p, Loc.T($"{fin} fertige(s) Spiel(e) · Ø Wertung <b>{Teams.AvgReview(t):0} %</b> · Ø Ergebnis je Spiel ", $"{fin} finished game(s) · avg rating <b>{Teams.AvgReview(t):0}%</b> · avg result per game ") + G.Colored(G.MoneyShort(ar), ar)
+                    + Tbl.Gray(Loc.T(" · Erfahrung: ", " · experience: ") + string.Join(", ", xp)), 13);
+            }
+            if (g)
+            {
+                double xb = Teams.XpBonus(t, g.maingenre, g.myID);
+                if (xb > 0) UiKit.Label(p, Tbl.Gray(Loc.T($"Genre-Erfahrung: +{xb * 100:0} % Punkte für „{g.GetNameSimple()}“ beim Release.", $"Genre experience: +{xb * 100:0}% points for \"{g.GetNameSimple()}\" at release.")), 12);
+            }
             if (!rooms.Any(r => r.typ == Teams.Dev))
                 UiKit.Label(p, Tbl.Red(Loc.T("Dem Team fehlt ein Entwicklungsraum – ohne ihn startet nichts.", "The team has no development room – nothing starts without one.")), 13);
             if (!string.IsNullOrEmpty(t.LastNote) && G.Now - t.LastNoteWeek <= 2)
@@ -99,6 +113,11 @@ namespace Realwirtschaft.UI
             UiKit.Toggle(opt, Loc.T("Alle Pakete kaufen", "Buy all packages"), t.BuyPackages, v => { tt.BuyPackages = v; Rebuild(); }, 200, 28);
             UiKit.Toggle(opt, Loc.T("QA poliert nach Bugfix", "QA polishes after bugfixing"), t.QaPolish, v => { tt.QaPolish = v; Rebuild(); }, 240, 28);
             UiKit.Toggle(opt, Loc.T("Weitere Räume helfen mit", "Extra rooms support"), t.SupportRooms, v => { tt.SupportRooms = v; Rebuild(); }, 230, 28);
+            var opt3 = UiKit.HBox(p, 32, 12);
+            UiKit.Toggle(opt3, Loc.T("Nächstes Spiel anbieten (nach dem Release öffnet sich „Neues Spiel“ für den Entwicklungsraum)", "Offer next game (after release, \"New game\" opens for the development room)"), t.NextGamePrompt, v => { tt.NextGamePrompt = v; if (v) tt.PromptedAfter = -1; Rebuild(); }, 720, 28);
+            var opt2 = UiKit.HBox(p, 32, 12);
+            UiKit.Toggle(opt2, Loc.T($"Pleite-Bremse (ab {Teams.BrakeMonths} Monaten vor der Pleite keine Pakete)", $"Bankruptcy brake (no packages from {Teams.BrakeMonths} months before bankruptcy)"), t.BankruptcyBrake, v => { tt.BankruptcyBrake = v; Rebuild(); }, 520, 28);
+            opt = opt2;
             UiKit.Label(opt, Loc.T("Rücklage:", "Reserve:"), 13, 80);
             int ri = Array.IndexOf(Reserves, t.MinCash); if (ri < 0) ri = 0;
             UiKit.Dropdown(opt, Reserves.Select(x => x == 0 ? Loc.T("auch im Minus", "even if negative") : G.MoneyShort(x)).ToList(), ri, i => { tt.MinCash = Reserves[i]; Rebuild(); }, 130, 30);
@@ -180,6 +199,7 @@ namespace Realwirtschaft.UI
             SortHead(hrow, Loc.T("Wertung", "Rating"), 80, "tgames", 5, TextAnchor.MiddleRight);
             SortHead(hrow, Loc.T("Umsatz", "Revenue"), 120, "tgames", 6, TextAnchor.MiddleRight);
             SortHead(hrow, Loc.T("Pakete", "Packages"), 110, "tgames", 7, TextAnchor.MiddleRight);
+            SortHead(hrow, Loc.T("Ergebnis", "Result"), 120, "tgames", 8, TextAnchor.MiddleRight);
             UiKit.Scroll(body, out var c, 3);
             int key = SortKey("tgames", 3, out bool desc);
             var ord =
@@ -189,6 +209,7 @@ namespace Realwirtschaft.UI
                 key == 5 ? Order(all, x => x.G.Review, desc) :
                 key == 6 ? Order(all, x => Teams.Revenue(x.G), desc) :
                 key == 7 ? Order(all, x => x.G.Packages, desc) :
+                key == 8 ? Order(all, x => (double)Teams.Result(x.G), desc) :
                 Order(all, x => x.G.StartWeek, desc);
             foreach (var x in ord)
             {
@@ -201,6 +222,8 @@ namespace Realwirtschaft.UI
                 UiKit.Label(row, x.G.Review > 0 ? x.G.Review + " %" : "–", 13, 80, TextAnchor.MiddleRight);
                 UiKit.Label(row, G.MoneyShort(Teams.Revenue(x.G)), 13, 120, TextAnchor.MiddleRight);
                 UiKit.Label(row, G.MoneyShort(x.G.Packages), 13, 110, TextAnchor.MiddleRight);
+                long res = Teams.Result(x.G);
+                UiKit.Label(row, x.G.EndWeek >= 0 ? G.Colored(G.MoneyShort(res), res) : "–", 13, 120, TextAnchor.MiddleRight);
             }
         }
     }

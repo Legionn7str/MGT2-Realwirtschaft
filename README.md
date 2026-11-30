@@ -79,10 +79,11 @@ Entscheidungen (Meilensteine, Shitstorms, Gewerkschaft, Betriebsprüfung …) er
   - Angebote kommen von Fonds (VC, Private Equity, Staatsfonds, Business Angels, Pensionsfonds, Kreditgeber) und **großen NPC-Publishern**.
   - Instrumente: **Eigenkapital** (Verwässerung, Aufsichtsratssitz), **Umsatzbeteiligung mit Deckel**, **Wandeldarlehen** (Wandlung beim Börsengang mit Rabatt), **Darlehen**.
   - Du kannst annehmen, nachverhandeln oder ablehnen.
+  - Seit 1.10 gilt eine **Mindestbewertung**: Investoren bewerten Gründerteam und Studio mindestens auf Seed-Niveau (heute etwa 1,5 Mio. $) bzw. mit rund 120.000 $ (von heute) je Mitarbeiter. Runden wie „60 % für 50.000 $“ gibt es nicht mehr.
   - Seit 1.7.3 bietet ein Investor für Eigenkapital **höchstens 35 %** deiner Firma. Vor dem Annehmen zeigt das Angebot deinen Anteil danach; verlierst du die Mehrheit, steht dort eine rote Warnung und du musst ein zweites Mal bestätigen.
 - **Anteile zurückkaufen** (seit 1.7.3, unter „Meine Firma an der Börse“): Fonds und Firmen verkaufen dir ihren Anteil ganz oder zur Hälfte zum aktuellen Firmenwert plus Aufschlag. Der Aufschlag beträgt anfangs 60 %, sinkt in fünf Jahren auf 15 % und danach auf 10 %. Laufende Verträge und Ausstiegsforderungen dieses Investors enden.
 - **Investoren wollen nach Jahren aussteigen**: Rückkauf, Börsengang versprechen oder Weiterverkauf.
-- **NPC-Studios suchen Geld**, besonders in Schwierigkeiten. Du bietest Eigenkapital (wird zur Beteiligung, bei Börsengang zu Aktien), Umsatzbeteiligung (wöchentliche Auszahlung aus deren Spielumsätzen), Wandeldarlehen oder Darlehen. Bei einer Pleite droht ein Ausfall.
+- **NPC-Studios suchen Geld**, besonders in Schwierigkeiten. Du bietest Eigenkapital (wird zur Beteiligung, bei Börsengang zu Aktien; unbefristet, daher ohne Laufzeit), Umsatzbeteiligung (wöchentliche Auszahlung aus deren Spielumsätzen), Wandeldarlehen oder Darlehen. Bei einer Pleite droht ein Ausfall.
 - **Spieleförderung** je Land und Jahr (z. B. Games-Förderung des Bundes ab 2019).
 
 ## 7. Gamepass-Lizenzen
@@ -108,6 +109,8 @@ Entscheidungen (Meilensteine, Shitstorms, Gewerkschaft, Betriebsprüfung …) er
 ## 10. Steuern
 - **Unternehmenssteuer je Firmensitz und Jahr** mit echten Reformen (USA 51 % → 39 % → 26 % ab 2018, Deutschland ≈ 60 % → 38,6 % (2001) → 29,8 % (2008), Großbritannien, Frankreich, Japan, Kanada, Irland …).
 - **Vorauszahlungen** im März, Juni, September und Dezember, **Jahresabrechnung** mit Nachzahlung oder Erstattung, **Verlustvortrag** (in Deutschland mit Mindestbesteuerung), **Forschungszulage**, Kursgewinne sind steuerpflichtig.
+- **Vorauszahlungen herabsetzen** (seit 1.10, Steuern → Übersicht): Läuft das Jahr schlechter als das Vorjahr, passt das Finanzamt die Vorauszahlungen an die hochgerechnete Steuer an, zu viel Gezahltes kommt sofort zurück. Höchstens alle drei Monate; fällt die Steuer am Ende doch höher aus, kostet die Nachzahlung 3 % Zinsen.
+- **Gewinn ohne Steuerzahlungen** (seit 1.10): Vorauszahlungen und Nachzahlungen betreffen meist ein anderes Jahr. Für Firmenwert, Kreditrating, Börsengang, Dividende, Prognose und Jahresbericht zählen sie deshalb nicht als Kosten; stattdessen wird die normale Steuer auf den laufenden Gewinn abgezogen (Rating und Anleihen rechnen vor Steuern). Alte Spielstände werden beim Laden einmalig umgerechnet.
 - **Steuerberatung** (Kanzlei oder Big Four), **Lizenz-Holding** im Niedrigsteuerland (im Stil von „Double Irish“, ab 2020 schwächer, ab 2024 globale Mindeststeuer von 15 %), **Betriebsprüfungen** mit Nachforderung, Einspruch und Skandalrisiko.
 - Alle Mod-Buchungen stehen in einer eigenen Übersicht mit aufklappbaren Unterposten. In der Spielbilanz stehen sie in der passenden Zeile oder unter „Sonstiges“ (aufklappbar).
 
@@ -131,7 +134,7 @@ Entscheidungen (Meilensteine, Shitstorms, Gewerkschaft, Betriebsprüfung …) er
 ## 14. Jahresprognose, Kreditrating und Anleihen
 - **Guidance**: Zu Jahresbeginn gibst du als börsennotierte Firma eine Umsatzprognose aus (vorsichtig, realistisch, ehrgeizig). Ein Verfehlen kostet Kurs und Glaubwürdigkeit, eine rechtzeitige **Gewinnwarnung** mildert das. Läuft es besser, kannst du die Prognose anheben.
 - **Kreditrating** (AAA bis D) nach Verschuldung im Verhältnis zum EBITDA, Größe, Marge, Zinsdeckung, Flops und CFO. Quartalsweise Überprüfung mit Herauf- und Herabstufungen. Auch NPC-Firmen haben ein Rating.
-- **Unternehmensanleihen** mit 3 bis 10 Jahren Laufzeit. Der Kupon ergibt sich aus Leitzins plus Risikoaufschlag. Ab „CCC“ gibt es keinen Marktzugang. Kündigung zu 102 %, bei Fälligkeit Rückzahlung, Refinanzierung oder Zahlungsausfall.
+- **Unternehmensanleihen** mit 3 bis 10 Jahren Laufzeit. Der Kupon ergibt sich aus Leitzins plus Risikoaufschlag. Ab „CCC“ gibt es keinen Marktzugang – seit 1.10 auch dann nicht, wenn erst die neue Anleihe das Rating auf CCC oder schlechter drücken würde (z. B. Schulden ohne Gewinn). Kündigung zu 102 %, bei Fälligkeit Rückzahlung, Refinanzierung oder Zahlungsausfall.
 
 ## 15. Vorstand und Manager
 - **Eigener Vorstand**: CFO (Steuern, Investor Relations, bessere Anleihekonditionen), CTO (Arbeitstempo, weniger Bugs), CMO (bis +5 % Nachfrage), COO (Bürokosten, Studiofähigkeit der Töchter).
@@ -337,6 +340,11 @@ Entscheidungen (Meilensteine, Shitstorms, Gewerkschaft, Betriebsprüfung …) er
 - **Automatik**: Startet ein Entwicklungsraum des Teams ein Spiel, legen die übrigen Räume selbst los. Grafik, Sound, Motion Capture und QA kaufen **alle noch offenen Pakete** (wie „Alles aktivieren“ im Raummenü, zu denselben Preisen) und wechseln danach **ins Polishing**. Die **QA geht zuerst ins Bugfixing**, bei null Bugs ins Polishing und bei neuen Bugs zurück. Hat ein Team mehrere Räume eines Typs, **unterstützen** die weiteren den ersten; weitere Entwicklungsräume unterstützen den führenden.
 - Die Mod übernimmt nur Räume, die frei sind, warten, polieren, Bugs fixen oder unterstützen. Was du von Hand gestartet hast (Pakete, Forschung, Aufträge, Engines …), bleibt unangetastet. Pakete, die gerade ein Dienstleister der Auslagerung macht, werden nicht doppelt gekauft.
 - **Geld**: Mit der Vorgabe **Rücklage „auch im Minus“** kauft das Team alle Pakete sofort, auch wenn das Konto dadurch ins Minus rutscht (seit 1.9.2; Achtung: bleibt das Konto zu lange im Minus, droht im Spiel die Pleite). Ist eine **Rücklage** eingestellt, kauft es nur, was danach noch darüber liegt, und holt den Rest nach, sobald Geld da ist. Pro Team lassen sich Automatik, Paketkauf, Polishing der QA und Unterstützung einzeln abschalten.
+- **Seit 1.10**:
+  - **Pleite-Bremse** (Vorgabe an): Bleiben höchstens 6 Monate bis zur Pleite, startet das Team keine neuen Pakete mehr.
+  - **Kennzahlen**: Ø Wertung und Ø Ergebnis je fertigem Spiel (Umsatz minus alle Kosten), Spalte „Ergebnis“ in „Spiele der Teams“.
+  - **Genre-Erfahrung**: Jedes fertige Team-Spiel im selben Hauptgenre bringt beim nächsten Release dieses Genres +1 % Punkte (höchstens +5 %).
+  - **Nächstes Spiel anbieten** (Vorgabe aus): Ist das letzte Team-Spiel veröffentlicht und ein Entwicklungsraum des Teams frei, öffnet sich einmal das Fenster „Neues Spiel“ für diesen Raum. Name, Genre und Thema wählst du selbst; „Konzept automatisch“ setzt den Rest.
 - **Übersicht** je Team: aktuelles Spiel mit Fortschritt und Bugs, Mitarbeiter, monatliche Kosten (Gehälter und Raumkosten), bisher für Pakete ausgegeben, jeder Raum mit seiner Tätigkeit und alle bisherigen Spiele mit Wertung. Der Reiter „Spiele der Teams“ listet alle Spiele mit Start, Fertigstellung, Wertung, Umsatz und Paketkosten (sortierbar). Das Cockpit meldet Räume ohne Mitarbeiter, Teams ohne Entwicklungsraum und Pakete, die auf Geld warten.
 
 ## 49. Kopierschutz und Anti-Cheat automatisch (seit 1.9)
@@ -348,6 +356,20 @@ Entscheidungen (Meilensteine, Shitstorms, Gewerkschaft, Betriebsprüfung …) er
 ## 50. Mehrere Türen pro Raum (seit 1.9)
 - Im Tür-Modus des Raumbaus (neuer Raum oder „Raum umgestalten“) setzt jeder Klick eine **weitere Tür**, bis zu vier pro Raum. Ein Klick auf eine gesetzte Tür entfernt sie wieder, **Entf** löscht wie gewohnt alle.
 - Es gelten die Regeln des Spiels: Jede Tür muss zum Flur zeigen und erreichbar sein. Gespeichert und geladen werden die Türen vom Spiel selbst, die Wegfindung nutzt alle Türen.
+
+## 51. Veraltete Engine-Features (seit 1.10)
+- Erscheint während der Entwicklung ein neueres Engine-Feature gleichen Typs, zieht das Spiel beim Release Punkte ab (Grafik und Sound je −2, KI und Physik je −1 pro neuerem Feature). Die Mod meldet das im Cockpit (roter Punkt bei „Spiel-Details“).
+- In den **Spiel-Details** steht für Spiele in Entwicklung jedes Feature mit seinem Abzug. Hat deine Engine schon Neueres, stellt **„Auf neueste Features umstellen“** um: Kosten sind die Mehrkosten der Features plus 25 % Umstellungsaufwand; schon entwickelte Features bringen die zusätzlichen Punkte sofort. Hat die Engine nichts Neueres, hilft nur ein Engine-Update.
+
+## 52. Pleite-Countdown (seit 1.10)
+- Bleibt das Konto 18 Monatsenden in Folge im Minus, übernimmt im Spiel die Bank. Das Cockpit zeigt beim Kontostand „Pleite in X Monaten“, der Hinweis „Konto im Minus“ nennt die verbleibenden Monate. Die Entwicklerteams haben dazu eine Pleite-Bremse (siehe 48).
+
+## 53. Mod-Diagnose (seit 1.10)
+- Unter **Übersicht → Mod-Diagnose**: Version, Patch-Bilanz, Mod-Daten und Spieldatum, abgeschaltete Systeme dieses Spielstands und alle Warnungen und Fehler der Mod in dieser Sitzung. **„Bericht kopieren“** legt alles als Text in die Zwischenablage – praktisch für Fehlerberichte.
+
+## Version 1.10: Fehlerbehebungen
+- **Knopf „Details“ im Umsatzfenster**: Das Fenster hat nur Symbol-Knöpfe, deshalb fehlte der Knopf. Jetzt sitzt links neben dem Haken ein Info-Knopf, der die Spiel-Details öffnet.
+- **Laufzeit bei Eigenkapital** (Finanzierungsrunden → Investieren): Der Regler wird nicht mehr angezeigt, weil Anteile unbefristet gelten.
 
 ## Version 1.9.2: Entwicklerteams auch im Minus
 - Entwicklerteams starten ihre Pakete jetzt auch, wenn das Konto im Minus ist. Die Rücklagen-Einstellung „keine“ heißt jetzt **„auch im Minus“** und ist die Vorgabe. Wer das nicht will, stellt eine Rücklage ein (50.000 $ bis 25 Mio. $).
@@ -404,6 +426,7 @@ Im **Mehrspielermodus** ist der Mod inaktiv.
 - Neu in 1.7: `Systeme/Verfilmungen`, `ReviewsUndEarlyAccess`, `KIWerkzeuge` und `FanConvention`; in 1.7.1 `Sandbox/SandboxWissen`, in 1.7.2 `Sandbox/MitarbeiterSkill100` (beide Vorgabe aus), in 1.7.3 `Systeme/PlattformenFlexibel` (Vorgabe an).
 - Neu in 1.8 (alle Vorgabe an): `Systeme/TickerImWochenbericht`, `SteamSales`, `ModSupport`, `Leerverkaeufe` und `TochterBoersengang`.
 - Neu in 1.9 (alle Vorgabe an): `Studio/Entwicklerteams`, `Studio/KopierschutzAutomatik` und `Studio/MehrereTueren`.
+- Neu in 1.10 (Vorgabe an): `Studio/EngineWarnung`.
 
 ## Selbst bauen
 ```bash

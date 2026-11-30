@@ -12,16 +12,44 @@ namespace Realwirtschaft
     {
         public const string GUID = "de.mgt2.realwirtschaft";
         public const string NAME = "Realwirtschaft";
-        public const string VERSION = "1.9.2";
+        public const string VERSION = "1.10.0";
 
         public static Plugin I;
         public static BepInEx.Logging.ManualLogSource Log;
         static int _errorCount;
 
+        /// <summary>Für die Diagnose-Seite (seit 1.10): Patch-Bilanz und die letzten Warnungen/Fehler der Mod.</summary>
+        public static int PatchesOk, PatchesFailed;
+        public static readonly System.Collections.Generic.List<string> Problems = new System.Collections.Generic.List<string>();
+        public static int ProblemCount;
+
+        sealed class ProblemListener : BepInEx.Logging.ILogListener
+        {
+            public void LogEvent(object sender, BepInEx.Logging.LogEventArgs e)
+            {
+                try
+                {
+                    if (e.Source == null || e.Source.SourceName != NAME) return;
+                    if ((e.Level & (BepInEx.Logging.LogLevel.Warning | BepInEx.Logging.LogLevel.Error | BepInEx.Logging.LogLevel.Fatal)) == 0) return;
+                    ProblemCount++;
+                    string lvl = (e.Level & BepInEx.Logging.LogLevel.Warning) != 0 ? "Warnung" : "Fehler";
+                    string txt = e.Data?.ToString() ?? "";
+                    if (txt.Length > 600) txt = txt.Substring(0, 600) + " …";
+                    string when = "";
+                    try { when = G.M ? $"{G.Year}/{G.Month}/{G.Week} " : ""; } catch { }
+                    Problems.Add($"[{DateTime.Now:HH:mm:ss}] {when}{lvl}: {txt}");
+                    if (Problems.Count > 40) Problems.RemoveAt(0);
+                }
+                catch { }
+            }
+            public void Dispose() { }
+        }
+
         void Awake()
         {
             I = this;
             Log = Logger;
+            try { BepInEx.Logging.Logger.Listeners.Add(new ProblemListener()); } catch { }
             Cfg.Bind(Config);
             var h = new Harmony(GUID);
             int ok = 0, fail = 0;
@@ -31,6 +59,7 @@ namespace Realwirtschaft
                 try { h.CreateClassProcessor(t).Patch(); ok++; }
                 catch (Exception e) { fail++; Log.LogError("Patch fehlgeschlagen: " + t.Name + " -> " + e.Message); }
             }
+            PatchesOk = ok; PatchesFailed = fail;
             Log.LogInfo($"{NAME} {VERSION} geladen ({ok} Patches aktiv, {fail} fehlgeschlagen).");
         }
 
@@ -68,7 +97,7 @@ namespace Realwirtschaft
         public static BOpt SandboxKnowledge, SandboxSkill100;
         public static BOpt FlexPlatforms;
         public static BOpt WeeklyBundle, SteamSalesOpt, ModSupportOpt, ShortSelling, SubIpo;
-        public static BOpt DevTeams, CopyProtectAuto, MultiDoor;
+        public static BOpt DevTeams, CopyProtectAuto, MultiDoor, EngineWarn;
         public static BOpt SubsidiaryControl;
         public static BOpt Funding;
         public static BOpt GamePassDeals;
@@ -165,6 +194,7 @@ namespace Realwirtschaft
             ShortSelling = B(c, "Systeme", "Leerverkaeufe", true, "Leerverkäufe an der Börse: Leihgebühr, Dividendenausgleich, Nachschuss und Short Squeeze");
             DevTeams = B(c, "Studio", "Entwicklerteams", true, "Interne Entwicklerteams: Räume (Entwicklung, Grafik, Sound, Motion Capture, QA) einem Team zuordnen – startet das Team ein Spiel, kaufen die Räume selbst alle Pakete und wechseln danach ins Polishing (QA zuerst Bugfixing)");
             CopyProtectAuto = B(c, "Studio", "KopierschutzAutomatik", true, "Neuer Kopierschutz bzw. neues Anti-Cheat: Kauffenster öffnet sich sofort, nach dem Kauf wird es in alle Spiele in Entwicklung eingebaut");
+            EngineWarn = B(c, "Studio", "EngineWarnung", true, "Hinweis, wenn ein Spiel in Entwicklung veraltete Engine-Features nutzt, mit Umstellung auf die neuesten Features der Engine (Spiel-Details)");
             MultiDoor = B(c, "Studio", "MehrereTueren", true, "Bis zu vier Türen pro Raum (im Tür-Modus des Raumbaus: Klick setzt weitere Tür, Klick auf eine Tür entfernt sie)");
             SubIpo = B(c, "Systeme", "TochterBoersengang", true, "Tochterfirmen an die Börse bringen: Anteile verkaufen, Mehrheit behalten, Minderheitsaktionäre bekommen ihren Gewinnanteil");
             CorpDepartments = B(c, "Systeme", "KonzernAbteilungen", true, "Eigene Konzern-Marketingabteilung und Rechtsabteilung");

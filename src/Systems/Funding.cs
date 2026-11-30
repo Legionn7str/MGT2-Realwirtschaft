@@ -101,12 +101,23 @@ namespace Realwirtschaft
             {
                 Id = S.NextRoundId++, CompanyId = G.PlayerId, StartWeek = G.Now, EndWeek = G.Now + Math.Max(4, weeks), Target = target, Stage = stage,
                 AllowEquity = eq, AllowRevShare = rev, AllowConvertible = conv, AllowLoan = loan, ProjectGameId = projectGameId,
-                PreMoney = Market.PlayerValuation(),
+                PreMoney = Math.Max(Market.PlayerValuation(), PreMoneyFloor()),
             };
             S.Rounds.Add(r);
             G.Pay(Math.Max(20000 * Econ.Cpi(), target * 0.01), Book.FundingCosts, "round.costs");
             News.Add(Loc.T($"{G.CompanyName} startet eine Finanzierungsrunde ({StageName(stage)}) über {G.MoneyShort(target)}.", $"{G.CompanyName} launches a funding round ({StageName(stage)}) for {G.MoneyShort(target)}."), News.Funding, G.PlayerId, true);
             return null;
+        }
+
+        /// <summary>
+        /// Mindestbewertung einer eigenen Finanzierungsrunde (seit 1.10): Auch ohne Umsatz sind Gründerteam und Studio
+        /// etwas wert – typische Seed-Runde eines kleinen Studios (heute etwa 1,5 Mio. $) oder rund 120.000 $ je
+        /// Mitarbeiter (Wert eines eingespielten Teams). Verhindert Runden wie „60 % für 50.000 $“.
+        /// </summary>
+        public static double PreMoneyFloor()
+        {
+            int staff = 0; try { staff = G.Employees.Count(); } catch { }
+            return Math.Max(1.5e6 * Econ.Cpi(), staff * 120000 * Econ.Cpi());
         }
 
         static double PlayerAttractiveness()
@@ -451,7 +462,7 @@ namespace Realwirtschaft
             var k = new Contract
             {
                 Id = S.NextContractId++, Kind = kind, Investor = G.PlayerId, Investee = c.Id, Amount = amount, RevPct = revPct,
-                Cap = amount * capMult, Interest = interest, EquityPct = equityPct, StartWeek = G.Now, EndWeek = years > 0 ? G.Now + years * 48 : -1,
+                Cap = amount * capMult, Interest = interest, EquityPct = equityPct, StartWeek = G.Now, EndWeek = years > 0 && kind != Equity ? G.Now + years * 48 : -1,
                 ProjectGameId = kind == RevShare ? r.ProjectGameId : -1, Outstanding = kind == Loan || kind == Convertible ? amount : 0,
             };
             S.Contracts.Add(k);

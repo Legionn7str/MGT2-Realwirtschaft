@@ -104,6 +104,27 @@ namespace Realwirtschaft
             catch (Exception e) { Plugin.Err("GameDetails.Inject", e); }
         }
 
+        /// <summary>
+        /// Das Umsatzfenster hat nur Symbol-Knöpfe (Haken unten, „X“ oben). Dann den Haken-Knopf klonen,
+        /// links daneben setzen und das Symbol durch „Info“ ersetzen (seit 1.10).
+        /// </summary>
+        static GameObject IconButton(Menu_Game_Umsatz m)
+        {
+            var yes = m.GetComponentsInChildren<Transform>(true).FirstOrDefault(x => x.name == "Button_Yes" && x.GetComponent<Button>());
+            if (!yes) { Plugin.Log.LogWarning("Spiel-Details: kein Knopf im Umsatzfenster gefunden – Details über Übersicht → Spiel-Details."); return null; }
+            var o = (RectTransform)yes;
+            var go = UnityEngine.Object.Instantiate(yes.gameObject, o.parent, false);
+            go.name = Name;
+            UiKit.Strip(go);
+            var rt = (RectTransform)go.transform;
+            rt.anchoredPosition = o.anchoredPosition - new Vector2(o.rect.width + 10f, 0f);
+            var info = UiKit.Sprite("iconInfo");
+            foreach (var img in go.GetComponentsInChildren<Image>(true))
+                if (img.gameObject != go && info) { img.sprite = info; img.preserveAspect = true; }
+            UiKit.Tooltip(go, Loc.T("Spiel-Details: alle Zahlen und Systeme dieses Spiels (Realwirtschaft) – Stores, Sales, Mods, Katalog, Awards, Reviews …", "Game details: all figures and systems of this game (Realwirtschaft) – stores, sales, mods, catalog, awards, reviews …"));
+            return go;
+        }
+
         static void Inject(Menu_Game_Umsatz m, gameScript g)
         {
             var ex = m.GetComponentsInChildren<Transform>(true).FirstOrDefault(x => x.name == Name);
@@ -123,7 +144,9 @@ namespace Realwirtschaft
                     var r = ((RectTransform)b.transform).rect; float area = r.width * r.height;
                     if (area > best) { best = area; orig = b; }
                 }
-                if (!orig) { Plugin.Log.LogWarning("Spiel-Details: kein beschrifteter Schließen-Knopf im Umsatzfenster gefunden – Details über Übersicht → Spiel-Details."); return; }
+                if (!orig) { go = IconButton(m); if (!go) return; }
+                else
+                {
                 var o = (RectTransform)orig.transform;
                 var parent = (RectTransform)o.parent;
                 go = UnityEngine.Object.Instantiate(orig.gameObject, parent, false);
@@ -134,6 +157,7 @@ namespace Realwirtschaft
                 if (lbl) { lbl.supportRichText = true; lbl.text = text; }
                 UiKit.Tooltip(go, Loc.T("Alle Zahlen und Systeme dieses Spiels (Realwirtschaft): Stores, Sales, Mods, Katalog, Awards, Reviews …", "All figures and systems of this game (Realwirtschaft): stores, sales, mods, catalog, awards, reviews …"));
                 PlatButton.Place(o, (RectTransform)go.transform, parent, lbl, text, "Spiel-Details");
+                }
             }
             go.SetActive(true);
             var btn = go.GetComponent<Button>();

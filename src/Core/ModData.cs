@@ -243,7 +243,8 @@ namespace Realwirtschaft
         public double Satisfaction = 60;
         public double Payout;            // Ausschüttungsquote
         public double LastDividendTotal;
-        public double[] MonthProfit = new double[12];
+        public double[] MonthProfit = new double[12];   // seit 1.10: Gewinn nach normalisierter Steuer (ohne Steuerzahlungen)
+        public double[] MonthPreTax;                     // seit 1.10: Gewinn vor Steuern (null = alter Spielstand, wird umgerechnet)
         public double[] MonthRev = new double[12];
         public int MonthRing;
         public double Consensus;         // erwarteter Quartalsgewinn
@@ -475,6 +476,9 @@ namespace Realwirtschaft
         public double LossCarry;
         public double Prepaid;
         public double LastYearTax;
+        public double PrepayQuarter = -1;   // herabgesetzte Vorauszahlung je Quartal (seit 1.10)
+        public int PrepayYear = -1;         // Jahr, für das die Herabsetzung gilt
+        public int PrepayAdjustWeek = -999; // letzter Antrag
         public int Advisor;             // 0 keine, 1 Kanzlei, 2 Big Four
         public bool Holding;
         public int HoldingSince = -1;

@@ -79,6 +79,7 @@ namespace Realwirtschaft
             if (S.X.Soft == null) S.X.Soft = new SoftwareState();
             RegisterHandlers();
             G.InvalidateCaches();
+            Step("OwnCorp.MigrateTaxRing", OwnCorp.MigrateTaxRing);
             Step("Chips.AfterLoad", Chips.AfterLoad);
             Step("Outsource.AfterLoad", Outsource.AfterLoad);
             Step("Funding.Init", Funding.Init);

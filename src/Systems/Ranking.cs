@@ -41,7 +41,7 @@ namespace Realwirtschaft
                 entries.Add(new RankEntry { Id = c.Id, Name = Market.NameOf(c), Revenue = c.LastYRev, Profit = c.LastYProfit, Value = c.Listed ? c.MarketCap : c.PrivateValue });
             }
             double group = GroupRevenue(out _, out _);
-            long prof = 0; try { prof = G.M.finanzenJahrLast_GetGewinn(); } catch { }
+            double prof = Taxes.NetYear(true);
             var me = new RankEntry { Id = G.PlayerId, Name = G.CompanyName, Revenue = group, Profit = prof, Value = Market.PlayerValuation(), IsPlayer = true };
             entries.Add(me);
             entries = entries.OrderByDescending(e => e.Revenue).ToList();

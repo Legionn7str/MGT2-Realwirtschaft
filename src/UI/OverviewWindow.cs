@@ -44,7 +44,10 @@ namespace Realwirtschaft.UI
         {
             var last = a.Weeks.LastOrDefault();
             var kpis = UiKit.HBox(body, 78, 8);
-            Kpi(kpis, Loc.T("Kontostand", "Cash"), G.MoneyShort(G.Money), last != null ? G.Colored(G.MoneyShort(last.MoneyDelta), last.MoneyDelta) + Tbl.Gray(Loc.T(" letzte Woche", " last week")) : null);
+            int broke = G.MonthsToBankruptcy;
+            Kpi(kpis, Loc.T("Kontostand", "Cash"), G.MoneyShort(G.Money), broke >= 0
+                ? Tbl.Red(Loc.T($"Pleite in {broke} Monat(en)", $"Bankrupt in {broke} month(s)"))
+                : last != null ? G.Colored(G.MoneyShort(last.MoneyDelta), last.MoneyDelta) + Tbl.Gray(Loc.T(" letzte Woche", " last week")) : null);
             double val = 0; try { val = Market.PlayerValuation(); } catch { }
             Kpi(kpis, Loc.T("Firmenwert", "Company value"), G.MoneyShort(val));
             if (OwnCorp.IsPublic) { var me = Market.Player; Kpi(kpis, Loc.T("Aktie", "Share"), G.Price(me.Price), G.Colored(G.Pct(me.PrevPrice > 0 ? me.Price / me.PrevPrice - 1 : 0, 1, true), me.Price - me.PrevPrice)); }

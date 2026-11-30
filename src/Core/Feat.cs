@@ -148,6 +148,7 @@ namespace Realwirtschaft
             { "Entwicklerteams", new[] { "Entwicklerteams mit Raum-Automatik", "Development teams with room automation" } },
             { "KopierschutzAutomatik", new[] { "Neuer Kopierschutz/Anti-Cheat: sofort kaufen & einbauen", "New copy protection/anti-cheat: buy & add right away" } },
             { "MehrereTueren", new[] { "Mehrere Türen pro Raum (bis 4)", "Several doors per room (up to 4)" } },
+            { "EngineWarnung", new[] { "Warnung bei veralteten Engine-Features", "Warning for outdated engine features" } },
             { "PlattformenFlexibel", new[] { "Plattformen tauschen & bis zu 8 Plattformen", "Swap platforms & up to 8 platforms" } },
             { "SandboxWissen", new[] { "Sandbox-Wissen: alle Kombinationen & Idealwerte", "Sandbox knowledge: all combinations & ideal values" } },
             { "KonzernAbteilungen", new[] { "Konzern-Marketing & Rechtsabteilung", "Corporate marketing & legal" } },
@@ -170,7 +171,7 @@ namespace Realwirtschaft
             new[] { "Konzern & Personal", "Group & staff", "TochterfirmenSteuerung", "StudioStandorte", "Vorstand", "KonzernAbteilungen", "PersonalUndTarif", "Belegschaft", "Rechtsstreitigkeiten", "Jugendschutz", "Halbleiter", "Auslagerung", "TochterBoersengang" },
             new[] { "Spiele & Vertrieb", "Games & distribution", "Katalog", "KatalogAuchFuerNPC", "GamepassLizenzen", "PlattformUndAbodienste", "Seasons", "Releasekalender", "CrowdfundingUndPublishing", "Wertungsboni", "PCStores", "KonsolenUndMobileStores", "SteamGehoertZuValve", "PlattformenFlexibel", "SteamSales", "ModSupport" },
             new[] { "Branche & Medien", "Industry & media", "Messen", "GameAwards", "Streamer", "EchteStreamer", "ESport", "Verfilmungen", "ReviewsUndEarlyAccess", "KIWerkzeuge", "FanConvention" },
-            new[] { "Studio", "Studio", "Entwicklerteams", "KopierschutzAutomatik", "MehrereTueren" },
+            new[] { "Studio", "Studio", "Entwicklerteams", "KopierschutzAutomatik", "MehrereTueren", "EngineWarnung" },
             new[] { "Sandbox", "Sandbox", "SandboxWissen", "MitarbeiterSkill100" },
             new[] { "Realismus", "Realism", "Lohnindex", "Kostendeckel", "KonjunkturStaerke", "LohnindexStaerke", "BudgetSkalierung", "EntwicklungszeitSkalierung", "Boersenvolatilitaet", "KatalogVerkaufsSkalierung" },
         };

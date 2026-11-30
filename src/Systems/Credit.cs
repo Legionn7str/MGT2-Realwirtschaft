@@ -68,7 +68,7 @@ namespace Realwirtschaft
 
         public static int ComputePlayer(out string why)
         {
-            double rev = Market.PlayerRevenueTTM(), prof = Market.PlayerProfitTTM();
+            double rev = Market.PlayerRevenueTTM(), prof = Market.PlayerPreTaxTTM();
             double interest = BondInterestYear() + (G.M ? G.M.kredit : 0) * Market.InterestRate(G.YearF);
             double ebitda = prof + BondInterestYear();
             double cash = G.UnlimitedMoney ? 0 : Math.Max(0, G.Money);
@@ -163,7 +163,7 @@ namespace Realwirtschaft
             if (!Cfg.CapitalMarket.Value) { q.Error = Loc.T("In der Konfiguration deaktiviert.", "Disabled in config."); return q; }
             if (G.Year < 1977) { q.Error = Loc.T("Zu früh für eine Anleihe.", "Too early for a bond."); return q; }
             int n = Current;
-            double rev = Market.PlayerRevenueTTM(), prof = Market.PlayerProfitTTM();
+            double rev = Market.PlayerRevenueTTM(), prof = Market.PlayerPreTaxTTM();
             double ebitda = prof + BondInterestYear();
             double debt = PlayerDebt();
             q.Max = ebitda > 0 ? Math.Max(0, ebitda * 4.5 - debt) : Math.Max(0, rev * 0.25 - debt);
@@ -177,6 +177,14 @@ namespace Realwirtschaft
             double cash = Math.Max(0, G.Money) + amount;
             int after = Compute(rev, ebitda, debt + amount, cash, BondInterestYear() + amount * 0.06, 0, Board.Skill(Board.CFO), out _);
             q.Notch = Math.Max(n, after);
+            // Würde das Rating durch die Anleihe auf CCC oder schlechter fallen, findet sich kein seriöser Käufer (seit 1.10)
+            if (q.Notch >= 17)
+            {
+                q.Error = ebitda <= 0
+                    ? Loc.T($"Ohne Gewinn würde dein Rating mit dieser Anleihe auf {Name(q.Notch)} fallen – kein seriöser Käufer. Erst wieder Gewinn machen.", $"Without profit this bond would drop your rating to {Name(q.Notch)} – no serious buyer. Get back to profit first.")
+                    : Loc.T($"Mit dieser Anleihe fiele dein Rating auf {Name(q.Notch)} – kein seriöser Käufer. Kleineres Volumen wählen.", $"This bond would drop your rating to {Name(q.Notch)} – no serious buyer. Choose a smaller amount.");
+                return q;
+            }
             double cfo = Board.Skill(Board.CFO);
             q.Coupon = Market.InterestRate(G.YearF) + Spread(q.Notch) * (1 - G.Clamp((cfo - 50) / 250.0, -0.1, 0.15)) + (years - 5) * 0.0012;
             q.Coupon = Math.Max(0.005, q.Coupon);

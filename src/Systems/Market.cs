@@ -231,13 +231,24 @@ namespace Realwirtschaft
         }
 
         // =================================================================== Spielerfirma
+        /// <summary>Gewinn der letzten 12 Monate nach normaler Steuer, ohne die tatsächlichen Steuerzahlungen (seit 1.10).</summary>
         public static double PlayerProfitTTM()
         {
             var o = S.Own;
             int filled = o.MonthRev.Count(x => x != 0);
-            if (filled >= 6) return o.MonthProfit.Sum() * 12.0 / Math.Max(12, filled) * (12.0 / 12.0);
-            long last = 0; try { last = G.M.finanzenJahrLast_GetGewinn(); } catch { }
-            long cur = 0; try { cur = G.M.finanzenJahr_GetGewinn(); } catch { }
+            if (filled >= 6) return o.MonthProfit.Sum() * 12.0 / Math.Max(12, filled);
+            double last = Taxes.NetYear(true), cur = Taxes.NetYear(false);
+            double curAnn = cur * 12.0 / Math.Max(1, G.Month);
+            return last != 0 ? (last + curAnn) / 2 : curAnn;
+        }
+
+        /// <summary>Gewinn der letzten 12 Monate vor Steuern (für Rating und Anleihen: EBITDA-Näherung).</summary>
+        public static double PlayerPreTaxTTM()
+        {
+            var o = S.Own;
+            int filled = o.MonthRev.Count(x => x != 0);
+            if (filled >= 6 && o.MonthPreTax != null) return o.MonthPreTax.Sum() * 12.0 / Math.Max(12, filled);
+            double last = Taxes.PreTaxYear(true), cur = Taxes.PreTaxYear(false);
             double curAnn = cur * 12.0 / Math.Max(1, G.Month);
             return last != 0 ? (last + curAnn) / 2 : curAnn;
         }
@@ -287,7 +298,8 @@ namespace Realwirtschaft
             q += (S.Rep.Trust - 60) / 300.0;
             q = G.Clamp(q, 0.6, 1.6);
             double lastRev = 0, lastProf = 0;
-            try { for (int i = 50; i < 100; i++) lastRev += G.M.finanzenJahrLast[i]; lastProf = G.M.finanzenJahrLast_GetGewinn(); } catch { }
+            try { for (int i = 50; i < 100; i++) lastRev += G.M.finanzenJahrLast[i]; } catch { }
+            lastProf = Taxes.NetYear(true);
             double prevRev = S.X.PrevYearRevenue > 0 ? S.X.PrevYearRevenue : lastRev;
             double v = OperatingValue(rev, prof, lastProf, lastRev, prevRev, q, out _, out _);
             double cash = G.UnlimitedMoney ? 0 : G.Money;

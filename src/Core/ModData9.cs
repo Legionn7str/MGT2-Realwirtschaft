@@ -25,6 +25,9 @@ namespace Realwirtschaft
         public bool BuyPackages = true;   // alle Pakete (Grafik, Sound, Motion Capture, QA) kaufen
         public bool QaPolish = true;      // QA: nach dem Bugfixing polieren, bei neuen Bugs zurück
         public bool SupportRooms = true;  // weitere Räume gleichen Typs unterstützen den ersten
+        public bool BankruptcyBrake = true; // seit 1.10: keine neuen Pakete, wenn höchstens 6 Monate bis zur Pleite bleiben
+        public bool NextGamePrompt;       // seit 1.10: nach einem Release das Fenster „Neues Spiel“ für den Entwicklungsraum öffnen
+        public int PromptedAfter = -1;    // Spiel, nach dessen Release zuletzt angeboten wurde
         public long MinCash;              // Pakete nur kaufen, wenn danach so viel Geld übrig bleibt (0 = immer kaufen, auch im Minus)
         public int CreatedWeek;
         public int CurrentGame = -1;
@@ -43,6 +46,9 @@ namespace Realwirtschaft
         public int EndWeek = -1;
         public int Review;
         public double Packages;           // Paketkosten für dieses Spiel
+        public int Genre = -1;            // Hauptgenre (seit 1.10, für die Genre-Erfahrung)
+        public bool BonusApplied;         // Erfahrungsbonus schon in die Wertung eingerechnet
+        public double Bonus;              // Höhe des Erfahrungsbonus (z. B. 0,03 = +3 % Punkte)
     }
 
     /// <summary>Kopierschutz und Anti-Cheat: schon angebotene Neuheiten und offene Kauf-Fenster.</summary>
