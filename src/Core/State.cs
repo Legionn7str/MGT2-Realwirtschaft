@@ -31,8 +31,16 @@ namespace Realwirtschaft
             Formatting = Formatting.None,
         };
 
+        /// <summary>Statische Zwischenspeicher gehören zum vorher geladenen Spielstand: vor jedem Laden leeren.</summary>
+        static void ResetCaches()
+        {
+            try { Market.ResetCaches(); } catch { }
+            try { Fairs.ResetCaches(); } catch { }
+        }
+
         public static void NewGame(bool fresh = false)
         {
+            ResetCaches();
             S = new ModState();
             Feat.Snapshot(S, fresh);
             try { UI.MainBar.Rebuild(); } catch { }
@@ -68,6 +76,7 @@ namespace Realwirtschaft
 
         public static void Load(int slot)
         {
+            ResetCaches();
             if (!G.Ready || G.M.multiplayer) { S = null; return; }
             Slot = slot;
             string f = FileFor(slot);

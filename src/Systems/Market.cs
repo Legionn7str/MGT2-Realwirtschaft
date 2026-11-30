@@ -254,9 +254,21 @@ namespace Realwirtschaft
         }
 
         static double _playerIp, _playerPipe; static int _playerSlowWeek = -99;
+
+        /// <summary>
+        /// Zwischenspeicher leeren (beim Laden eines Spielstands). Ohne das blieben IP- und Projektwert
+        /// eines vorher geladenen, späteren Spielstands hängen und blähten den Firmenwert auf.
+        /// </summary>
+        public static void ResetCaches()
+        {
+            _playerSlowWeek = -99; _playerIp = 0; _playerPipe = 0;
+            _topCapWeek = -1; _topCapCache = 0;
+        }
+
         public static double PlayerValuation()
         {
-            if (G.Now - _playerSlowWeek > 4)
+            int since = G.Now - _playerSlowWeek;
+            if (since > 4 || since < 0)   // auch neu rechnen, wenn das Datum zurückspringt
             {
                 _playerSlowWeek = G.Now; _playerIp = 0; _playerPipe = 0;
                 foreach (var g in G.AllGames)

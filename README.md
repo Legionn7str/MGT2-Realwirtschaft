@@ -349,6 +349,9 @@ Entscheidungen (Meilensteine, Shitstorms, Gewerkschaft, Betriebsprüfung …) er
 - Im Tür-Modus des Raumbaus (neuer Raum oder „Raum umgestalten“) setzt jeder Klick eine **weitere Tür**, bis zu vier pro Raum. Ein Klick auf eine gesetzte Tür entfernt sie wieder, **Entf** löscht wie gewohnt alle.
 - Es gelten die Regeln des Spiels: Jede Tür muss zum Flur zeigen und erreichbar sein. Gespeichert und geladen werden die Türen vom Spiel selbst, die Wegfindung nutzt alle Türen.
 
+## Version 1.9.1: Fehlerbehebung
+- **Firmenwert nach dem Wechsel des Spielstands**: Wer erst einen späteren Spielstand und danach einen früheren geladen hat, bekam einen viel zu hohen Firmenwert (zum Beispiel 3 Mrd. $ bei 8 Mio. $ Umsatz). Die Mod hat den Wert der Spiele in Entwicklung und der Marken aus dem anderen Spielstand behalten. Jetzt wird beim Laden alles neu berechnet. Betroffen waren auch alles, was den Firmenwert nutzt: Rückkauf, Börsengang, Finanzierungsrunden und Jahresbericht.
+
 ## Version 1.9: Bedienung
 - Rote Punkte auch in den Untermenüs: Der Eintrag, zu dem ein Hinweis gehört, zeigt rechts die Zahl der offenen Hinweise (zum Beispiel „Finanzierungsrunden“ bei offenen Angeboten oder „Wochenberichte“ bei ungelesenen Berichten).
 

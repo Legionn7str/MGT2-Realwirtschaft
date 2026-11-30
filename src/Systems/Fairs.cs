@@ -275,9 +275,11 @@ namespace Realwirtschaft
         public static bool TeaserOnly(gameScript g) => On && g && g.inDevelopment && g.developerID == G.PlayerId && !IsAnnounced(g);
         public const double TeaserFactor = 0.35;
         static int _teaserHintWeek = -999;
+        public static void ResetCaches() { _teaserHintWeek = -999; }
         public static void TeaserHint(gameScript g)
         {
-            if (G.Now - _teaserHintWeek < 12) return;
+            int since = G.Now - _teaserHintWeek;
+            if (since >= 0 && since < 12) return;
             _teaserHintWeek = G.Now;
             News.Add(Loc.T($"„{g.GetNameSimple()}“ ist noch nicht angekündigt – die Kampagne wirkt nur als Teaser (etwa ein Drittel des Hypes). Kündige das Spiel per Pressemeldung oder auf einer Messe an.",
                            $"\"{g.GetNameSimple()}\" isn't announced yet – the campaign only works as a teaser (about a third of the hype). Announce it via press release or at a fair."), News.Own, G.PlayerId, true);
