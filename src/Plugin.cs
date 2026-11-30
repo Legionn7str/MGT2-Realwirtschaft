@@ -12,7 +12,7 @@ namespace Realwirtschaft
     {
         public const string GUID = "de.mgt2.realwirtschaft";
         public const string NAME = "Realwirtschaft";
-        public const string VERSION = "1.8.0";
+        public const string VERSION = "1.9.0";
 
         public static Plugin I;
         public static BepInEx.Logging.ManualLogSource Log;
@@ -68,6 +68,7 @@ namespace Realwirtschaft
         public static BOpt SandboxKnowledge, SandboxSkill100;
         public static BOpt FlexPlatforms;
         public static BOpt WeeklyBundle, SteamSalesOpt, ModSupportOpt, ShortSelling, SubIpo;
+        public static BOpt DevTeams, CopyProtectAuto, MultiDoor;
         public static BOpt SubsidiaryControl;
         public static BOpt Funding;
         public static BOpt GamePassDeals;
@@ -162,6 +163,9 @@ namespace Realwirtschaft
             SteamSalesOpt = B(c, "Systeme", "SteamSales", true, "Steam-Sales: Winter-Sale ab 2007, Sommer-Sale ab 2010, Herbst-Sale ab 2013, Frühlings-Sale ab 2021 – eigene Spiele mit Rabatt anmelden");
             ModSupportOpt = B(c, "Systeme", "ModSupport", true, "Mod-Support: Mod-Tools ab 1993, Mod-Portale und Steam Workshop ab 2011 – Fan-Mods halten Spiele länger im Verkauf, mit Chance auf einen Mod-Hit");
             ShortSelling = B(c, "Systeme", "Leerverkaeufe", true, "Leerverkäufe an der Börse: Leihgebühr, Dividendenausgleich, Nachschuss und Short Squeeze");
+            DevTeams = B(c, "Studio", "Entwicklerteams", true, "Interne Entwicklerteams: Räume (Entwicklung, Grafik, Sound, Motion Capture, QA) einem Team zuordnen – startet das Team ein Spiel, kaufen die Räume selbst alle Pakete und wechseln danach ins Polishing (QA zuerst Bugfixing)");
+            CopyProtectAuto = B(c, "Studio", "KopierschutzAutomatik", true, "Neuer Kopierschutz bzw. neues Anti-Cheat: Kauffenster öffnet sich sofort, nach dem Kauf wird es in alle Spiele in Entwicklung eingebaut");
+            MultiDoor = B(c, "Studio", "MehrereTueren", true, "Bis zu vier Türen pro Raum (im Tür-Modus des Raumbaus: Klick setzt weitere Tür, Klick auf eine Tür entfernt sie)");
             SubIpo = B(c, "Systeme", "TochterBoersengang", true, "Tochterfirmen an die Börse bringen: Anteile verkaufen, Mehrheit behalten, Minderheitsaktionäre bekommen ihren Gewinnanteil");
             CorpDepartments = B(c, "Systeme", "KonzernAbteilungen", true, "Eigene Konzern-Marketingabteilung und Rechtsabteilung");
             CostCap = B(c, "Realismus", "Kostendeckel", true, "Entwicklungskosten wachsen nicht endlos: AAAA-Richtbudget höchstens 2 Mrd. $, Löhne ab 2050 ohne weitere Steigerung");

@@ -260,7 +260,10 @@ namespace Realwirtschaft
         }
 
         // ================================================================== Hinweise (Cockpit, rote Punkte)
-        public class Alert { public string Text; public string Link; public int Level; public string Bar; }
+        public class Alert { public string Text; public string Link; public int Level; public string Bar; public string Entry; }
+
+        /// <summary>Menüeintrag, an dem der rote Punkt erscheint (seit 1.9): ausdrücklich gesetzt oder der Fenster-Link.</summary>
+        public static string EntryKey(Alert a) => a.Entry ?? (a.Link != null && (a.Link.StartsWith("w:") || a.Link.StartsWith("act:")) ? a.Link : null);
 
         static List<Alert> _cache; static float _cacheTime = -10;
 
@@ -322,12 +325,12 @@ namespace Realwirtschaft
             Try(l, x =>
             {
                 foreach (var g in Fairs.MyDevGames().Where(g => g.devPoints_Gesamt <= 0 && g.points_bugs <= 0).Take(3))
-                    x.Add(new Alert { Level = 1, Bar = "games", Link = "game:" + g.myID, Text = Loc.T($"„{g.GetNameSimple()}“ ist fertig entwickelt", $"\"{g.GetNameSimple()}\" is fully developed") });
+                    x.Add(new Alert { Level = 1, Bar = "games", Link = "game:" + g.myID, Entry = "w:Calendar", Text = Loc.T($"„{g.GetNameSimple()}“ ist fertig entwickelt", $"\"{g.GetNameSimple()}\" is fully developed") });
             });
             Try(l, x =>
             {
                 foreach (var g in G.AllGames.Where(g => Catalog.IsMine(g) && g.isOnMarket && g.weeksOnMarket <= 2 && g.reviewTotal > 0 && g.reviewTotal < 50).Take(3))
-                    x.Add(new Alert { Level = 2, Bar = "games", Link = "game:" + g.myID, Text = Loc.T($"„{g.GetNameSimple()}“ startet schwach ({g.reviewTotal} %) – Katalog & Updates prüfen", $"\"{g.GetNameSimple()}\" launched weakly ({g.reviewTotal}%) – check catalogue & updates") });
+                    x.Add(new Alert { Level = 2, Bar = "games", Link = "game:" + g.myID, Entry = "w:Catalog", Text = Loc.T($"„{g.GetNameSimple()}“ startet schwach ({g.reviewTotal} %) – Katalog & Updates prüfen", $"\"{g.GetNameSimple()}\" launched weakly ({g.reviewTotal}%) – check catalogue & updates") });
             });
             Try(l, x =>
             {
@@ -342,7 +345,29 @@ namespace Realwirtschaft
                     x.Add(new Alert { Level = 1, Bar = "games", Link = "w:Sales:1", Text = Loc.T($"Fan-Mod „{ms.HitName}“ für {g.GetNameSimple()} ist ein Hit", $"Fan mod \"{ms.HitName}\" for {g.GetNameSimple()} is a hit") });
                 }
             });
-            if (S.Decisions.Count > 0) l.Add(new Alert { Level = 1, Bar = "ov", Text = Loc.T($"{S.Decisions.Count} Entscheidung(en) offen – erscheinen, sobald kein Menü offen ist", $"{S.Decisions.Count} decision(s) open – shown when no menu is open") });
+            Try(l, x =>
+            {
+                if (!Teams.On) return;
+                foreach (var t in Teams.All)
+                {
+                    var rooms = Teams.RoomsOf(t);
+                    foreach (var r in rooms.Where(r => Teams.Members(r) == 0).Take(2))
+                        x.Add(new Alert { Level = 1, Bar = "prod", Link = "w:DevTeams:0", Text = Loc.T($"{t.Name}: {Teams.RoomName(r)} hat keine Mitarbeiter", $"{t.Name}: {Teams.RoomName(r)} has no staff") });
+                    if (rooms.Count > 0 && !rooms.Any(r => r.typ == Teams.Dev))
+                        x.Add(new Alert { Level = 1, Bar = "prod", Link = "w:DevTeams:1", Text = Loc.T($"{t.Name} hat keinen Entwicklungsraum", $"{t.Name} has no development room") });
+                    if (!string.IsNullOrEmpty(t.LastNote) && G.Now - t.LastNoteWeek <= 1)
+                        x.Add(new Alert { Level = 1, Bar = "prod", Link = "w:DevTeams:0", Text = t.Name + ": " + t.LastNote });
+                }
+            });
+            Try(l, x =>
+            {
+                if (!SoftwareAuto.On) return;
+                var c = SoftwareAuto.CopyResearched ? SoftwareAuto.BetterCopy() : null;
+                if (c) x.Add(new Alert { Level = 1, Bar = "prod", Link = "act:copy", Text = Loc.T($"Besserer Kopierschutz zu haben: {c.GetName()} ({c.effekt:0} %)", $"Better copy protection available: {c.GetName()} ({c.effekt:0}%)") });
+                var a = SoftwareAuto.CheatResearched ? SoftwareAuto.BetterCheat() : null;
+                if (a) x.Add(new Alert { Level = 1, Bar = "prod", Link = "act:cheat", Text = Loc.T($"Besseres Anti-Cheat zu haben: {a.GetName()} ({a.effekt:0} %)", $"Better anti-cheat available: {a.GetName()} ({a.effekt:0}%)") });
+            });
+            if (S.Decisions.Count > 0) l.Add(new Alert { Level = 1, Bar = "ov", Entry = "w:Overview:0", Text = Loc.T($"{S.Decisions.Count} Entscheidung(en) offen – erscheinen, sobald kein Menü offen ist", $"{S.Decisions.Count} decision(s) open – shown when no menu is open") });
             return l.OrderByDescending(a => a.Level).ToList();
         }
     }
@@ -366,6 +391,13 @@ namespace Realwirtschaft.UI
 
         public static bool Valid(string link) => !string.IsNullOrEmpty(link);
 
+        /// <summary>Feldname eines Fensters in <see cref="Windows"/> (für Menü-Links, seit 1.9).</summary>
+        public static string KeyOf(ModWindow w)
+        {
+            foreach (var kv in Wins()) if (kv.Value == w) return kv.Key;
+            return null;
+        }
+
         public static void Open(string link)
         {
             if (string.IsNullOrEmpty(link)) return;
@@ -382,6 +414,11 @@ namespace Realwirtschaft.UI
                     case "year": if (int.TryParse(p[1], out int y)) Windows.Overview.ShowYear(y); break;
                     case "week": if (int.TryParse(p[1], out int wk)) Windows.Overview.ShowWeek(wk); break;
                     case "menu": OpenGameMenu(p[1]); break;
+                    case "act":
+                        Windows.CloseAll();
+                        if (p[1] == "copy") SoftwareAuto.OpenCopy(SoftwareAuto.BetterCopy());
+                        else if (p[1] == "cheat") SoftwareAuto.OpenCheat(SoftwareAuto.BetterCheat());
+                        break;
                 }
             }
             catch (Exception e) { Plugin.Err("Nav " + link, e); }

@@ -72,6 +72,11 @@ namespace Realwirtschaft
             if (S.X.Mods == null) S.X.Mods = new ModdingState();
             if (S.X.Shorts == null) S.X.Shorts = new System.Collections.Generic.List<ShortPos>();
             if (S.X.Installments == null) S.X.Installments = new System.Collections.Generic.List<Installment>();
+            if (S.X.Teams == null) S.X.Teams = new TeamState();
+            if (S.X.Teams.Teams == null) S.X.Teams.Teams = new System.Collections.Generic.List<DevTeam>();
+            if (S.X.Teams.RoomTeam == null) S.X.Teams.RoomTeam = new System.Collections.Generic.Dictionary<int, int>();
+            if (S.X.Teams.RoomOrder == null) S.X.Teams.RoomOrder = new System.Collections.Generic.Dictionary<int, int>();
+            if (S.X.Soft == null) S.X.Soft = new SoftwareState();
             RegisterHandlers();
             G.InvalidateCaches();
             Step("Chips.AfterLoad", Chips.AfterLoad);
@@ -130,6 +135,11 @@ namespace Realwirtschaft
             if (S.X.Mods == null) S.X.Mods = new ModdingState();
             if (S.X.Shorts == null) S.X.Shorts = new System.Collections.Generic.List<ShortPos>();
             if (S.X.Installments == null) S.X.Installments = new System.Collections.Generic.List<Installment>();
+            if (S.X.Teams == null) S.X.Teams = new TeamState();
+            if (S.X.Teams.Teams == null) S.X.Teams.Teams = new System.Collections.Generic.List<DevTeam>();
+            if (S.X.Teams.RoomTeam == null) S.X.Teams.RoomTeam = new System.Collections.Generic.Dictionary<int, int>();
+            if (S.X.Teams.RoomOrder == null) S.X.Teams.RoomOrder = new System.Collections.Generic.Dictionary<int, int>();
+            if (S.X.Soft == null) S.X.Soft = new SoftwareState();
             RegisterHandlers();
             G.InvalidateCaches();
             Step("Chips.AfterLoad", Chips.AfterLoad);
@@ -195,6 +205,8 @@ namespace Realwirtschaft
             Step("Calendar", Calendar.Weekly);
             Step("Reputation", Reputation.Weekly);
             Step("DemandMods", Macro.RebuildMods);
+            Step("Teams", Teams.Weekly);
+            Step("Software", SoftwareAuto.Detect);
             Step("Reports", Reports.Weekly);
             Step("UI", () => UI.Windows.RefreshOpen());
         }
@@ -300,6 +312,8 @@ namespace Realwirtschaft
             UI.UiKit.EnsureInit();
             UI.MainBar.EnsureInjected();
             UI.Windows.Update();
+            try { Teams.Tick(); } catch (Exception e) { Plugin.Err("Teams.Tick", e); }
+            try { SoftwareAuto.Tick(); } catch (Exception e) { Plugin.Err("SoftwareAuto.Tick", e); }
         }
     }
 }

@@ -18,13 +18,25 @@ namespace Realwirtschaft.UI
             public Text BadgeText;
             public string Key;
             public int Shown = -1;
+            /// <summary>Menüeinträge mit Link und rotem Punkt (seit 1.9).</summary>
+            public List<EntryDot> Dots = new List<EntryDot>();
         }
+
+        class EntryDot { public string Key; public GameObject Dot; public Text Text; public int Shown = -1; }
 
         class BarDef { public string Key, Name, Icon, Title; public List<KeyValuePair<string, Action>> Items; }
 
         static KeyValuePair<string, Action> E(string de, string en, Action a) => new KeyValuePair<string, Action>(Loc.T(de, en), a);
         static KeyValuePair<string, Action> H(string de, string en) => new KeyValuePair<string, Action>(Loc.T(de, en), null);
-        static Action W(ModWindow w, int tab = -1) => () => { if (tab >= 0) w.SetTab(tab); w.Open(); };
+        /// <summary>Link je Menüeintrag (für die roten Punkte in den Untermenüs, seit 1.9).</summary>
+        static readonly Dictionary<Action, string> _keys = new Dictionary<Action, string>();
+        static Action W(ModWindow w, int tab = -1)
+        {
+            Action a = () => { if (tab >= 0) w.SetTab(tab); w.Open(); };
+            try { var k = Nav.KeyOf(w); if (k != null) _keys[a] = "w:" + k + (tab >= 0 ? ":" + tab : ""); } catch { }
+            return a;
+        }
+        static Action K(string key, Action a) { _keys[a] = key; return a; }
 
         /// <summary>Überschriften ohne Einträge darunter weglassen.</summary>
         static List<KeyValuePair<string, Action>> Clean(List<KeyValuePair<string, Action>> l)
@@ -40,6 +52,7 @@ namespace Realwirtschaft.UI
 
         static List<BarDef> Layout()
         {
+            _keys.Clear();
             bool ind = Cfg.Stores.Value || Cfg.Fairs.Value || Cfg.Awards.Value || Cfg.Streamers.Value || Cfg.Auctions.Value || Cfg.ReviewBonus.Value;
             var l = new List<BarDef>();
             var ov = new List<KeyValuePair<string, Action>>
@@ -133,6 +146,20 @@ namespace Realwirtschaft.UI
             l.Add(new BarDef { Key = "fans", Name = "RW_ButtonMedia", Icon = "iconFanEvent_Messe", Title = Loc.T("Fans & Medien", "Fans & media"), Items = fans });
 
             var prod = new List<KeyValuePair<string, Action>>();
+            if (Cfg.DevTeams.Value || Cfg.CopyProtectAuto.Value)
+            {
+                prod.Add(H("Studio", "Studio"));
+                if (Cfg.DevTeams.Value)
+                {
+                    prod.Add(E("Entwicklerteams", "Development teams", W(Windows.DevTeams, 0)));
+                    prod.Add(E("Räume den Teams zuordnen", "Assign rooms to teams", W(Windows.DevTeams, 1)));
+                }
+                if (Cfg.CopyProtectAuto.Value)
+                {
+                    prod.Add(E("Kopierschutz kaufen (Spielmenü)", "Buy copy protection (game menu)", K("act:copy", () => Nav.Open("act:copy"))));
+                    prod.Add(E("Anti-Cheat kaufen (Spielmenü)", "Buy anti-cheat (game menu)", K("act:cheat", () => Nav.Open("act:cheat"))));
+                }
+            }
             if (Cfg.Outsourcing.Value)
             {
                 prod.Add(H("Auslagerung", "Outsourcing"));
@@ -275,6 +302,7 @@ namespace Realwirtschaft.UI
                         ob.interactable = true;
                         ob.onClick.AddListener(() => { G.Sound(3); CloseDropdowns(); try { action(); } catch (Exception e) { Plugin.Err("Menü", e); } });
                     }
+                    if (_keys.TryGetValue(action, out var ekey)) { try { bb.Dots.Add(MakeDot(opt, ekey)); } catch (Exception e) { Plugin.Err("Menüpunkt", e); } }
                 }
             }
             if (bb.Dropdown) { try { FitWidth(bb.Dropdown, options.Select(o => o.Key).Concat(new[] { tip })); } catch (Exception e) { Plugin.Err("Menübreite", e); } }
@@ -283,6 +311,58 @@ namespace Realwirtschaft.UI
             btn.onClick.AddListener(() => Toggle(bb));
             try { MakeBadge(bb); } catch (Exception e) { Plugin.Err("Badge", e); }
             return bb;
+        }
+
+        /// <summary>Kleiner roter Punkt rechts in einem Menüeintrag (seit 1.9).</summary>
+        static EntryDot MakeDot(Transform opt, string key)
+        {
+            var old = opt.Find("RW_Dot"); if (old) UnityEngine.Object.Destroy(old.gameObject);
+            var rt = UiKit.Rect("RW_Dot", opt);
+            rt.anchorMin = rt.anchorMax = new Vector2(1, 0.5f); rt.pivot = new Vector2(1, 0.5f);
+            rt.anchoredPosition = new Vector2(-8, 0); rt.sizeDelta = new Vector2(18, 18);
+            var le = rt.gameObject.AddComponent<LayoutElement>(); le.ignoreLayout = true;
+            var img = rt.gameObject.AddComponent<Image>();
+            var sp = UiKit.Sprite("Ellipse 4") ?? UiKit.Sprite("Ellipse"); if (sp) img.sprite = sp;
+            img.color = new Color(0.85f, 0.1f, 0.1f, 1f); img.raycastTarget = false;
+            var t = UiKit.Label(rt, "", 11, -1, TextAnchor.MiddleCenter, Color.white, true);
+            t.raycastTarget = false;
+            UiKit.Stretch(t.rectTransform);
+            rt.gameObject.SetActive(false);
+            return new EntryDot { Key = key, Dot = rt.gameObject, Text = t };
+        }
+
+        /// <summary>Passt ein Hinweis-Link zu einem Menüeintrag? 2 = genau, 1 = gleiches Fenster, 0 = nein.</summary>
+        static int Match(string entry, string alert)
+        {
+            if (entry == null || alert == null) return 0;
+            if (entry == alert) return 2;
+            if (alert.StartsWith(entry + ":")) return 1;          // Eintrag ohne Reiter, Hinweis mit Reiter
+            if (entry.StartsWith(alert + ":")) return 1;          // Hinweis ohne Reiter
+            return 0;
+        }
+
+        static void UpdateDots()
+        {
+            var counts = new Dictionary<EntryDot, int>();
+            foreach (var a in Reports.AlertsCached())
+            {
+                string k = Reports.EntryKey(a); if (k == null) continue;
+                EntryDot best = null; int bs = 0;
+                foreach (var b in _buttons.OrderBy(b => b.Key == a.Bar ? 0 : 1))
+                    foreach (var d in b.Dots) { int m = Match(d.Key, k); if (m > bs) { bs = m; best = d; if (m == 2) break; } }
+                if (best != null) counts[best] = (counts.TryGetValue(best, out int n) ? n : 0) + 1;
+            }
+            int unread = Reports.Unread;
+            foreach (var b in _buttons)
+                foreach (var d in b.Dots)
+                {
+                    int n = counts.TryGetValue(d, out int v) ? v : 0;
+                    if (d.Key == "w:Overview:1") n += unread > 0 ? 1 : 0;
+                    if (n == d.Shown || !d.Dot) continue;
+                    d.Shown = n;
+                    d.Dot.SetActive(n > 0);
+                    if (d.Text) d.Text.text = n > 9 ? "9+" : n.ToString();
+                }
         }
 
         /// <summary>Roter Punkt mit Zahl oben rechts am Knopf (seit 1.8).</summary>
@@ -316,6 +396,7 @@ namespace Realwirtschaft.UI
                 b.Badge.SetActive(n > 0);
                 if (b.BadgeText) b.BadgeText.text = n > 9 ? "9+" : n.ToString();
             }
+            try { UpdateDots(); } catch (Exception e) { Plugin.Err("Menüpunkte", e); }
         }
 
         /// <summary>Menü so breit machen, dass kein Eintrag verkleinert werden muss (Best Fit des Spiels).</summary>
@@ -334,7 +415,7 @@ namespace Realwirtschaft.UI
             float max = texts.Where(s => !string.IsNullOrEmpty(s)).Select(s => gen.GetPreferredWidth(s, set) / ppu).DefaultIfEmpty(0).Max();
             var trt = t.rectTransform;
             float margin = trt.anchorMin.x == 0 && trt.anchorMax.x == 1 ? Math.Max(24, -trt.sizeDelta.x + 18) : 36;
-            float need = Mathf.Min(560, max + margin);
+            float need = Mathf.Min(600, max + margin + 34);   // Platz für den roten Punkt rechts
             if (need <= rt.sizeDelta.x) return;
             rt.sizeDelta = new Vector2(need, rt.sizeDelta.y);
             foreach (Transform ch in dd.transform)

@@ -3,7 +3,7 @@
 Ein großer Wirtschafts-Mod (BepInEx 5), der die Sandbox näher an die Realität bringt. Er läuft mit dem Spiel **und** mit dem Realism Mod.
 Alle Fenster bestehen aus Original-Bauteilen des Spiels (geklonte Fensterrahmen, Tabs, Knöpfe, Listenzeilen, Dropdowns, Schieberegler). Geöffnet werden sie über **neue Reiter in der unteren Leiste** rechts neben „Statistik“, nicht über F-Tasten.
 
-Seit 1.8 ist die Leiste nach Fragen sortiert. In jedem Menü gliedern blaue Zwischenüberschriften die Einträge, rote Zahlen auf den Knöpfen zeigen, wo etwas ansteht.
+Seit 1.8 ist die Leiste nach Fragen sortiert. In jedem Menü gliedern blaue Zwischenüberschriften die Einträge, rote Zahlen auf den Knöpfen zeigen, wo etwas ansteht. Seit 1.9 steht der rote Punkt auch am passenden Eintrag im Menü.
 
 | Reiter | Inhalt |
 |---|---|
@@ -13,7 +13,7 @@ Seit 1.8 ist die Leiste nach Fragen sortiert. In jedem Menü gliedern blaue Zwis
 | **Spiele & Vertrieb** (Spiele-Symbol, seit 1.8) | *Planung*: Releasekalender · *Vertrieb*: PC-Stores · Meine Spiele in den Stores · Eigener Store · Plattform-Deals & Abodienste · Gamepass-Lizenzen · *Nach dem Release*: Katalog & Updates · Live-Service & Seasons · Steam-Sales · Mod-Support & Workshop · IPs kaufen & verkaufen (Spielmenü) |
 | **Markt & Branche** (Online-Vertrieb-Symbol) | Messen & Ankündigungen · Game Awards · Insolvenzauktionen · Wertungsboni · Genre-Kompass (mit Sandbox-Wissen) |
 | **Fans & Medien** (Messe-Symbol) | *Medien*: Streamer & Let's Plays · Reviews & Early Access · Verfilmungen & Serien · Fan-Convention · *E-Sport*: Übersicht & Weltmarkt · Turniere · Ligen · Szene & Lizenzen · Eigenes Team |
-| **Produktion** (Grafikstudio-Symbol) | *Auslagerung*: Übersicht & Kosten · Dienstleister-Markt · Laufende Aufträge · Server & Live-Betrieb · Tochterstudios helfen mit · IP-Aufträge an Fremdstudios · Support & Fanshop · Werbeagenturen · Alle Verträge · *Technik*: KI-Werkzeuge |
+| **Produktion** (Grafikstudio-Symbol) | *Studio* (seit 1.9): Entwicklerteams · Räume den Teams zuordnen · Kopierschutz kaufen · Anti-Cheat kaufen · *Auslagerung*: Übersicht & Kosten · Dienstleister-Markt · Laufende Aufträge · Server & Live-Betrieb · Tochterstudios helfen mit · IP-Aufträge an Fremdstudios · Support & Fanshop · Werbeagenturen · Alle Verträge · *Technik*: KI-Werkzeuge |
 | **Halbleiter** (CPU-Symbol) | Übersicht der Chipsparte · Meine Chips · Neuer Chip-Entwurf · Fertigung & Fabriken · Absatz, Konsolen & Verträge · Lizenzen |
 
 Entscheidungen (Meilensteine, Shitstorms, Gewerkschaft, Betriebsprüfung …) erscheinen als Ereignisfenster im Spielstil.
@@ -332,6 +332,26 @@ Entscheidungen (Meilensteine, Shitstorms, Gewerkschaft, Betriebsprüfung …) er
 ## 47. IP-Handel
 - IPs kaufen und verkaufen kann das Spiel selbst. Die Mod verlinkt das Spielmenü unter Spiele & Vertrieb und in den Spiel-Details.
 
+## 48. Entwicklerteams (seit 1.9)
+- Wie bei großen Studios („Team 1, 2, 3“): Unter **Produktion → Entwicklerteams** legst du Teams an und ordnest ihnen Räume zu – Entwicklung, Grafikstudio, Soundstudio, Motion Capture und Qualitätssicherung. Jeder Raum gehört zu höchstens einem Team, jedes Team hat einen Namen und eine Farbe.
+- **Automatik**: Startet ein Entwicklungsraum des Teams ein Spiel, legen die übrigen Räume selbst los. Grafik, Sound, Motion Capture und QA kaufen **alle noch offenen Pakete** (wie „Alles aktivieren“ im Raummenü, zu denselben Preisen) und wechseln danach **ins Polishing**. Die **QA geht zuerst ins Bugfixing**, bei null Bugs ins Polishing und bei neuen Bugs zurück. Hat ein Team mehrere Räume eines Typs, **unterstützen** die weiteren den ersten; weitere Entwicklungsräume unterstützen den führenden.
+- Die Mod übernimmt nur Räume, die frei sind, warten, polieren, Bugs fixen oder unterstützen. Was du von Hand gestartet hast (Pakete, Forschung, Aufträge, Engines …), bleibt unangetastet. Pakete, die gerade ein Dienstleister der Auslagerung macht, werden nicht doppelt gekauft.
+- **Geld**: Pakete werden nur gekauft, wenn danach die eingestellte **Rücklage** übrig bleibt. Reicht es nicht für alle, kauft das Team die bezahlbaren und holt den Rest nach, sobald Geld da ist. Pro Team lassen sich Automatik, Paketkauf, Polishing der QA und Unterstützung einzeln abschalten.
+- **Übersicht** je Team: aktuelles Spiel mit Fortschritt und Bugs, Mitarbeiter, monatliche Kosten (Gehälter und Raumkosten), bisher für Pakete ausgegeben, jeder Raum mit seiner Tätigkeit und alle bisherigen Spiele mit Wertung. Der Reiter „Spiele der Teams“ listet alle Spiele mit Start, Fertigstellung, Wertung, Umsatz und Paketkosten (sortierbar). Das Cockpit meldet Räume ohne Mitarbeiter, Teams ohne Entwicklungsraum und Pakete, die auf Geld warten.
+
+## 49. Kopierschutz und Anti-Cheat automatisch (seit 1.9)
+- Kommt ein **besserer Kopierschutz** oder ein **besseres Anti-Cheat** auf den Markt, öffnet sich sofort das Kauffenster des Spiels für genau dieses Produkt (sobald kein anderes Menü offen ist).
+- Nach dem Kauf wird es **in alle eigenen Spiele in Entwicklung eingebaut**, wenn es besser ist als das bisherige – mit den Einbaukosten wie über „Kopierschutz ändern“. Arcade-Spiele bleiben außen vor, ohne genug Geld wird ein Spiel übersprungen (Meldung im Ticker).
+- Neue Spiele wählen das beste gekaufte Produkt im Entwicklungsmenü ohnehin selbst vor.
+- Steht ein besseres Produkt ungekauft im Laden, zeigt das Cockpit einen Hinweis, der rote Punkt erscheint unter Produktion → Kopierschutz/Anti-Cheat kaufen.
+
+## 50. Mehrere Türen pro Raum (seit 1.9)
+- Im Tür-Modus des Raumbaus (neuer Raum oder „Raum umgestalten“) setzt jeder Klick eine **weitere Tür**, bis zu vier pro Raum. Ein Klick auf eine gesetzte Tür entfernt sie wieder, **Entf** löscht wie gewohnt alle.
+- Es gelten die Regeln des Spiels: Jede Tür muss zum Flur zeigen und erreichbar sein. Gespeichert und geladen werden die Türen vom Spiel selbst, die Wegfindung nutzt alle Türen.
+
+## Version 1.9: Bedienung
+- Rote Punkte auch in den Untermenüs: Der Eintrag, zu dem ein Hinweis gehört, zeigt rechts die Zahl der offenen Hinweise (zum Beispiel „Finanzierungsrunden“ bei offenen Angeboten oder „Wochenberichte“ bei ungelesenen Berichten).
+
 ## Version 1.8: Bedienung
 - Jedes Mod-Fenster hat oben rechts ein **„?“** mit einer kurzen Erklärung.
 - Fenster merken sich den zuletzt gewählten Reiter und die Sortierung, getrennt pro Spielstand.
@@ -377,6 +397,7 @@ Im **Mehrspielermodus** ist der Mod inaktiv.
 - Neu in 1.6: `Systeme/EchteStreamer`, `ESport`, `KonzernAbteilungen` und `Realismus/Kostendeckel`.
 - Neu in 1.7: `Systeme/Verfilmungen`, `ReviewsUndEarlyAccess`, `KIWerkzeuge` und `FanConvention`; in 1.7.1 `Sandbox/SandboxWissen`, in 1.7.2 `Sandbox/MitarbeiterSkill100` (beide Vorgabe aus), in 1.7.3 `Systeme/PlattformenFlexibel` (Vorgabe an).
 - Neu in 1.8 (alle Vorgabe an): `Systeme/TickerImWochenbericht`, `SteamSales`, `ModSupport`, `Leerverkaeufe` und `TochterBoersengang`.
+- Neu in 1.9 (alle Vorgabe an): `Studio/Entwicklerteams`, `Studio/KopierschutzAutomatik` und `Studio/MehrereTueren`.
 
 ## Selbst bauen
 ```bash

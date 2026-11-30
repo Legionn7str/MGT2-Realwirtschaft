@@ -30,6 +30,8 @@ namespace Realwirtschaft
         public List<ShortPos> Shorts = new List<ShortPos>();   // seit 1.8: Leerverkäufe
         public int NextShortId = 1;
         public List<Installment> Installments = new List<Installment>();   // seit 1.8: Rückkauf in Raten
+        public TeamState Teams = new TeamState();              // seit 1.9: Entwicklerteams
+        public SoftwareState Soft = new SoftwareState();       // seit 1.9: Kopierschutz/Anti-Cheat-Automatik
 
         // ---------------------------------------------------------- Konjunktur
         public double Demand = 1.0;
