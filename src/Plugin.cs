@@ -12,7 +12,7 @@ namespace Realwirtschaft
     {
         public const string GUID = "de.mgt2.realwirtschaft";
         public const string NAME = "Realwirtschaft";
-        public const string VERSION = "1.12.1";
+        public const string VERSION = "1.12.2";
 
         public static Plugin I;
         public static BepInEx.Logging.ManualLogSource Log;
@@ -92,7 +92,7 @@ namespace Realwirtschaft
         public static BOpt Chips;
         public static BOpt Outsourcing;
         public static BOpt Stores, ConsoleStoreFees, MergeSteamValve, Fairs, Awards, Streamers, Auctions, ReviewBonus;
-        public static BOpt Esports, CorpDepartments, CostCap, RealCreators;
+        public static BOpt Esports, CorpDepartments, CostCap, RealCreators, StreamersAlways, RealTalents;
         public static BOpt Adaptations, ReviewsEA, AiTools, Conventions;
         public static BOpt SandboxKnowledge, SandboxSkill100;
         public static BOpt FlexPlatforms;
@@ -179,9 +179,11 @@ namespace Realwirtschaft
             Awards = B(c, "Systeme", "GameAwards", true, "Arkie / Golden Joystick / Spike VGA / The Game Awards mit allen Kategorien statt Mad Games Awards");
             Streamers = B(c, "Systeme", "Streamer", true, "Streamer und Let's Plays ab 2011");
             RealCreators = B(c, "Systeme", "EchteStreamer", true, "Echte Streamer und Let's Player aus Deutschland und aller Welt (Reichweiten als Richtwerte) plus fiktiver Nachwuchs; aus = nur fiktive Namen");
+            StreamersAlways = B(c, "Systeme", "StreamerImmer", true, "Alle echten Streamer sind ab Spielstart da, egal welches Jahr, und niemand hört auf; vor dem Internet-Zeitalter ist die Reichweite klein");
             Auctions = B(c, "Systeme", "Insolvenzauktionen", true, "Firmen gehen nicht einfach unter: Sanierung, Übernahme oder Versteigerung von Firma und IPs");
             ReviewBonus = B(c, "Systeme", "Wertungsboni", true, "Wertungsboni in Publishing-Verträgen und IP-Aufträgen");
             Esports = B(c, "Systeme", "ESport", true, "E-Sport: Turniere und Ligen für eigene Spiele, eigenes Team, Sponsoring, Übertragungsrechte");
+            RealTalents = B(c, "Systeme", "EchteFilmtalente", true, "Echte Regisseure, Showrunner, Autoren und Schauspieler ab ihrem Karrierestart statt erfundener Namen; sie verschwinden nie");
             Adaptations = B(c, "Systeme", "Verfilmungen", true, "Verfilmungen und Serien deiner Spielmarken: eigene Vorschläge an Filmstudios und Streamingdienste oder Angebote");
             ReviewsEA = B(c, "Systeme", "ReviewsUndEarlyAccess", true, "Review-Embargos, Nutzerwertungen mit Review-Bombing und Rückerstattungen, Early Access ab 2009");
             AiTools = B(c, "Systeme", "KIWerkzeuge", true, "KI-Werkzeuge in der Entwicklung ab 2021: schneller und günstiger, aber mit Gegenwind von Spielern und Personal");

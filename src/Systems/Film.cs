@@ -14,6 +14,9 @@ namespace Realwirtschaft
     {
         public static FilmState F => State.S?.X?.Film;
         public static bool On => Adaptations.On && F != null;
+        /// <summary>Seit 1.12.2: echte Filmleute ab ihrem Karrierestart, niemand verschwindet.</summary>
+        public static bool RealOn => Cfg.RealTalents.Value;
+        public static bool IsReal(Talent t) => t != null && !string.IsNullOrEmpty(t.Key);
         static double CpiIdx => Econ.Cpi() / Econ.Cpi(2020);
 
         public static void EnsureState(ExtState x)
@@ -77,10 +80,49 @@ namespace Realwirtschaft
             };
         }
 
-        /// <summary>Talentpool: zum Jahreswechsel entwickeln sich alle, manche hören auf, Neue kommen dazu.</summary>
+        static int Hash(string n) { int h = 7; foreach (char ch in n) h = (h * 31 + ch) & 0x7fffffff; return h; }
+
+        /// <summary>
+        /// Echte Filmleute: Wer seinen Karrierestart erreicht hat, kommt dazu und bleibt für immer. Bekanntheit und Können
+        /// folgen grob der echten Laufbahn, Hits, Flops und Preise im Spiel wirken nach. Erfundene Leute ohne eigene
+        /// Geschichte machen Platz; nur wenn ein Bereich noch zu dünn ist, gibt es erfundenen Nachwuchs.
+        /// </summary>
+        static void RealPool()
+        {
+            foreach (var t in F.Talents)
+            {
+                if (!IsReal(t)) continue;
+                var e = RealTalents.Find(t.Key); if (e == null) continue;
+                t.Fame = G.Clamp(t.Fame + (RealTalents.FameAt(e, G.YearF) - t.Fame) * 0.35, 0, 100);
+                t.Skill = G.Clamp(t.Skill + (RealTalents.SkillAt(e, G.YearF) - t.Skill) * 0.35 + G.Rand(-1, 1), 15, 99);
+            }
+            var have = new HashSet<string>(F.Talents.Where(IsReal).Select(t => t.Key));
+            foreach (var e in RealTalents.All)
+            {
+                if (e.Debut > G.Year || have.Contains(e.Name)) continue;
+                F.Talents.Add(new Talent
+                {
+                    Id = F.TalentNext++, Key = e.Name, Name = e.Name, Role = e.Role, Female = e.Female, Since = e.Debut,
+                    Skill = RealTalents.SkillAt(e, G.YearF), Fame = RealTalents.FameAt(e, G.YearF), FanLove = 25 + Hash(e.Name) % 70,
+                });
+            }
+            var used = new HashSet<int>();
+            foreach (var a in Adaptations.All) { used.Add(a.Director); used.Add(a.Writer); used.Add(a.Star); }
+            for (int r = 0; r < 3; r++)
+            {
+                int real = F.Talents.Count(t => t.Role == r && IsReal(t));
+                if (real >= 10)
+                    F.Talents.RemoveAll(t => t.Role == r && !IsReal(t) && Free(t) && !used.Contains(t.Id) && t.Hits + t.Flops + t.Wins == 0);
+                int stars = F.Talents.Count(t => t.Role == r && t.Fame >= 55);
+                while (F.Talents.Count(t => t.Role == r) < 10) { bool st = stars < 3; F.Talents.Add(NewTalent(r, st)); if (st) stars++; }
+            }
+        }
+
+        /// <summary>Talentpool: zum Jahreswechsel entwickeln sich alle, manche hören auf, Neue kommen dazu (mit echten Leuten hört niemand auf).</summary>
         public static void EnsurePool()
         {
-            if (F == null || (F.TalentYear == G.Year && F.Talents.Count > 0)) return;
+            if (F == null || (F.TalentYear == G.Year && F.Talents.Count > 0 && (!RealOn || F.Talents.Any(IsReal)))) return;
+            if (RealOn) { RealPool(); F.TalentYear = G.Year; return; }
             bool first = F.Talents.Count == 0;
             if (!first)
             {
@@ -270,6 +312,26 @@ namespace Realwirtschaft
             }
         }
 
+        /// <summary>Für Filme anderer Studios: echte Leute, bekanntere öfter (keine Bindung, damit dir niemand weggeschnappt wird).</summary>
+        static string RealPerson(int role, Func<Talent, bool> ok = null)
+        {
+            if (!RealOn || F == null) return "";
+            var l = F.Talents.Where(t => t.Role == role && IsReal(t) && (ok == null || ok(t))).ToList();
+            if (l.Count == 0) return "";
+            Talent best = null; double bs = -1;
+            for (int i = 0; i < 6; i++)
+            {
+                var t = l[UnityEngine.Random.Range(0, l.Count)];
+                double sc = t.Fame + t.Skill * 0.5 + G.Rand(0, 40);
+                if (sc > bs) { bs = sc; best = t; }
+            }
+            return best.Name;
+        }
+
+        static string PersonFor(int role, Func<Talent, bool> ok = null) { string n = RealPerson(role, ok); return n != "" ? n : Person(); }
+
+        static Talent ByName(string name) => string.IsNullOrEmpty(name) || F == null ? null : F.Talents.FirstOrDefault(t => t.Name == name);
+
         static string Person() => (G.Chance(0.35) ? RealData.FirstF[UnityEngine.Random.Range(0, RealData.FirstF.Length)] : RealData.FirstM[UnityEngine.Random.Range(0, RealData.FirstM.Length)]) + " " + RealData.Last[UnityEngine.Random.Range(0, RealData.Last.Length)];
 
         static string RandomStudio(bool animated)
@@ -298,7 +360,7 @@ namespace Realwirtschaft
                 {
                     Title = FilmTitle(), Studio = RandomStudio(anim), Animated = anim, Adapted = G.Chance(0.4),
                     Budget = budget, Quality = G.Clamp(55 + G.Gauss() * 15, 8, 96), ReleaseWeek = G.Now + UnityEngine.Random.Range(6, 24),
-                    Director = Person(), Star = anim ? "" : Person(),
+                    Director = PersonFor(0), Star = anim ? "" : PersonFor(2), Writer = PersonFor(1),
                 });
             }
         }
@@ -309,6 +371,16 @@ namespace Realwirtschaft
             c.Legs = LegsFor(c.Quality + G.Gauss() * 6);
             c.Opening = total * c.Legs;
             c.WeekGross = c.Opening; c.Total = c.Opening; c.Week = 0;
+            if (c.AdaptId < 0 && RealOn)
+            {
+                // Filme anderer Studios prägen die Laufbahn echter Leute mit
+                foreach (var n in new[] { c.Director, c.Writer, c.Star })
+                {
+                    var t = ByName(n); if (t == null) continue;
+                    if (c.Quality >= 70) { t.Hits++; t.Fame = Math.Min(100, t.Fame + 2); }
+                    else if (c.Quality < 40) { t.Flops++; t.Fame = Math.Max(0, t.Fame - 1.5); }
+                }
+            }
             if (c.GameAdapt)
             {
                 F.Climate = G.Clamp(F.Climate + (c.Quality - 50) * 0.05, -20, 20);
@@ -368,7 +440,7 @@ namespace Realwirtschaft
                 {
                     Title = ip.GetIpName(), Studio = RandomStudio(anim), GameAdapt = true, Adapted = true, Animated = anim, IpId = ip.myID, OwnerId = ip.ownerID,
                     Budget = Adaptations.BudgetFor(anim ? 1 : 0, sc, null), Quality = G.Clamp(Adaptations.EraQuality() + F.Climate * 0.3 + (sc - 50) * 0.15 + G.Gauss() * 13, 5, 96),
-                    ReleaseWeek = G.Now + UnityEngine.Random.Range(40, 100), Director = Person(), Star = anim ? "" : Person(),
+                    ReleaseWeek = G.Now + UnityEngine.Random.Range(40, 100), Director = PersonFor(0), Star = anim ? "" : PersonFor(2), Writer = PersonFor(1),
                 });
             }
         }
@@ -500,7 +572,10 @@ namespace Realwirtschaft
         {
             var a = MineOf(c);
             if (a != null) { int id = role == 0 ? a.Director : role == 1 ? a.Writer : a.Star; var t = Tal(id); if (t != null) return t.Name; }
-            return role == 0 ? (string.IsNullOrEmpty(c.Director) ? Person() : c.Director) : role == 2 ? (string.IsNullOrEmpty(c.Star) ? Person() : c.Star) : Person();
+            if (role == 0) { if (string.IsNullOrEmpty(c.Director)) c.Director = PersonFor(0); return c.Director; }
+            if (role == 2) { if (string.IsNullOrEmpty(c.Star)) c.Star = PersonFor(2); return c.Star; }
+            if (string.IsNullOrEmpty(c.Writer)) c.Writer = PersonFor(1);
+            return c.Writer;
         }
 
         /// <summary>Termine: Golden Globes im Januar, Annie Awards im Februar, Oscars und Goldene Himbeere im März, Emmys im September.</summary>
@@ -542,7 +617,7 @@ namespace Realwirtschaft
                 {
                     bool anim = i >= 6;
                     var partners = Adaptations.Partners.Where(p => G.Year >= p.From && G.Year <= p.To && (anim ? p.Kind == 3 : p.Kind == 2)).ToList();
-                    F.Series.Add(new ChartFilm { Title = FilmTitle(), Studio = partners.Count > 0 ? partners[UnityEngine.Random.Range(0, partners.Count)].Name : "HBO", Animated = anim, Quality = G.Clamp(68 + G.Gauss() * 12, 30, 98), ReleaseWeek = G.Now - UnityEngine.Random.Range(0, 40), Star = anim ? "" : Person(), Director = Person() });
+                    F.Series.Add(new ChartFilm { Title = FilmTitle(), Studio = partners.Count > 0 ? partners[UnityEngine.Random.Range(0, partners.Count)].Name : "HBO", Animated = anim, Quality = G.Clamp(68 + G.Gauss() * 12, 30, 98), ReleaseWeek = G.Now - UnityEngine.Random.Range(0, 40), Star = anim ? "" : PersonFor(2), Director = PersonFor(0), Writer = PersonFor(1) });
                 }
             l.AddRange(F.Series.Where(c => c.ReleaseWeek >= from));
             return l;
@@ -564,7 +639,11 @@ namespace Realwirtschaft
                     bool mine = x.c.AdaptId >= 0;
                     string who = cat.Who != null ? cat.Who(x.c) : "";
                     F.Awards.Add(new FilmAward { Year = G.Year, Show = show, Cat = Loc.De ? cat.De : cat.En, Title = x.c.Title, Who = who, Mine = mine, Won = x == win });
-                    if (!mine) continue;
+                    if (!mine)
+                    {
+                        if (x == win && !cat.Worst) { var t = ByName(who); if (t != null) { t.Wins++; t.Fame = Math.Min(100, t.Fame + 4); } }
+                        continue;
+                    }
                     myNoms++;
                     if (x == win) { myWins++; mineWon.Add((Loc.De ? cat.De : cat.En) + (who != "" ? " (" + who + ")" : "")); Effect(x.c, cat, true); }
                     else Effect(x.c, cat, false);

@@ -16,7 +16,9 @@ namespace Realwirtschaft
     {
         static ModState S => State.S;
         static IndustryState I => State.S.X.Ind;
-        public static bool On => Cfg.Streamers.Value && S != null && S.X != null && S.X.Ind != null && G.YearF >= 2011.4;
+        public static bool On => Cfg.Streamers.Value && S != null && S.X != null && S.X.Ind != null && (Always || G.YearF >= 2011.4);
+        /// <summary>Seit 1.12.2: alle echten Streamer ab Spielstart, niemand hört auf.</summary>
+        public static bool Always => Cfg.StreamersAlways.Value;
         public static bool RealOn => Cfg.RealCreators.Value;
         public static bool IsReal(Streamer s) => s != null && !string.IsNullOrEmpty(s.Key);
 
@@ -28,7 +30,8 @@ namespace Realwirtschaft
             { "FR", new[] { "Frankreich", "France" } }, { "PL", new[] { "Polen", "Poland" } }, { "BR", new[] { "Brasilien", "Brazil" } },
             { "AR", new[] { "Argentinien", "Argentina" } }, { "MX", new[] { "Mexiko", "Mexico" } }, { "SV", new[] { "El Salvador", "El Salvador" } },
             { "KR", new[] { "Südkorea", "South Korea" } }, { "JP", new[] { "Japan", "Japan" } }, { "AU", new[] { "Australien", "Australia" } },
-            { "TR", new[] { "Türkei", "Turkey" } },
+            { "TR", new[] { "Türkei", "Turkey" } }, { "NL", new[] { "Niederlande", "Netherlands" } }, { "NZ", new[] { "Neuseeland", "New Zealand" } },
+            { "IT", new[] { "Italien", "Italy" } }, { "CL", new[] { "Chile", "Chile" } },
         };
         public static string CountryName(string c) => string.IsNullOrEmpty(c) ? "–" : Countries.TryGetValue(c, out var n) ? (Loc.De ? n[0] : n[1]) : c;
         public static string CountryOf(Streamer s) => !string.IsNullOrEmpty(s.Country) ? s.Country : s.German ? "DE" : "";
@@ -53,6 +56,8 @@ namespace Realwirtschaft
         // ===================================================================== Szene
         static double GrowthPerYear(double y)
         {
+            if (y < 2000) return 0.08;      // nur mit „Streamer immer da“: vor dem Internet wächst wenig
+            if (y < 2011) return 0.15;
             if (y < 2014) return 0.55;
             if (y < 2016) return 0.35;
             if (y < 2020) return 0.18;
@@ -67,26 +72,27 @@ namespace Realwirtschaft
                 int n = RealOn ? 8 : 24;
                 for (int i = 0; i < n; i++) I.Streamers.Add(NewStreamer(!RealOn && i < 6));
             }
+            if (Always) foreach (var s in I.Streamers) s.Retired = false;     // wer früher aufgehört hat, ist wieder da
             SpawnReal();
         }
 
-        /// <summary>Echte Creator erscheinen in ihrem Startjahr (Monat je Name fest verteilt).</summary>
+        /// <summary>Echte Creator erscheinen in ihrem Startjahr (Monat je Name fest verteilt), mit „Streamer immer da“ alle sofort.</summary>
         static void SpawnReal()
         {
             if (!RealOn) return;
             foreach (var e in RealStreamers.All)
             {
-                if (G.Year < e.Debut) continue;
-                if (G.Year == e.Debut && G.Month < 1 + (Hash(e.Name) % 12)) continue;
+                if (!Always && G.Year < e.Debut) continue;
+                if (!Always && G.Year == e.Debut && G.Month < 1 + (Hash(e.Name) % 12)) continue;
                 if (I.Streamers.Any(x => x.Key == e.Name)) continue;
                 var st = new Streamer
                 {
                     Id = I.NextStreamerId++, Name = e.Name, Key = e.Name, Country = e.Country, Platform = e.Platform, German = e.German,
-                    Style = e.Style, StartYear = e.Debut, Followers = Math.Max(500, RealStreamers.FollowersAt(e, G.YearF)), Mood = G.Rand(40, 60),
+                    Style = e.Style, StartYear = e.Debut, Followers = Math.Max(500, RealStreamers.FollowersAt(e, G.YearF, Always)), Mood = G.Rand(40, 60),
                 };
                 st.AvgViewers = st.Followers * RealStreamers.ViewerRatio(e);
                 I.Streamers.Add(st);
-                if (G.Year > 2011 && e.Peak >= 3e6 && G.Year == e.Debut)
+                if (!Always && G.Year > 2011 && e.Peak >= 3e6 && G.Year == e.Debut)
                     News.Add(Loc.T($"Neu in der Szene: {e.Name} ({CountryName(e.Country)}) startet mit Gaming-Videos auf {e.Platform}.", $"New on the scene: {e.Name} ({CountryName(e.Country)}) starts gaming content on {e.Platform}."), News.Market);
             }
         }
@@ -99,7 +105,7 @@ namespace Realwirtschaft
             var pool = de ? NamesDe : NamesEn;
             string name = pool[UnityEngine.Random.Range(0, pool.Length)];
             for (int t = 0; t < 20 && I.Streamers.Any(x => x.Name == name); t++) name = pool[UnityEngine.Random.Range(0, pool.Length)] + (t > 8 ? "_" + UnityEngine.Random.Range(2, 99) : "");
-            double scale = G.Lerp(0.15, 1.0, (G.YearF - 2011) / 12.0);
+            double scale = G.Lerp(0.15, 1.0, (G.YearF - 2011) / 12.0) * (G.YearF < 2011 ? RealStreamers.InternetEra(G.YearF) : 1);
             double f = big ? G.Rand(200000, 1500000) : Math.Pow(10, G.Rand(3.5, 5.6));
             var s = new Streamer
             {
@@ -325,7 +331,7 @@ namespace Realwirtschaft
                 if (e != null)
                 {
                     // Echte Creator folgen grob ihrer echten Reichweite, gute Spiele geben etwas Rückenwind.
-                    double target = RealStreamers.FollowersAt(e, G.YearF) * (1 + G.Gauss() * 0.02) * (cur && cur.reviewTotal >= 80 ? 1.01 : 1);
+                    double target = RealStreamers.FollowersAt(e, G.YearF, Always) * (1 + G.Gauss() * 0.02) * (cur && cur.reviewTotal >= 80 ? 1.01 : 1);
                     s.Followers = Math.Max(500, s.Followers + (target - s.Followers) * 0.3);
                     double lo = e.YouTube ? 0.001 : 0.004, hi = e.YouTube ? 0.004 : 0.02;
                     s.AvgViewers = Math.Max(5, s.Followers * G.Clamp(s.AvgViewers / Math.Max(1, s.Followers) + G.Gauss() * 0.0003, lo, hi));
@@ -337,14 +343,15 @@ namespace Realwirtschaft
                     if (G.YearF >= 2021 && G.Year - s.StartYear < 4) f += 0.02;      // Nachwuchs wächst schneller
                     s.Followers = Math.Max(500, s.Followers * (1 + f));
                     s.AvgViewers = Math.Max(5, s.Followers * G.Clamp(s.AvgViewers / Math.Max(1, s.Followers) + G.Gauss() * 0.0005, 0.004, 0.03));
-                    if (G.Chance(0.004)) { s.Retired = true; News.Add(Loc.T($"{s.Name} hört mit dem Streamen auf.", $"{s.Name} quits streaming."), News.Market); }
+                    if (!Always && G.Chance(0.004)) { s.Retired = true; News.Add(Loc.T($"{s.Name} hört mit dem Streamen auf.", $"{s.Name} quits streaming."), News.Market); }
                 }
                 s.Mood += (50 - s.Mood) * 0.03;
             }
             SpawnReal();
             // Fiktiver Nachwuchs: ohne echte Creator wie bisher die ganze Szene, sonst ein wachsender Rest neuer Gesichter.
             int fict = I.Streamers.Count(x => !x.Retired && !IsReal(x));
-            int target2 = RealOn ? 8 + (int)((G.YearF - 2011) * 0.8) : 24 + (int)((G.YearF - 2011) * 1.5);
+            double since = Math.Max(0, G.YearF - 2011);
+            int target2 = RealOn ? 8 + (int)(since * 0.8) : 24 + (int)(since * 1.5);
             if (fict < target2 && G.Chance(0.5)) I.Streamers.Add(NewStreamer(G.Chance(0.05)));
             foreach (var id in I.Streams.Keys.ToList()) { var gg = G.Game(id); if (!gg || (!gg.isOnMarket && I.Streams[id].HoursWeek <= 0)) I.Streams.Remove(id); }
         }

@@ -29,6 +29,7 @@ namespace Realwirtschaft
     {
         public int Id, Role;                // 0 Regie/Showrunner, 1 Drehbuch, 2 Hauptrolle
         public string Name = "";
+        public string Key = "";             // echte Person (RealTalents), leer = erfunden
         public double Skill, Fame, FanLove; // FanLove: Respekt vor Vorlagen (0–100)
         public int BusyUntil = -1, Hits, Flops, Wins, Since;
         public bool Female;
@@ -62,7 +63,7 @@ namespace Realwirtschaft
         public int ReleaseWeek, Week = -1;
         public double Budget, Quality, Opening, WeekGross, Total, Legs;
         public bool Done;
-        public string Director = "", Star = "";
+        public string Director = "", Star = "", Writer = "";
     }
 
     public class FilmRight

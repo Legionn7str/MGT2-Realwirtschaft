@@ -149,6 +149,78 @@ forsen|SE|5|2011|2018|1700|Twitch
 Loserfruit|AU|0|2016|2020|1500|Twitch
 Muselk|AU|1|2013|2019|10000|YouTube
 Elraenn|TR|0|2018|2022|2500|Twitch
+Metashi12|DE|0|2014|2025|560|Twitch
+Craft12354|DE|0|2013|2020|70|Twitch
+Naguura|DE|1|2012|2025|650|Twitch
+Chaosflo44|DE|4|2012|2017|1500|YouTube
+iCrimax|DE|0|2015|2021|2600|YouTube
+Earliboy|DE|4|2012|2016|500|YouTube
+Abgegrieft|DE|4|2013|2017|1400|YouTube
+CastCrafter|DE|4|2012|2016|600|YouTube
+Benx|DE|4|2013|2016|1500|YouTube
+Danergy|DE|4|2013|2016|1000|YouTube
+LPmitKev|DE|0|2013|2017|1300|YouTube
+MrMoregame|DE|0|2012|2017|1300|YouTube
+Sturmwaffel|DE|0|2012|2017|700|YouTube
+Herr Bergmann|DE|3|2012|2016|800|YouTube
+Klengan|DE|0|2012|2020|900|YouTube
+Hänno|DE|0|2016|2022|500|Twitch
+Broeki|DE|0|2017|2022|400|Twitch
+Dekarldent|DE|0|2016|2022|500|Twitch
+Agurin|DE|1|2016|2023|600|Twitch
+Philza|GB|4|2014|2021|5000|YouTube
+GeorgeNotFound|GB|4|2019|2021|10000|YouTube
+Tubbo|GB|4|2019|2021|6000|YouTube
+Ranboo|US|4|2020|2021|5000|YouTube
+Quackity|MX|0|2018|2021|7000|YouTube
+Aphmau|US|4|2012|2021|20000|YouTube
+LDShadowLady|GB|4|2012|2021|7000|YouTube
+stampylonghead|GB|4|2012|2015|10000|YouTube
+iHasCupquake|US|4|2011|2015|7000|YouTube
+SSundee|US|4|2011|2020|23000|YouTube
+PrestonPlayz|US|4|2012|2021|15000|YouTube
+Unspeakable|US|4|2012|2021|16000|YouTube
+Jelly|NL|0|2014|2019|23000|YouTube
+Kwebbelkop|NL|0|2012|2018|15000|YouTube
+TheRadBrad|US|3|2010|2016|11000|YouTube
+Typical Gamer|US|0|2011|2018|14000|YouTube
+Syndicate|GB|1|2010|2014|10000|YouTube
+Vikkstar123|GB|1|2012|2016|7000|YouTube
+Miniminter|GB|1|2011|2016|10000|YouTube
+Game Theory|US|3|2011|2019|19000|YouTube
+AngryJoeShow|US|3|2009|2015|3000|YouTube
+Yogscast|GB|4|2009|2014|10000|YouTube
+SypherPK|US|1|2016|2019|6000|Twitch
+Clix|US|1|2018|2021|7000|Twitch
+Bugha|US|1|2018|2019|4000|Twitch
+LazarBeam|AU|0|2013|2019|21000|YouTube
+Lachlan|AU|1|2012|2019|15000|YouTube
+Tyler1|US|1|2016|2021|5000|Twitch
+Esfand|US|0|2016|2021|1500|Twitch
+Xaryu|US|1|2014|2021|1300|Twitch
+Towelliee|US|0|2011|2016|1000|Twitch
+Quin69|NZ|0|2014|2020|900|Twitch
+Preach Gaming|GB|6|2012|2016|800|YouTube
+Emiru|US|0|2017|2023|1500|Twitch
+QTCinderella|US|0|2017|2022|1000|Twitch
+LilyPichu|US|4|2012|2021|2000|Twitch
+Fuslie|US|0|2016|2022|1500|Twitch
+Kyedae|CA|1|2019|2023|2500|Twitch
+TenZ|CA|1|2018|2022|3000|Twitch
+GMHikaru|US|6|2017|2021|2000|Twitch
+GothamChess|US|6|2018|2023|5000|YouTube
+Gawr Gura|US|0|2020|2021|4500|YouTube
+Usada Pekora|JP|0|2019|2022|2500|YouTube
+Kizuna AI|JP|0|2016|2018|3000|YouTube
+Ironmouse|US|0|2017|2023|2000|Twitch
+Rezendeevil|BR|4|2012|2016|28000|YouTube
+Cellbit|BR|3|2012|2021|5000|YouTube
+Favij|IT|2|2012|2016|6000|YouTube
+Michou|FR|0|2017|2022|8000|YouTube
+Joueur du Grenier|FR|5|2009|2015|3500|YouTube
+JuegaGerman|CL|0|2013|2018|50000|YouTube
+Mangel|ES|4|2011|2016|11000|YouTube
+Alexby11|ES|0|2012|2018|8000|YouTube
 ";
 
         static List<Entry> _all;
@@ -173,6 +245,32 @@ Elraenn|TR|0|2018|2022|2500|Twitch
         }
 
         public static Entry Find(string name) => All.FirstOrDefault(e => e.Name == name);
+
+        static readonly double[] EraX = { 1976, 1985, 1990, 1995, 2000, 2005, 2009, 2012 };
+        static readonly double[] EraY = { 0.03, 0.05, 0.08, 0.15, 0.3, 0.55, 0.8, 1.0 };
+
+        /// <summary>Wie weit Video und Streaming die Leute erreichen (2012 = 1): vor dem Internet nur ein Bruchteil.</summary>
+        public static double InternetEra(double y)
+        {
+            if (y <= EraX[0]) return EraY[0];
+            for (int i = 1; i < EraX.Length; i++)
+                if (y <= EraX[i]) return EraY[i - 1] + (EraY[i] - EraY[i - 1]) * (y - EraX[i - 1]) / (EraX[i] - EraX[i - 1]);
+            return 1;
+        }
+
+        /// <summary>
+        /// Reichweite im Jahr y: Aufbau bis zum Spitzenjahr, danach langsamer Rückgang. Mit „Streamer immer da“ (seit 1.12.2)
+        /// gibt es alle schon vor ihrem Startjahr mit kleiner Reichweite, alles skaliert mit dem Internet-Zeitalter, und nach
+        /// dem Höhepunkt bleiben mindestens 75 %.
+        /// </summary>
+        public static double FollowersAt(Entry e, double y, bool always)
+        {
+            if (!always) return FollowersAt(e, y);
+            double s = y < e.Debut ? 0 : e.PeakYear > e.Debut ? G.Clamp((y - e.Debut) / (e.PeakYear - e.Debut), 0, 1) : 1;
+            double v = e.Peak * (0.06 + 0.94 * Math.Pow(s, 1.6));
+            if (y > e.PeakYear + 1) v *= Math.Max(0.75, 1 - 0.02 * (y - e.PeakYear - 1));
+            return v * InternetEra(y);
+        }
 
         /// <summary>Reichweite im Jahr y: Aufbau bis zum Spitzenjahr, danach langsamer Rückgang.</summary>
         public static double FollowersAt(Entry e, double y)

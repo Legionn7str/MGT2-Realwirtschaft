@@ -382,8 +382,12 @@ namespace Realwirtschaft.UI
                 Tbl.Cell(r, Film.Free(t) ? Tbl.Green(Loc.T("frei", "available")) : Tbl.Gray(Loc.T($"gebunden bis {G.MonthYear(t.BusyUntil)}", $"booked until {G.MonthYear(t.BusyUntil)}") + (bound != null ? " (" + bound.Title + ")" : "")), 200);
                 Tbl.Cell(r, $"{t.Hits} / {t.Flops} / {t.Wins}", 160);
             }
-            UiKit.Para(body, Tbl.Gray(Loc.T("Können bringt Kritiken, Bekanntheit der Hauptrolle füllt die Kinos, Vorlagentreue des Drehbuchs macht Fans glücklich. Hits und Preise machen Leute bekannter und teurer. Jedes Jahr hören einige auf und Neue kommen dazu.",
-                "Skill brings reviews, a famous lead fills cinemas, the writer's respect for the source keeps fans happy. Hits and awards make people more famous and pricier. Each year some retire and newcomers arrive.")), 12);
+            if (Film.RealOn)
+                UiKit.Para(body, Tbl.Gray(Loc.T($"{Film.Pool(_role).Count()} Leute in diesem Bereich. Echte Filmleute kommen ab ihrem Karrierestart dazu und bleiben für immer; ihre Bekanntheit folgt grob der echten Laufbahn. Können bringt Kritiken, Bekanntheit der Hauptrolle füllt die Kinos, Vorlagentreue des Drehbuchs macht Fans glücklich. Hits, Flops und Preise – auch in Filmen anderer Studios – verschieben die Werte. Können und Bekanntheit sind Spielwerte, keine Urteile über die Personen.",
+                    $"{Film.Pool(_role).Count()} people in this role. Real film people join from the start of their career and stay for good; their fame roughly follows their real career. Skill brings reviews, a famous lead fills cinemas, the writer's respect for the source keeps fans happy. Hits, flops and awards – also in other studios' films – shift the values. Skill and fame are game values, not judgements of the people.")), 12);
+            else
+                UiKit.Para(body, Tbl.Gray(Loc.T("Können bringt Kritiken, Bekanntheit der Hauptrolle füllt die Kinos, Vorlagentreue des Drehbuchs macht Fans glücklich. Hits und Preise machen Leute bekannter und teurer. Jedes Jahr hören einige auf und Neue kommen dazu.",
+                    "Skill brings reviews, a famous lead fills cinemas, the writer's respect for the source keeps fans happy. Hits and awards make people more famous and pricier. Each year some retire and newcomers arrive.")), 12);
         }
 
         // ================================================================== Filmstudio & Universen
