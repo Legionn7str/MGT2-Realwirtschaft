@@ -46,24 +46,67 @@ namespace Realwirtschaft
     [HarmonyPatch(typeof(mainScript), "GetKreditlimit")]
     static class P_BankLimit
     {
-        static void Postfix(ref long __result)
+        static bool Prefix(ref long __result)
         {
-            try { if (Bank.On) __result = Bank.Limit(__result); }
+            try { if (Bank.On) { __result = Bank.LimitParts().Limit; return false; } }
             catch (Exception e) { Plugin.Err("Bank.Limit", e); }
+            return true;
+        }
+    }
+
+    /// <summary>Kaufprüfung des Spiels (Geld + Kreditrahmen) mit dem Rahmen der Mod – unabhängig davon, ob der Patch oben greift (seit 1.12.4).</summary>
+    [HarmonyPatch(typeof(mainScript), "NotEnoughMoney")]
+    static class P_BankNotEnough
+    {
+        static bool Prefix(mainScript __instance, long wantToPay, ref bool __result)
+        {
+            try
+            {
+                if (!Bank.On) return true;
+                __result = __instance.money + Bank.LimitParts().Limit < wantToPay;
+                return false;
+            }
+            catch (Exception e) { Plugin.Err("Bank.NotEnough", e); return true; }
         }
     }
 
     /// <summary>
-    /// Bankfenster des Spiels: Liegt der Kontokorrent schon über dem (kleineren) Rahmen, würde „Aufnehmen“
-    /// eine negative Summe buchen, also stillschweigend vom Konto tilgen. Dann passiert stattdessen nichts.
+    /// Bankfenster des Spiels: Aufnehmen mit dem Rahmen der Mod. Liegt der Kontokorrent schon darüber, würde das Spiel
+    /// eine negative Summe buchen, also stillschweigend vom Konto tilgen – dann passiert stattdessen nichts.
     /// </summary>
     [HarmonyPatch(typeof(Menu_Bank), "BUTTON_KreditAufnehmen")]
     static class P_BankDrawOverLimit
     {
-        static bool Prefix()
+        static bool Prefix(Menu_Bank __instance, int i, sfxScript ___sfx_)
         {
-            try { return !(Bank.On && G.M && G.M.kredit >= G.M.GetKreditlimit()); }
+            try
+            {
+                if (!Bank.On || !G.M) return true;
+                try { if (___sfx_) ___sfx_.PlaySound(3, true); } catch { }
+                long room = Math.Max(0, Bank.LimitParts().Limit - G.M.kredit);
+                long a = i == 0 ? room : Math.Min(i, room);
+                if (a > 0) { G.M.kredit += a; G.M.money += a; }
+                __instance.Init();
+                return false;
+            }
             catch (Exception e) { Plugin.Err("Bank.Draw", e); return true; }
+        }
+    }
+
+    /// <summary>Bankfenster des Spiels zeigt den Rahmen der Mod.</summary>
+    [HarmonyPatch(typeof(Menu_Bank), "Init")]
+    static class P_BankMenuLimit
+    {
+        static void Postfix(Menu_Bank __instance)
+        {
+            try
+            {
+                if (!Bank.On || !G.M || __instance.uiObjects == null || __instance.uiObjects.Length == 0 || !__instance.uiObjects[0]) return;
+                var t = __instance.uiObjects[0].GetComponent<Text>();
+                if (t) t.text = G.M.GetMoney(Bank.LimitParts().Limit, true);
+                Bank.Diagnose();
+            }
+            catch (Exception e) { Plugin.Err("Bank.MenuLimit", e); }
         }
     }
 

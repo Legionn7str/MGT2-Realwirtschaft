@@ -85,7 +85,40 @@ namespace Realwirtschaft
         public class LimitInfo { public double RevLine, ValueLine, Floor, Value, RevPct, ValPct; public long Limit; }
 
         static LimitInfo _lim; static int _limWeek = -99;
-        public static void ResetCaches() { _lim = null; _limWeek = -99; }
+        public static void ResetCaches() { _lim = null; _limWeek = -99; _diagDone = false; }
+
+        /// <summary>Rahmen, den die Mod vorgibt (ohne Umweg über die Spielfunktion); mit ausgeschalteter Bank der des Spiels.</summary>
+        public static long CurrentLimit()
+        {
+            if (On) return LimitParts().Limit;
+            try { return G.M ? G.M.GetKreditlimit() : 0; } catch { return 0; }
+        }
+
+        /// <summary>Formel des Spiels (Realism-Werte je Schwierigkeit), nur für die Diagnose nachgerechnet.</summary>
+        public static long GameFormula()
+        {
+            var m = G.M; if (!m) return 0;
+            int[,] k = { { 300000, 80000 }, { 250000, 70000 }, { 200000, 60000 }, { 150000, 40000 }, { 100000, 20000 }, { 50000, 15000 }, { 30000, 10000 } };
+            int d = m.difficulty;
+            if (d < 0 || d > 6) return 250000L * (m.year - 1975);
+            return (long)k[d, 0] * (m.year - 1975) + (long)k[d, 1] * m.studioPoints + (long)k[d, 1] * (long)Math.Round(m.auftragsAnsehen);
+        }
+
+        static bool _diagDone;
+        /// <summary>Einmal pro geladenem Spielstand ins Log: Was liefert die (gepatchte) Spielfunktion, was rechnet die Mod?</summary>
+        public static void Diagnose()
+        {
+            if (_diagDone || !On || !G.M) return;
+            _diagDone = true;
+            try
+            {
+                var m = G.M;
+                long viaGame = m.GetKreditlimit(), mod = LimitParts().Limit;
+                Plugin.Log.LogInfo($"Kreditrahmen-Check: Spielfunktion {viaGame}, Mod {mod}, Spielformel {GameFormula()} (Jahr {m.year}, Schwierigkeit {m.difficulty}, Studiopunkte {m.studioPoints}, Auftragsansehen {m.auftragsAnsehen:0.##}).");
+                if (viaGame != mod) Plugin.Log.LogWarning("Kreditrahmen: Der Patch auf GetKreditlimit wirkt nicht – Bankfenster, Spielbank und Kaufprüfung nutzen deshalb direkt den Rahmen der Mod.");
+            }
+            catch (Exception e) { Plugin.Err("Bank.Diagnose", e); }
+        }
 
         /// <summary>
         /// Rahmen nach Zahlen statt nach Spieljahr und Studiopunkten (die Formel des Spiels gibt pro Studiopunkt

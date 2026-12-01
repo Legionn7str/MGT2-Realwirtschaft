@@ -27,7 +27,8 @@ namespace Realwirtschaft.UI
             UiKit.Scroll(body, out var c, 4);
             var m = G.M;
             UiKit.Header(c, Loc.T("Kontokorrent (Kreditrahmen des Spiels)", "Overdraft (the game's credit line)"), "iconKreditPlus");
-            long limit = m.GetKreditlimit();
+            Bank.Diagnose();
+            long limit = Bank.CurrentLimit();
             var lp = Bank.LimitParts();
             string basis = lp.Floor >= Math.Min(lp.RevLine, lp.ValueLine)
                 ? Loc.T("Grundrahmen für kleine Firmen", "base line for small companies")
@@ -72,7 +73,7 @@ namespace Realwirtschaft.UI
         static string Draw(long amount)
         {
             var m = G.M;
-            long room = m.GetKreditlimit() - m.kredit;
+            long room = Bank.CurrentLimit() - m.kredit;
             long a = Math.Min(amount, room);
             if (a <= 0) return Loc.T("Der Kreditrahmen ist ausgeschöpft.", "The credit line is fully drawn.");
             m.kredit += a; m.money += a;
