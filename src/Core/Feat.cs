@@ -133,7 +133,7 @@ namespace Realwirtschaft
             { "GameAwards", new[] { "Game Awards", "Game awards" } },
             { "Streamer", new[] { "Streamer & Let's Plays", "Streamers & let's plays" } },
             { "EchteStreamer", new[] { "Echte Streamer (Namen & Reichweiten)", "Real streamers (names & reach)" } },
-            { "StreamerImmer", new[] { "Streamer ab Spielstart, keiner hört auf", "Streamers from game start, nobody quits" } },
+            { "StreamerImmer", new[] { "Streamer ab 2010, keiner hört auf", "Streamers from 2010, nobody quits" } },
             { "EchteFilmtalente", new[] { "Echte Filmleute (Regie, Drehbuch, Schauspiel)", "Real film people (directors, writers, actors)" } },
             { "Insolvenzauktionen", new[] { "Insolvenzauktionen", "Insolvency auctions" } },
             { "Wertungsboni", new[] { "Wertungsboni", "Rating bonuses" } },

@@ -419,7 +419,13 @@ namespace Realwirtschaft.UI
         void StreamersTab(RectTransform body)
         {
             if (!Cfg.Streamers.Value) { Off(body, "Streamer"); return; }
-            if (!Streamers.On) { UiKit.Para(body, Loc.T("Streamer und Let's Plays spielen ab Mitte 2011 (Start von Twitch) eine Rolle. Bis dahin gibt es im Marketing schon die Kampagne „Top-Streamer“.", "Streamers and let's plays matter from mid-2011 (launch of Twitch). Until then marketing already offers the \"Top streamer\" campaign."), 13); return; }
+            if (!Streamers.On)
+            {
+                UiKit.Para(body, Streamers.Always
+                    ? Loc.T("Streamer und Let's Plays spielen ab 2010 eine Rolle (Let's Plays auf YouTube, ab Mitte 2011 Twitch). Danach kommen die echten Creator nach und nach ab ihrem Startjahr dazu und bleiben. Bis dahin gibt es im Marketing schon die Kampagne „Top-Streamer“.", "Streamers and let's plays matter from 2010 (let's plays on YouTube, Twitch from mid-2011). Real creators then join one by one from their starting year and stay. Until then marketing already offers the \"Top streamer\" campaign.")
+                    : Loc.T("Streamer und Let's Plays spielen ab Mitte 2011 (Start von Twitch) eine Rolle. Bis dahin gibt es im Marketing schon die Kampagne „Top-Streamer“.", "Streamers and let's plays matter from mid-2011 (launch of Twitch). Until then marketing already offers the \"Top streamer\" campaign."), 13);
+                return;
+            }
             var cols = UiKit.HBox(body, -1, 16); UiKit.LE(cols, -1, -1, 1, 1);
             var left = UiKit.VBox(cols, 3, 0, 620, 0);
             var right = UiKit.ScrollCol(cols);

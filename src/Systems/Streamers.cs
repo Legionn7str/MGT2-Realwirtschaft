@@ -16,9 +16,10 @@ namespace Realwirtschaft
     {
         static ModState S => State.S;
         static IndustryState I => State.S.X.Ind;
-        public static bool On => Cfg.Streamers.Value && S != null && S.X != null && S.X.Ind != null && (Always || G.YearF >= 2011.4);
-        /// <summary>Seit 1.12.2: alle echten Streamer ab Spielstart, niemand hört auf.</summary>
+        public static bool On => Cfg.Streamers.Value && S != null && S.X != null && S.X.Ind != null && G.YearF >= (Always ? 2010 : 2011.4);
+        /// <summary>Seit 1.12.2: Szene ab 2010, echte Creator kommen bis 2025 nach und nach dazu (ab ihrem Startjahr), niemand hört auf.</summary>
         public static bool Always => Cfg.StreamersAlways.Value;
+        public static int FromYear => Always ? 2010 : 2011;
         public static bool RealOn => Cfg.RealCreators.Value;
         public static bool IsReal(Streamer s) => s != null && !string.IsNullOrEmpty(s.Key);
 
@@ -76,14 +77,14 @@ namespace Realwirtschaft
             SpawnReal();
         }
 
-        /// <summary>Echte Creator erscheinen in ihrem Startjahr (Monat je Name fest verteilt), mit „Streamer immer da“ alle sofort.</summary>
+        /// <summary>Echte Creator erscheinen in ihrem Startjahr (Monat je Name fest verteilt), wer vor 2010 anfing, ist ab Beginn da.</summary>
         static void SpawnReal()
         {
             if (!RealOn) return;
             foreach (var e in RealStreamers.All)
             {
-                if (!Always && G.Year < e.Debut) continue;
-                if (!Always && G.Year == e.Debut && G.Month < 1 + (Hash(e.Name) % 12)) continue;
+                if (G.Year < e.Debut) continue;
+                if (G.Year == e.Debut && G.Month < 1 + (Hash(e.Name) % 12)) continue;
                 if (I.Streamers.Any(x => x.Key == e.Name)) continue;
                 var st = new Streamer
                 {
@@ -92,7 +93,7 @@ namespace Realwirtschaft
                 };
                 st.AvgViewers = st.Followers * RealStreamers.ViewerRatio(e);
                 I.Streamers.Add(st);
-                if (!Always && G.Year > 2011 && e.Peak >= 3e6 && G.Year == e.Debut)
+                if (G.Year > 2011 && e.Peak >= 3e6 && G.Year == e.Debut)
                     News.Add(Loc.T($"Neu in der Szene: {e.Name} ({CountryName(e.Country)}) startet mit Gaming-Videos auf {e.Platform}.", $"New on the scene: {e.Name} ({CountryName(e.Country)}) starts gaming content on {e.Platform}."), News.Market);
             }
         }
@@ -260,7 +261,7 @@ namespace Realwirtschaft
 
         public static string SendKeys(gameScript g)
         {
-            if (!On) return Loc.T("Streamer gibt es erst ab 2011.", "Streamers only exist from 2011.");
+            if (!On) return Loc.T($"Streamer gibt es erst ab {FromYear}.", $"Streamers only exist from {FromYear}.");
             if (!g || !Mine(g)) return Loc.T("Kein eigenes Spiel.", "Not your game.");
             if (I.Promos.Any(p => p.Active && p.Kind == 0 && p.GameId == g.myID)) return Loc.T("Für dieses Spiel sind schon Keys unterwegs.", "Keys for this game are already out.");
             double c = KeyCost(g);
@@ -274,7 +275,7 @@ namespace Realwirtschaft
 
         public static string Sponsor(Streamer s, gameScript g)
         {
-            if (!On) return Loc.T("Streamer gibt es erst ab 2011.", "Streamers only exist from 2011.");
+            if (!On) return Loc.T($"Streamer gibt es erst ab {FromYear}.", $"Streamers only exist from {FromYear}.");
             if (s == null || s.Retired) return Loc.T("Kein Streamer gewählt.", "No streamer selected.");
             if (!g || !Mine(g) || !g.isOnMarket) return Loc.T("Nur eigene Spiele im Handel.", "Only your games on the market.");
             if (I.Promos.Any(p => p.Active && p.Kind == 1 && p.StreamerId == s.Id)) return Loc.T("Dieser Streamer ist schon gebucht.", "This streamer is already booked.");
@@ -298,7 +299,7 @@ namespace Realwirtschaft
 
         public static string ToggleProgram()
         {
-            if (!On) return Loc.T("Streamer gibt es erst ab 2011.", "Streamers only exist from 2011.");
+            if (!On) return Loc.T($"Streamer gibt es erst ab {FromYear}.", $"Streamers only exist from {FromYear}.");
             var p = I.Promos.FirstOrDefault(x => x.Active && x.Kind == 2);
             if (p != null) { p.Active = false; return null; }
             I.Promos.Add(new StreamPromo { Id = I.NextPromoId++, Kind = 2, StartWeek = G.Now, EndWeek = int.MaxValue / 2, Cost = ProgramCostMonthly() });

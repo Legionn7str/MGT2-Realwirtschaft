@@ -12,7 +12,7 @@ namespace Realwirtschaft
     {
         public const string GUID = "de.mgt2.realwirtschaft";
         public const string NAME = "Realwirtschaft";
-        public const string VERSION = "1.12.2";
+        public const string VERSION = "1.12.3";
 
         public static Plugin I;
         public static BepInEx.Logging.ManualLogSource Log;
@@ -179,7 +179,7 @@ namespace Realwirtschaft
             Awards = B(c, "Systeme", "GameAwards", true, "Arkie / Golden Joystick / Spike VGA / The Game Awards mit allen Kategorien statt Mad Games Awards");
             Streamers = B(c, "Systeme", "Streamer", true, "Streamer und Let's Plays ab 2011");
             RealCreators = B(c, "Systeme", "EchteStreamer", true, "Echte Streamer und Let's Player aus Deutschland und aller Welt (Reichweiten als Richtwerte) plus fiktiver Nachwuchs; aus = nur fiktive Namen");
-            StreamersAlways = B(c, "Systeme", "StreamerImmer", true, "Alle echten Streamer sind ab Spielstart da, egal welches Jahr, und niemand hört auf; vor dem Internet-Zeitalter ist die Reichweite klein");
+            StreamersAlways = B(c, "Systeme", "StreamerImmer", true, "Streamer-Szene ab 2010, alle echten Creator kommen bis 2025 nach und nach ab ihrem Startjahr dazu, und niemand hört auf");
             Auctions = B(c, "Systeme", "Insolvenzauktionen", true, "Firmen gehen nicht einfach unter: Sanierung, Übernahme oder Versteigerung von Firma und IPs");
             ReviewBonus = B(c, "Systeme", "Wertungsboni", true, "Wertungsboni in Publishing-Verträgen und IP-Aufträgen");
             Esports = B(c, "Systeme", "ESport", true, "E-Sport: Turniere und Ligen für eigene Spiele, eigenes Team, Sponsoring, Übertragungsrechte");

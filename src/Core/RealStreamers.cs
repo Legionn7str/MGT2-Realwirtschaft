@@ -259,9 +259,8 @@ Alexby11|ES|0|2012|2018|8000|YouTube
         }
 
         /// <summary>
-        /// Reichweite im Jahr y: Aufbau bis zum Spitzenjahr, danach langsamer Rückgang. Mit „Streamer immer da“ (seit 1.12.2)
-        /// gibt es alle schon vor ihrem Startjahr mit kleiner Reichweite, alles skaliert mit dem Internet-Zeitalter, und nach
-        /// dem Höhepunkt bleiben mindestens 75 %.
+        /// Reichweite im Jahr y: Aufbau bis zum Spitzenjahr, danach langsamer Rückgang. Mit „Streamer bleiben“ (seit 1.12.2)
+        /// skaliert alles mit dem Internet-Zeitalter (2010/11 noch etwas weniger), und nach dem Höhepunkt bleiben mindestens 75 %.
         /// </summary>
         public static double FollowersAt(Entry e, double y, bool always)
         {
