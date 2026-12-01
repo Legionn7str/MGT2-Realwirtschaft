@@ -33,7 +33,8 @@ namespace Realwirtschaft
         public TeamState Teams = new TeamState();              // seit 1.9: Entwicklerteams
         public SoftwareState Soft = new SoftwareState();       // seit 1.9: Kopierschutz/Anti-Cheat-Automatik
         public BankState Bank = new BankState();               // seit 1.11: erweiterte Bank
-        public ControllerState Ctrl = new ControllerState();   // seit 1.11: eigene Controller
+        public ControllerState Ctrl = new ControllerState();
+        public FilmState Film = new FilmState();   // seit 1.11: eigene Controller
 
         // ---------------------------------------------------------- Konjunktur
         public double Demand = 1.0;

@@ -12,7 +12,7 @@ Seit 1.8 ist die Leiste nach Fragen sortiert. In jedem Menü gliedern blaue Zwis
 | **Konzern** (Tochterfirmen-Symbol) | *Firmen*: Tochterfirmen-Aufträge · Studios gründen · Tochter an die Börse bringen · Vorstand & Führungskräfte · Konzernabteilungen · *Personal*: Personal & Tarif · Belegschaft · *Recht*: Recht & Jugendschutz |
 | **Spiele & Vertrieb** (Spiele-Symbol, seit 1.8) | *Planung*: Releasekalender · *Vertrieb*: PC-Stores · Meine Spiele in den Stores · Eigener Store · Plattform-Deals & Abodienste · Gamepass-Lizenzen · *Nach dem Release*: Katalog & Updates · Live-Service & Seasons · Steam-Sales · Mod-Support & Workshop · IPs kaufen & verkaufen (Spielmenü) |
 | **Markt & Branche** (Online-Vertrieb-Symbol) | Messen & Ankündigungen · Game Awards · Insolvenzauktionen · Wertungsboni · Genre-Kompass (mit Sandbox-Wissen) |
-| **Fans & Medien** (Messe-Symbol) | *Medien*: Streamer & Let's Plays · Reviews & Early Access · Verfilmungen & Serien · Fan-Convention · *E-Sport*: Übersicht & Weltmarkt · Turniere · Ligen · Szene & Lizenzen · Eigenes Team |
+| **Fans & Medien** (Messe-Symbol) | *Medien*: Streamer & Let's Plays · Reviews & Early Access · Fan-Convention · *Film & Serien* (seit 1.12): Verfilmungen & Serien · Neue Verfilmung · Kinocharts & Starttermine · Talente · Eigenes Filmstudio & Universen · Filmrechte, Parks & Merch · Filmpreise · *E-Sport*: Übersicht & Weltmarkt · Turniere · Ligen · Szene & Lizenzen · Eigenes Team |
 | **Produktion** (Grafikstudio-Symbol) | *Studio* (seit 1.9): Entwicklerteams · Räume den Teams zuordnen · Kopierschutz kaufen · Anti-Cheat kaufen · *Auslagerung*: Übersicht & Kosten · Dienstleister-Markt · Laufende Aufträge · Server & Live-Betrieb · Tochterstudios helfen mit · IP-Aufträge an Fremdstudios · Support & Fanshop · Werbeagenturen · Alle Verträge · *Hardware* (seit 1.11): Eigene Controller · Neuen Controller entwickeln · *Technik*: KI-Werkzeuge |
 | **Halbleiter** (CPU-Symbol) | Übersicht der Chipsparte · Meine Chips · Neuer Chip-Entwurf · Fertigung & Fabriken · Absatz, Konsolen & Verträge · Lizenzen |
 
@@ -270,6 +270,7 @@ Entscheidungen (Meilensteine, Shitstorms, Gewerkschaft, Betriebsprüfung …) er
 - **Angebote von selbst** für starke Marken (IP-Punkte, Wertungen, Verkäufe).
 - **Produktion** über ein bis vier Jahre mit Trailer, Besetzung und möglichen Verschiebungen. Vor 2016 sind Spieleverfilmungen meist schwach, ab 2019 gelingen sie öfter. Filme spielen ein Vielfaches ihres Budgets ein (oder floppen), Serien bekommen bei Erfolg weitere Staffeln.
 - **Wirkung**: Ein Hit bringt IP-Punkte, mehr Verkäufe aller Spiele der Marke, Schub im Katalog, Hype für Nachfolger in Entwicklung und Fans; ein Flop schadet der Marke. Lizenzgebühren und Beteiligungen stehen unter Lizenzen, die Mitfinanzierung unter Sonstiges.
+- Seit 1.12 hat das System ein eigenes Fenster **„Film & Serien“** und viel mehr Tiefe – siehe Abschnitt 56.
 
 ## 35. Reviews, Embargos und Early Access (seit 1.7)
 - **Review-Embargo** als Standard und je Spiel: früh (Testmuster zwei Wochen vorher – gut für starke Spiele), zum Release oder ohne Testmuster (schwache Spiele verkaufen anfangs mehr, Presse und Vertrauen leiden).
@@ -390,6 +391,39 @@ Entscheidungen (Meilensteine, Shitstorms, Gewerkschaft, Betriebsprüfung …) er
 - Im Handel: Preis in 5-%-Schritten ändern, **Werbekampagne** (mehr Absatz für einige Wochen), **Einstellen**. Nach etwa einem Jahr mit sehr wenig Absatz oder wenn die Plattform verschwindet, wird ein Controller automatisch eingestellt.
 - **Bilanz**: Verkäufe unter „Konsolen“, Herstellung und Produktionsanlauf unter „Konsolenproduktion“, Prototypen unter „Konsolenentwicklung“, Lizenzen unter „Lizenzen“, Werbung unter „Marketing & Support“. Das Cockpit meldet ruhende Projekte und Controller, die pro Stück Verlust machen.
 
+## 56. Film & Serien (seit 1.12)
+Eigenes Fenster unter **Fans & Medien → Film & Serien** mit sieben Reitern: Projekte, Neue Verfilmung, Kinocharts, Talente, Filmstudio, Rechte & Parks, Filmpreise.
+
+**Mitgestalten**
+- **Kreativteam**: Regie (bei Serien Showrunner), Drehbuch und Hauptrolle aus einem Talentpool mit Können, Bekanntheit, Vorlagentreue und Gage. Können bringt Kritiken, eine bekannte Hauptrolle füllt die Kinos, ein vorlagentreues Drehbuch macht Fans glücklich. Hits und Preise machen Talente bekannter und teurer; jedes Jahr hören einige auf, Neue kommen dazu.
+- **Werktreue**: frei (breiteres Publikum, Gefahr eines Fan-Protests), ausgewogen oder werkgetreu (Fans tragen das Publikumsurteil).
+- **Ton**: Familie, Abenteuer oder hart. Passt der Ton nicht zur Altersfreigabe des Spiels, strafen Fans und Kritik das ab; Familienfilme bringen das meiste Merch.
+- Bei Lizenzen gilt das nur mit **Mitsprache beim Drehbuch** oder als ausführende Produktion – sonst entscheidet der Partner.
+
+**Kino und Serien**
+- **Kinostart Woche für Woche**: Startwoche, danach Abfall je nach Publikumsurteil (gute Filme laufen lange, Flops brechen schnell ein). **Kinocharts** mit erfundenen Konkurrenzfilmen und Spieleverfilmungen anderer Firmen, **Starttermine** der nächsten Monate. Sommer und Weihnachten bringen die meisten Zuschauer, ein Blockbuster in derselben Woche kostet welche. Mit Mitsprache oder als Eigenproduktion lässt sich der Start verschieben (Sommer, Weihnachten, +3 Monate).
+- **Kritik und Publikum getrennt**: Die Kritik kann einen Film verreißen, den das Publikum liebt.
+- **Verwertungskette**: nach dem Kino Videokassette (bis 1997), DVD-Boom (bis 2008), Blu-ray und digital, dann Pay-TV bzw. ab 2012 Streaming, zuletzt Free-TV – jede Stufe zahlt nach. Ein Kino-Flop mit guten Wertungen kann zum **Kultfilm** werden und im Heimkino groß rauskommen.
+- **Serien**: Abrufe jede Woche, bei Netflix und Amazon alle Folgen auf einmal (die setzen auch schneller ab), sonst wöchentlich. Am Staffelende Verlängerung oder Absetzung, manchmal mit **Cliffhanger** (abgesetzt ärgert das die Fans). Nach starken Staffeln kommen **Spin-off-Angebote** (Anime oder Realserie).
+
+**Verbindung mit deinen Spielen**
+- **Fallout-Effekt**: Läuft eine Verfilmung, verkaufen sich alle Spiele der Marke besser, alte Katalogspiele bekommen einen kräftigen Schub. Serien wirken stärker als Filme, ab 2019 noch stärker. Eine **Begleitkampagne** vor dem Start verstärkt das.
+- **Spiel zum Film**: Verknüpfe ein eigenes Spiel in Entwicklung mit einer Verfilmung. Es bekommt zum Start Hype; erscheint es höchstens acht Wochen vor oder nach dem Start, verkauft es sich zwölf Wochen lang deutlich besser. Auf Wunsch spielt der Star mit (Motion Capture, Stimme) – kostet einen Teil seiner Gage, bringt etwas Qualität und Hype.
+- **Merch und Soundtrack**: Erfolgreiche Verfilmungen bringen Merch-Einnahmen (Bilanz „Merchandise“), ein Soundtrack in den Charts bringt Tantiemen.
+- **Freizeitparks** (ab 2010): Nach einem großen Hit bieten Parkbetreiber einen eigenen Bereich an – Einmalzahlung und ab der Eröffnung drei Jahre später zehn Jahre lang jährliche Lizenzen, je nach Stärke der Marke.
+
+**Eigenes Filmstudio** (ab 1985)
+- **Gründen** oder ein bestehendes Studio **kaufen** (zum Beispiel Carolco, Miramax, New Line, Legendary, Blumhouse, A24 – jeweils in ihrer Zeit). Drei Ausbaustufen = bis zu drei Produktionen gleichzeitig; Ruf und Gemeinkosten.
+- **Eigenproduktion**: Budget (klein bis Blockbuster), Team, Werktreue und Ton wählst du selbst. Du zahlst Gagen und Budget (30 % sofort, 40 % zur Halbzeit, 30 % zum Start, Kinofilme dazu 40 % Werbung) und bekommst die Hälfte der Kinoeinnahmen und 80 % der Verwertung. Eigene Serien verkaufst du zum Start an einen Streamingdienst oder Sender, weitere Staffeln entscheidest du selbst. In den **Streamingkriegen** 2019–2022 zahlen die Dienste besonders viel.
+- **Filmuniversen**: mehrere deiner Marken in einem Universum. Erfolge bauen Vorfreude auf, zu viele Teile in kurzer Zeit führen zu Ermüdung. **Crossover** zweier Marken bringen mehr Zuschauer und schieben beide Marken an.
+- **Fremde Marken**: Filmrechte an Marken anderer Firmen für acht Jahre kaufen und selbst verfilmen (3 % der Kinoeinnahmen an den Besitzer, Merch und Verkaufsschub gehören ihm).
+
+**Die Branche lebt**
+- **NPC-Firmen** lassen ihre Marken ebenfalls verfilmen (ab 1993, ab 2019 deutlich öfter); das schiebt deren Spiele an. Gute und schlechte Spieleverfilmungen verändern den **Ruf des Genres** – und damit Qualität und Zusagen für alle.
+- **Bieterkämpfe**: Ab 2015 (ab 2019 oft) wollen mehrere Partner dieselbe Marke; du wählst zwischen den Geboten.
+- **Filmpreise**: Golden Globes (Januar), Annie Awards (Februar, ab 1992), Oscars und Goldene Himbeere (März), Emmys (September) mit echten Kategorien – Bester Film, Regie, adaptiertes Drehbuch, Hauptrolle, Animationsfilm, visuelle Effekte, Serien. Preise bringen IP-Punkte, Ansehen, Ruf fürs Studio und machen Talente bekannter; die Goldene Himbeere kostet IP-Punkte.
+- **Bilanz**: Lizenzgebühren, Beteiligungen, Soundtracks und Parks unter „Lizenzen“, Merch unter „Merchandise“, Kampagnen unter „Marketing & Support“, das eigene Filmstudio (Kino, Verwertung, Serienverkäufe, Budgets, Gagen, Gemeinkosten) unter „Sonstiges“ mit Aufschlüsselung.
+
 ## Version 1.10: Fehlerbehebungen
 - **Knopf „Details“ im Umsatzfenster**: Das Fenster hat nur Symbol-Knöpfe, deshalb fehlte der Knopf. Jetzt sitzt links neben dem Haken ein Info-Knopf, der die Spiel-Details öffnet.
 - **Laufzeit bei Eigenkapital** (Finanzierungsrunden → Investieren): Der Regler wird nicht mehr angezeigt, weil Anteile unbefristet gelten.
@@ -451,6 +485,7 @@ Im **Mehrspielermodus** ist der Mod inaktiv.
 - Neu in 1.9 (alle Vorgabe an): `Studio/Entwicklerteams`, `Studio/KopierschutzAutomatik` und `Studio/MehrereTueren`.
 - Neu in 1.10 (Vorgabe an): `Studio/EngineWarnung`.
 - Neu in 1.11 (beide Vorgabe an): `Systeme/BankErweitert` und `Studio/Controller`. `Systeme/PlattformenFlexibel` erlaubt jetzt bis zu 16 Plattformen.
+- 1.12: keine neue Option – Film & Serien gehört zu `Systeme/Verfilmungen`.
 
 ## Selbst bauen
 ```bash

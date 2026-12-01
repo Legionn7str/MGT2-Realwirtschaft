@@ -156,7 +156,7 @@ namespace Realwirtschaft.UI
                 var list = State.S.X.Media.Adaptations.Where(a => a.IpGameId == g.myID || a.IpGameId == g.mainIP).ToList();
                 if (list.Count == 0) return Tbl.Gray(Loc.T("keine", "none"));
                 return string.Join("\n", list.Take(4).Select(a => a.Title + Tbl.Gray(" · " + a.Partner)));
-            }, "w:Media:0");
+            }, "w:FilmWin:0");
             if (Cfg.ReviewsEA.Value) Card(right, Loc.T("Reviews & Early Access", "Reviews & early access"), () =>
             {
                 try

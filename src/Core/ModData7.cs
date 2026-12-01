@@ -46,6 +46,25 @@ namespace Realwirtschaft
         public bool FromOffer, Delayed, Halfway, Answered;
         public double Quality = -1, Gross, Income, Viewers;
         public List<string> Log = new List<string>();
+
+        // seit 1.12: Kreativteam, Auswertung, Synergien, Eigenproduktion
+        public int Ver;                                   // 112 = neues System (ältere Einträge bleiben, wie sie sind)
+        public int Director = -1, Writer = -1, Star = -1; // Talent-IDs
+        public int Fidelity = 1, Tone = 1;                // Werktreue 0 frei … 2 werkgetreu; Ton 0 Familie, 1 Abenteuer, 2 hart
+        public bool Own, Foreign;                         // Eigenproduktion des eigenen Filmstudios; fremde Marke (Rechte gekauft)
+        public int OwnerId = -1;                          // Besitzer einer fremden Marke
+        public int BudgetLevel = 1;                       // Eigenproduktion: 0 klein … 3 Blockbuster
+        public int UniverseId = -1, IpGameId2 = -1;       // Filmuniversum, zweite Marke beim Crossover
+        public int TieInGameId = -1;                      // Spiel zum Film
+        public bool TieInStar, TieInDone, Campaign, Backlash;
+        public double Audience = -1, Target, Opening, WeekGross, Legs, Ancillary, Merch, Soundtrack, Spent, Hype;
+        public int RunWeek = -1;                          // Woche seit Start (Kino oder Staffel)
+        public bool InRun, Cult, Cliff, Cancelled, Binge, SoundHit;
+        public int Window, NextWindowWeek = -1;           // Verwertung: 1 Heimkino, 2 Pay-TV/Streaming, 3 Free-TV, 4 fertig
+        public int Episodes;
+        public double WeekViews, PeakViews;
+        public int ParentId = -1;                         // Spin-off von
+        public string SoldTo = "";                        // Eigenproduktion Serie: verkauft an
     }
 
     public class GameReview

@@ -81,6 +81,7 @@ namespace Realwirtschaft
             if (S.X.Bank.Loans == null) S.X.Bank.Loans = new System.Collections.Generic.List<BankLoan>();
             if (S.X.Ctrl == null) S.X.Ctrl = new ControllerState();
             if (S.X.Ctrl.Products == null) S.X.Ctrl.Products = new System.Collections.Generic.List<ControllerProduct>();
+            Film.EnsureState(S.X);
             RegisterHandlers();
             G.InvalidateCaches();
             Step("OwnCorp.MigrateTaxRing", OwnCorp.MigrateTaxRing);
@@ -150,6 +151,7 @@ namespace Realwirtschaft
             if (S.X.Bank.Loans == null) S.X.Bank.Loans = new System.Collections.Generic.List<BankLoan>();
             if (S.X.Ctrl == null) S.X.Ctrl = new ControllerState();
             if (S.X.Ctrl.Products == null) S.X.Ctrl.Products = new System.Collections.Generic.List<ControllerProduct>();
+            Film.EnsureState(S.X);
             RegisterHandlers();
             G.InvalidateCaches();
             Step("Chips.AfterLoad", Chips.AfterLoad);

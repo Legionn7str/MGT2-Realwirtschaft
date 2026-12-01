@@ -134,8 +134,18 @@ namespace Realwirtschaft.UI
             var fans = new List<KeyValuePair<string, Action>> { H("Medien", "Media") };
             if (Cfg.Streamers.Value) fans.Add(E("Streamer & Let's Plays", "Streamers & let's plays", W(Windows.Industry, 5)));
             if (Cfg.ReviewsEA.Value) fans.Add(E("Reviews & Early Access", "Reviews & early access", W(Windows.Media, 1)));
-            if (Cfg.Adaptations.Value) fans.Add(E("Verfilmungen & Serien", "Film & TV adaptations", W(Windows.Media, 0)));
             if (Cfg.Conventions.Value) fans.Add(E("Fan-Convention", "Fan convention", W(Windows.Media, 3)));
+            if (Cfg.Adaptations.Value)
+            {
+                fans.Add(H("Film & Serien", "Film & TV"));
+                fans.Add(E("Verfilmungen & Serien", "Film & TV adaptations", W(Windows.FilmWin, 0)));
+                fans.Add(E("Neue Verfilmung", "New adaptation", W(Windows.FilmWin, 1)));
+                fans.Add(E("Kinocharts & Starttermine", "Box office & release dates", W(Windows.FilmWin, 2)));
+                fans.Add(E("Talente", "Talent", W(Windows.FilmWin, 3)));
+                fans.Add(E("Eigenes Filmstudio & Universen", "Own film studio & universes", W(Windows.FilmWin, 4)));
+                fans.Add(E("Filmrechte, Parks & Merch", "Film rights, parks & merch", W(Windows.FilmWin, 5)));
+                fans.Add(E("Filmpreise", "Film awards", W(Windows.FilmWin, 6)));
+            }
             if (Cfg.Esports.Value)
             {
                 fans.Add(H("E-Sport", "Esports"));

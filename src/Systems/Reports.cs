@@ -220,7 +220,7 @@ namespace Realwirtschaft
             ["stream"] = new[] { "Streamer", "Streamers" }, ["round"] = new[] { "Finanzierung", "Funding" }, ["loan"] = new[] { "Finanzierung", "Funding" }, ["grant"] = new[] { "Finanzierung", "Funding" }, ["buyback"] = new[] { "Finanzierung", "Funding" },
             ["order"] = new[] { "Tochterfirmen", "Subsidiaries" }, ["sub"] = new[] { "Tochterfirmen", "Subsidiaries" },
             ["ea"] = new[] { "Reviews & Early Access", "Reviews & early access" }, ["review"] = new[] { "Reviews & Early Access", "Reviews & early access" },
-            ["adapt"] = new[] { "Verfilmungen", "Adaptations" }, ["season"] = new[] { "Live-Service & Seasons", "Live service & seasons" }, ["fair"] = new[] { "Messen", "Fairs" },
+            ["adapt"] = new[] { "Film & Serien", "Film & TV" }, ["film"] = new[] { "Film & Serien", "Film & TV" }, ["bank"] = new[] { "Bank & Kredite", "Bank & loans" }, ["ctrl"] = new[] { "Controller", "Controllers" }, ["season"] = new[] { "Live-Service & Seasons", "Live service & seasons" }, ["fair"] = new[] { "Messen", "Fairs" },
             ["pass"] = new[] { "Gamepass", "Game pass" }, ["sale"] = new[] { "Steam-Sales", "Steam sales" }, ["mod"] = new[] { "Modding", "Modding" },
         };
 
@@ -371,6 +371,7 @@ namespace Realwirtschaft
             Try(l, x => x.AddRange(EngineCheck.Alerts()));
             Try(l, x => x.AddRange(Bank.Alerts()));
             Try(l, x => x.AddRange(Controllers.Alerts()));
+            Try(l, x => x.AddRange(Adaptations.Alerts()));
             if (S.Decisions.Count > 0) l.Add(new Alert { Level = 1, Bar = "ov", Entry = "w:Overview:0", Text = Loc.T($"{S.Decisions.Count} Entscheidung(en) offen – erscheinen, sobald kein Menü offen ist", $"{S.Decisions.Count} decision(s) open – shown when no menu is open") });
             return l.OrderByDescending(a => a.Level).ToList();
         }

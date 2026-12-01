@@ -14,7 +14,6 @@ namespace Realwirtschaft.UI
         protected override Vector2 Size => new Vector2(1180, 790);
         static MediaState M => State.S?.X?.Media;
 
-        int _ip = -1, _format = 0, _partner = 0, _control = 1, _co = 0;
         int _eaGame = -1, _eaComm = 1;
         float _eaPrice = 70;
         int _conCity = 0, _conSize = 1, _conMonths = 6;
@@ -22,7 +21,6 @@ namespace Realwirtschaft.UI
         bool _conVirtual = true, _conPanels = true, _conConcert, _conEsport, _conCosplay = true;
         string _conName = "";
         readonly HashSet<int> _conAnnounce = new HashSet<int>();
-        static readonly double[] CoOpts = { 0, 0.1, 0.25, 0.5 };
 
         protected override void Build(RectTransform body)
         {
@@ -48,64 +46,9 @@ namespace Realwirtschaft.UI
         void AdaptTab(RectTransform body)
         {
             if (Off(body, Cfg.Adaptations.Value, Feat.Name("Verfilmungen"))) return;
-            var cols = UiKit.HBox(body, -1, 16); UiKit.LE(cols, -1, -1, 1, 1);
-            var left = UiKit.ScrollCol(cols, 540, 0);
-            var right = UiKit.ScrollCol(cols);
-            UiKit.Header(left, Loc.T("Marke vorschlagen", "Pitch a brand"), "iconIP");
-            if (!Adaptations.On) { UiKit.Para(left, Tbl.Gray(Loc.T("Verfilmungen von Spielmarken gibt es ab den 1980ern.", "Game brand adaptations start in the 1980s.")), 12); }
-            else
-            {
-                var ips = Adaptations.MyIps().OrderByDescending(Adaptations.IpScore).ToList();
-                if (ips.Count == 0) UiKit.Para(left, Tbl.Gray(Loc.T("Du hast noch keine eigene Marke mit veröffentlichtem Spiel.", "You don't own a brand with a released game yet.")), 12);
-                else
-                {
-                    if (!ips.Any(x => x.myID == _ip)) _ip = ips[0].myID;
-                    var ip = G.Game(_ip);
-                    DropRow(left, Loc.T("Marke", "Brand"), ips.Select(x => $"{x.GetIpName()} ({Adaptations.IpScore(x):0})").ToList(), ips.FindIndex(x => x.myID == _ip), v => { _ip = ips[v].myID; Rebuild(); }, 150, 340);
-                    var formats = Enumerable.Range(0, 4).Where(f => G.Year >= Adaptations.FormatFrom[f] && Adaptations.PartnersFor(f).Any()).ToList();
-                    if (formats.Count == 0) UiKit.Para(left, Tbl.Gray(Loc.T("Gerade gibt es keinen passenden Partner.", "No suitable partner right now.")), 12);
-                    else
-                    {
-                        if (!formats.Contains(_format)) _format = formats[0];
-                        DropRow(left, Loc.T("Format", "Format"), formats.Select(Adaptations.FormatName).ToList(), formats.IndexOf(_format), v => { _format = formats[v]; _partner = 0; Rebuild(); }, 150, 340);
-                        var parts = Adaptations.PartnersFor(_format).ToList();
-                        _partner = G.Clamp(_partner, 0, parts.Count - 1);
-                        DropRow(left, Loc.T("Partner", "Partner"), parts.Select(p => p.Name).ToList(), _partner, v => { _partner = v; Rebuild(); }, 150, 340);
-                        DropRow(left, Loc.T("Deine Rolle", "Your role"), Enumerable.Range(0, 4).Select(Adaptations.ControlName).ToList(), _control, v => { _control = v; Rebuild(); }, 150, 340);
-                        DropRow(left, Loc.T("Mitfinanzierung", "Co-financing"), CoOpts.Select(c => c == 0 ? Loc.T("keine", "none") : G.Pct(c, 0)).ToList(), _co, v => { _co = v; Rebuild(); }, 150, 340);
-                        var p = parts[_partner];
-                        double sc = Adaptations.IpScore(ip);
-                        double fee = Adaptations.FeeFor(_format, sc, _control), back = Adaptations.BackendFor(_format, _control), bud = Adaptations.BudgetFor(_format, sc, p);
-                        UiKit.KV(left, Loc.T("Lizenzgebühr (geschätzt)", "Licence fee (estimate)"), G.MoneyShort(fee), 250);
-                        UiKit.KV(left, Loc.T("Beteiligung", "Backend"), back > 0 ? G.Pct(back, 0) + Loc.T(" vom Einspielergebnis", " of the gross") : Loc.T("Bonus je erfolgreicher Staffel", "bonus per successful season"), 250);
-                        UiKit.KV(left, Loc.T("Budget der Produktion", "Production budget"), G.MoneyShort(bud), 250);
-                        if (CoOpts[_co] > 0) UiKit.KV(left, Loc.T("Dein Anteil am Budget", "Your share of the budget"), G.MoneyShort(bud * CoOpts[_co]) + Loc.T(" (halb bei Vertrag, halb zur Halbzeit)", " (half at signing, half at midpoint)"), 250);
-                        UiKit.KV(left, Loc.T("Chance auf Zusage", "Chance of a yes"), G.Pct(Adaptations.AcceptChance(ip, p, _format, _control), 0), 250);
-                        UiKit.Button(left, Loc.T("Vorschlagen", "Pitch"), () => Result(Adaptations.Pitch(ip, p, _format, _control, CoOpts[_co]), Loc.T($"Vorschlag an {p.Name} verschickt – Antwort in etwa sechs Wochen.", $"Pitch sent to {p.Name} – answer in about six weeks.")), 200);
-                    }
-                }
-            }
-            UiKit.Separator(left);
-            UiKit.KV(left, Loc.T("Einnahmen dieses Jahr / gesamt", "Income this year / total"), G.MoneyShort(M.AdaptIncomeYear) + " / " + G.MoneyShort(M.AdaptIncomeTotal), 250);
-            UiKit.KV(left, Loc.T("Mitfinanzierung gesamt", "Co-financing total"), G.MoneyShort(M.AdaptCostTotal), 250);
-            UiKit.Para(left, Tbl.Gray(Loc.T("Mehr Mitsprache senkt die Gebühr und die Chance auf eine Zusage, verbessert aber die Qualität. Vor 2016 sind Spieleverfilmungen meist schwach, ab 2019 gelingen sie öfter. Ein Hit bringt IP-Punkte, Verkäufe, Katalog-Schub, Hype und Fans – ein Flop schadet der Marke. Starke Marken bekommen auch Angebote von selbst.", "More say lowers the fee and the chance of a yes but improves quality. Before 2016 game adaptations are mostly weak, from 2019 they succeed more often. A hit brings IP points, sales, a catalogue boost, hype and fans – a flop hurts the brand. Strong brands also get offers on their own.")), 11);
-
-            UiKit.Header(right, Loc.T("Projekte", "Projects"), "iconMoCap1");
-            Tbl.Head(right, Loc.T("Titel", "Title"), 210, Loc.T("Partner", "Partner"), 140, Loc.T("Format", "Format"), 120, Loc.T("Status", "Status"), 130, Loc.T("Kritik", "Reviews"), 55, Loc.T("Einnahmen", "Income"), 80);
-            foreach (var a in M.Adaptations.AsEnumerable().Reverse().Take(40))
-            {
-                var r = Tbl.Row(right, a.Status == 1);
-                Tbl.Cell(r, a.Title + (a.Season > 1 ? Loc.T($" (St. {a.Season})", $" (S{a.Season})") : ""), 210);
-                Tbl.Cell(r, a.Partner, 140);
-                Tbl.Cell(r, Adaptations.FormatName(a.Format), 120);
-                string st = a.Status == 0 ? Loc.T("Antwort offen", "awaiting answer") : a.Status == 1 ? Loc.T("Start ", "out ") + G.MonthYear(a.ReleaseWeek) : a.Status == 2 ? Loc.T("erschienen", "released") : Loc.T("abgelehnt", "declined");
-                Tbl.Cell(r, st, 130);
-                Tbl.Cell(r, a.Quality >= 0 && a.Status == 2 ? a.Quality.ToString("0") + " %" : "–", 55, true);
-                Tbl.Cell(r, G.MoneyShort(a.Income), 80, true);
-            }
-            if (M.Adaptations.Count == 0) UiKit.Para(right, Tbl.Gray(Loc.T("Noch keine Projekte.", "No projects yet.")), 12);
-            var last = M.Adaptations.LastOrDefault(a => a.Log.Count > 0);
-            if (last != null) { UiKit.Separator(right); UiKit.Label(right, "<b>" + last.Title + "</b>", 12); foreach (var l in last.Log.AsEnumerable().Reverse().Take(6)) UiKit.Para(right, l, 11); }
+            UiKit.Para(body, Loc.T("Verfilmungen und Serien haben seit 1.12 ein eigenes Fenster „Film & Serien“: Projekte, Kreativteam, Kinocharts, Talente, eigenes Filmstudio, Universen, Filmrechte, Freizeitparks und Filmpreise.",
+                                   "Adaptations have their own window \"Film & TV\" since 1.12: projects, creative team, box office, talent, own film studio, universes, film rights, theme parks and film awards."), 14);
+            UiKit.Button(body, Loc.T("Film & Serien öffnen", "Open Film & TV"), () => { Close(); Nav.Open("w:FilmWin:0"); }, 260, 34);
         }
 
         // ================================================================== Reviews & Early Access
