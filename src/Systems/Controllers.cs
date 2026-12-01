@@ -110,12 +110,37 @@ namespace Realwirtschaft
             for (int i = 0; i < h.hardware_TYP.Length; i++) if (h.hardware_TYP[i] == CompController) yield return i;
         }
 
-        /// <summary>Selbst erforschte Controller-Technik, neueste zuerst.</summary>
+        /// <summary>Wie beim Konsolenbau des Spiels: Die Stufe muss erschienen (freigeschaltet) und erforscht sein (seit 1.12.6).</summary>
+        static bool Usable(hardware h, int i)
+        {
+            try { return h.hardware_UNLOCK != null && i < h.hardware_UNLOCK.Length && h.hardware_UNLOCK[i] && h.IsErforscht(i); }
+            catch { return false; }
+        }
+
+        /// <summary>Selbst erforschte und bereits erschienene Controller-Technik, neueste zuerst.</summary>
         public static List<int> ResearchedComps()
         {
             var h = HW;
             if (!h) return new List<int>();
-            return AllComps().Where(i => { try { return h.IsErforscht(i); } catch { return false; } }).OrderByDescending(i => h.hardware_TECH[i]).ToList();
+            return AllComps().Where(i => Usable(h, i)).OrderByDescending(i => h.hardware_TECH[i]).ToList();
+        }
+
+        /// <summary>Nächste Stufe, die noch fehlt: Name, ab wann es sie gibt und ob sie noch erforscht werden muss.</summary>
+        public static string NextCompInfo()
+        {
+            var h = HW; if (!h) return "";
+            try
+            {
+                int have = ResearchedComps().Select(i => h.hardware_TECH[i]).DefaultIfEmpty(0).Max();
+                int next = AllComps().Where(i => !Usable(h, i) && h.hardware_TECH[i] > have).OrderBy(i => h.hardware_TECH[i]).DefaultIfEmpty(-1).First();
+                if (next < 0) return "";
+                bool unlocked = h.hardware_UNLOCK[next];
+                string when = h.hardware_DATE_YEAR[next] > 0 ? $"{h.hardware_DATE_MONTH[next]:00}/{h.hardware_DATE_YEAR[next]}" : "?";
+                return unlocked
+                    ? Loc.T($"Nächste Stufe: {CompName(next)} – jetzt in der Hardware-Forschung erforschbar.", $"Next level: {CompName(next)} – can be researched in hardware research now.")
+                    : Loc.T($"Nächste Stufe: {CompName(next)} – erscheint {when}, danach erforschen.", $"Next level: {CompName(next)} – appears {when}, then research it.");
+            }
+            catch { return ""; }
         }
 
         public static string CompName(int i) { try { return i >= 0 && HW ? HW.GetName(i) : "–"; } catch { return "#" + i; } }
@@ -131,7 +156,7 @@ namespace Realwirtschaft
                 try
                 {
                     bool out_ = h.hardware_DATE_YEAR[i] < G.Year || (h.hardware_DATE_YEAR[i] == G.Year && h.hardware_DATE_MONTH[i] <= G.Month);
-                    if ((out_ || h.IsErforscht(i)) && h.hardware_TECH[i] > best) best = h.hardware_TECH[i];
+                    if ((out_ || Usable(h, i)) && h.hardware_TECH[i] > best) best = h.hardware_TECH[i];
                 }
                 catch { }
             }

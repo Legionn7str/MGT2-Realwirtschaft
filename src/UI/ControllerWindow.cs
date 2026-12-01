@@ -134,6 +134,8 @@ namespace Realwirtschaft.UI
             UiKit.Para(c, Tbl.Gray(Controllers.KindInfo(_kind)), 13);
             if (_comp < 0 || !comps.Contains(_comp)) _comp = comps[0];
             DropRow(c, Loc.T("Controller-Technik", "Controller technology"), comps.Select(i => Controllers.CompName(i) + Loc.T($" (Stufe {Controllers.CompTech(i)})", $" (level {Controllers.CompTech(i)})")).ToList(), comps.IndexOf(_comp), v => { _comp = comps[v]; Rebuild(); }, 220, 320);
+            string nextInfo = Controllers.NextCompInfo();
+            if (nextInfo != "") UiKit.Para(c, Tbl.Gray(nextInfo), 12);
             int best = Controllers.BestMarketTech();
             if (Controllers.CompTech(_comp) < best)
                 UiKit.Para(c, "<color=#A46000>" + Loc.T($"Am Markt gibt es schon Technikstufe {best} – ältere Technik kostet Qualität und verkauft sich schlechter.", $"Level {best} technology is already on the market – older tech costs quality and sells worse.") + "</color>", 13);
