@@ -77,6 +77,7 @@ namespace Realwirtschaft.UI
             fin.Add(H("Kapital", "Capital"));
             fin.Add(E("Meine Firma an der Börse", "My company on the market", W(Windows.Stock, 2)));
             fin.Add(E("Finanzierungsrunden", "Funding rounds", W(Windows.Funding)));
+            if (Cfg.BankPlus.Value) fin.Add(E("Bank & Kredite", "Bank & loans", W(Windows.BankWin)));
             fin.Add(E("Prognose, Rating & Anleihen", "Guidance, rating & bonds", W(Windows.Capital)));
             fin.Add(E("Crowdfunding & Publishing", "Crowdfunding & publishing", W(Windows.ProjectFinance)));
             fin.Add(H("Staat & Markt", "State & market"));
@@ -173,6 +174,12 @@ namespace Realwirtschaft.UI
                 prod.Add(E("Support & Fanshop auslagern", "Outsource support & fan shop", W(Windows.Out, 6)));
                 prod.Add(E("Werbeagenturen", "Ad agencies", W(Windows.Out, 7)));
                 prod.Add(E("Alle Verträge steuern", "Manage all contracts", W(Windows.Out, 8)));
+            }
+            if (Cfg.CtrlDev.Value)
+            {
+                prod.Add(H("Hardware", "Hardware"));
+                prod.Add(E("Eigene Controller", "Own controllers", W(Windows.CtrlWin, 0)));
+                prod.Add(E("Neuen Controller entwickeln", "Develop a new controller", W(Windows.CtrlWin, 1)));
             }
             if (Cfg.AiTools.Value) { prod.Add(H("Technik", "Technology")); prod.Add(E("KI-Werkzeuge", "AI tools", W(Windows.Media, 2))); }
             l.Add(new BarDef { Key = "prod", Name = "RW_ButtonOutsource", Icon = "iconGrafikstudio", Title = Loc.T("Produktion", "Production"), Items = prod });

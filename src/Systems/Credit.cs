@@ -27,7 +27,7 @@ namespace Realwirtschaft
         public static double BondInterestYear() => OpenBonds.Sum(b => b.Principal * b.Coupon);
 
         public static double FundingDebt() => S == null ? 0 : S.Contracts.Where(k => k.Active && !k.Converted && (k.Kind == Funding.Loan || k.Kind == Funding.Convertible) && k.Investee == G.PlayerId).Sum(k => k.Outstanding);
-        public static double PlayerDebt() => (G.M ? G.M.kredit : 0) + BondDebt() + FundingDebt();
+        public static double PlayerDebt() => (G.M ? G.M.kredit : 0) + BondDebt() + FundingDebt() + Bank.Debt();
 
         public static string Rationale = "";
 
@@ -69,7 +69,7 @@ namespace Realwirtschaft
         public static int ComputePlayer(out string why)
         {
             double rev = Market.PlayerRevenueTTM(), prof = Market.PlayerPreTaxTTM();
-            double interest = BondInterestYear() + (G.M ? G.M.kredit : 0) * Market.InterestRate(G.YearF);
+            double interest = BondInterestYear() + (G.M ? G.M.kredit : 0) * Market.InterestRate(G.YearF) + Bank.InterestYear();
             double ebitda = prof + BondInterestYear();
             double cash = G.UnlimitedMoney ? 0 : Math.Max(0, G.Money);
             int flops = 0;

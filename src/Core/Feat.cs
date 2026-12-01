@@ -112,6 +112,7 @@ namespace Realwirtschaft
             { "PersonalUndTarif", new[] { "Personal & Tarif", "Staff & wages" } },
             { "Konjunktur", new[] { "Konjunktur", "Economic cycles" } },
             { "PrognoseRatingAnleihen", new[] { "Prognose, Rating & Anleihen", "Guidance, rating & bonds" } },
+            { "BankErweitert", new[] { "Erweiterte Bank & Kredite", "Extended bank & loans" } },
             { "Vorstand", new[] { "Vorstand & Manager", "Board & executives" } },
             { "AktivereRivalen", new[] { "Aktivere Rivalen", "More active rivals" } },
             { "StudioStandorte", new[] { "Studios an echten Standorten", "Studios at real locations" } },
@@ -149,7 +150,8 @@ namespace Realwirtschaft
             { "KopierschutzAutomatik", new[] { "Neuer Kopierschutz/Anti-Cheat: sofort kaufen & einbauen", "New copy protection/anti-cheat: buy & add right away" } },
             { "MehrereTueren", new[] { "Mehrere Türen pro Raum (bis 4)", "Several doors per room (up to 4)" } },
             { "EngineWarnung", new[] { "Warnung bei veralteten Engine-Features", "Warning for outdated engine features" } },
-            { "PlattformenFlexibel", new[] { "Plattformen tauschen & bis zu 8 Plattformen", "Swap platforms & up to 8 platforms" } },
+            { "Controller", new[] { "Eigene Controller (Hardwareabteilung)", "Own controllers (hardware department)" } },
+            { "PlattformenFlexibel", new[] { "Plattformen tauschen & bis zu 16 Plattformen", "Swap platforms & up to 16 platforms" } },
             { "SandboxWissen", new[] { "Sandbox-Wissen: alle Kombinationen & Idealwerte", "Sandbox knowledge: all combinations & ideal values" } },
             { "KonzernAbteilungen", new[] { "Konzern-Marketing & Rechtsabteilung", "Corporate marketing & legal" } },
             { "Kostendeckel", new[] { "Kostendeckel (AAAA max. 2 Mrd. $)", "Cost cap (AAAA max $2bn)" } },
@@ -167,11 +169,11 @@ namespace Realwirtschaft
         /// <summary>Gruppen für die Anzeige.</summary>
         public static readonly string[][] Groups =
         {
-            new[] { "Wirtschaft & Börse", "Economy & stock market", "Aktienmarkt", "Finanzierungsrunden", "PrognoseRatingAnleihen", "Konjunktur", "Steuern", "Lohnnebenkosten", "AktivereRivalen", "RankingUndJahresbericht", "Insolvenzauktionen", "Leerverkaeufe", "TickerImWochenbericht" },
+            new[] { "Wirtschaft & Börse", "Economy & stock market", "Aktienmarkt", "Finanzierungsrunden", "PrognoseRatingAnleihen", "BankErweitert", "Konjunktur", "Steuern", "Lohnnebenkosten", "AktivereRivalen", "RankingUndJahresbericht", "Insolvenzauktionen", "Leerverkaeufe", "TickerImWochenbericht" },
             new[] { "Konzern & Personal", "Group & staff", "TochterfirmenSteuerung", "StudioStandorte", "Vorstand", "KonzernAbteilungen", "PersonalUndTarif", "Belegschaft", "Rechtsstreitigkeiten", "Jugendschutz", "Halbleiter", "Auslagerung", "TochterBoersengang" },
             new[] { "Spiele & Vertrieb", "Games & distribution", "Katalog", "KatalogAuchFuerNPC", "GamepassLizenzen", "PlattformUndAbodienste", "Seasons", "Releasekalender", "CrowdfundingUndPublishing", "Wertungsboni", "PCStores", "KonsolenUndMobileStores", "SteamGehoertZuValve", "PlattformenFlexibel", "SteamSales", "ModSupport" },
             new[] { "Branche & Medien", "Industry & media", "Messen", "GameAwards", "Streamer", "EchteStreamer", "ESport", "Verfilmungen", "ReviewsUndEarlyAccess", "KIWerkzeuge", "FanConvention" },
-            new[] { "Studio", "Studio", "Entwicklerteams", "KopierschutzAutomatik", "MehrereTueren", "EngineWarnung" },
+            new[] { "Studio", "Studio", "Entwicklerteams", "KopierschutzAutomatik", "MehrereTueren", "EngineWarnung", "Controller" },
             new[] { "Sandbox", "Sandbox", "SandboxWissen", "MitarbeiterSkill100" },
             new[] { "Realismus", "Realism", "Lohnindex", "Kostendeckel", "KonjunkturStaerke", "LohnindexStaerke", "BudgetSkalierung", "EntwicklungszeitSkalierung", "Boersenvolatilitaet", "KatalogVerkaufsSkalierung" },
         };

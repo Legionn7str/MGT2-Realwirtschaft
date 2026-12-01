@@ -12,7 +12,7 @@ namespace Realwirtschaft
     {
         public const string GUID = "de.mgt2.realwirtschaft";
         public const string NAME = "Realwirtschaft";
-        public const string VERSION = "1.10.0";
+        public const string VERSION = "1.11.0";
 
         public static Plugin I;
         public static BepInEx.Logging.ManualLogSource Log;
@@ -97,7 +97,7 @@ namespace Realwirtschaft
         public static BOpt SandboxKnowledge, SandboxSkill100;
         public static BOpt FlexPlatforms;
         public static BOpt WeeklyBundle, SteamSalesOpt, ModSupportOpt, ShortSelling, SubIpo;
-        public static BOpt DevTeams, CopyProtectAuto, MultiDoor, EngineWarn;
+        public static BOpt DevTeams, CopyProtectAuto, MultiDoor, EngineWarn, CtrlDev;
         public static BOpt SubsidiaryControl;
         public static BOpt Funding;
         public static BOpt GamePassDeals;
@@ -108,7 +108,7 @@ namespace Realwirtschaft
         public static BOpt Personnel;
         public static BOpt Macro;
         public static FOpt MacroStrength;
-        public static BOpt CapitalMarket;
+        public static BOpt CapitalMarket, BankPlus;
         public static BOpt Board;
         public static BOpt Rivals;
         public static BOpt Studios;
@@ -158,6 +158,7 @@ namespace Realwirtschaft
             Personnel = B(c, "Systeme", "PersonalUndTarif", true, "Tarifverträge, Gehaltsverzicht, Boni, Streiks");
             Macro = B(c, "Systeme", "Konjunktur", true, "Konjunktur wirkt auf Spieleverkäufe (Crash 1983, Finanzkrise, Pandemie-Boom …)");
             CapitalMarket = B(c, "Systeme", "PrognoseRatingAnleihen", true, "Jahresprognose, Kreditrating und Unternehmensanleihen");
+            BankPlus = B(c, "Systeme", "BankErweitert", true, "Erweiterte Bank: Kontokorrent-Zins nach Leitzins und Rating, Rahmen nach Umsatz, Betriebsmittel-, Investitions-, Förder- und Überbrückungskredite");
             Board = B(c, "Systeme", "Vorstand", true, "Eigener Vorstand (CFO, CTO, CMO, COO) und Abwerben von Managern");
             Rivals = B(c, "Systeme", "AktivereRivalen", true, "NPC-Übernahmen, Konsolidierungswellen, Bietergefechte, Kaufangebote für deine Töchter");
             Studios = B(c, "Systeme", "StudioStandorte", true, "Studios an echten Standorten gründen (Lohnniveau, Förderungen)");
@@ -187,7 +188,7 @@ namespace Realwirtschaft
             Conventions = B(c, "Systeme", "FanConvention", true, "Eigene Fan-Convention ab 1996 mit Panels, Konzert, Cosplay, E-Sport-Finale und Ankündigungen");
             SandboxKnowledge = B(c, "Sandbox", "SandboxWissen", false, "Alle Kombinationen und Idealwerte sichtbar: passende Themen, Zielgruppen und Subgenres, ideale Designschwerpunkte und Ausrichtung sowie ideale Arbeitsprioritäten (Gameplay/Grafik/Sound/Technik), dazu der Genre-Kompass. Ohne die übrigen Sandbox-Vorteile des Spiels");
             SandboxSkill100 = B(c, "Sandbox", "MitarbeiterSkill100", false, "Neu eingestellte Mitarbeiter haben in allen Fähigkeiten Stufe 100, die Lerngrenze für fachfremde Fähigkeiten (50/60) entfällt. Das Gehalt richtet sich wie im Spiel nach den Fähigkeiten");
-            FlexPlatforms = B(c, "Systeme", "PlattformenFlexibel", true, "Plattformen während der Entwicklung jederzeit tauschen und bis zu acht Plattformen je Spiel (Plätze 5–8 über eine eigene Liste)");
+            FlexPlatforms = B(c, "Systeme", "PlattformenFlexibel", true, "Plattformen während der Entwicklung jederzeit tauschen und bis zu 16 Plattformen je Spiel (Plätze 5–16 über eine eigene Liste)");
             WeeklyBundle = B(c, "Systeme", "TickerImWochenbericht", true, "Tickermeldungen der Mod werden gesammelt und kommen gebündelt im Wochenbericht (Übersicht → Wochenberichte)");
             SteamSalesOpt = B(c, "Systeme", "SteamSales", true, "Steam-Sales: Winter-Sale ab 2007, Sommer-Sale ab 2010, Herbst-Sale ab 2013, Frühlings-Sale ab 2021 – eigene Spiele mit Rabatt anmelden");
             ModSupportOpt = B(c, "Systeme", "ModSupport", true, "Mod-Support: Mod-Tools ab 1993, Mod-Portale und Steam Workshop ab 2011 – Fan-Mods halten Spiele länger im Verkauf, mit Chance auf einen Mod-Hit");
@@ -195,6 +196,7 @@ namespace Realwirtschaft
             DevTeams = B(c, "Studio", "Entwicklerteams", true, "Interne Entwicklerteams: Räume (Entwicklung, Grafik, Sound, Motion Capture, QA) einem Team zuordnen – startet das Team ein Spiel, kaufen die Räume selbst alle Pakete und wechseln danach ins Polishing (QA zuerst Bugfixing)");
             CopyProtectAuto = B(c, "Studio", "KopierschutzAutomatik", true, "Neuer Kopierschutz bzw. neues Anti-Cheat: Kauffenster öffnet sich sofort, nach dem Kauf wird es in alle Spiele in Entwicklung eingebaut");
             EngineWarn = B(c, "Studio", "EngineWarnung", true, "Hinweis, wenn ein Spiel in Entwicklung veraltete Engine-Features nutzt, mit Umstellung auf die neuesten Features der Engine (Spiel-Details)");
+            CtrlDev = B(c, "Studio", "Controller", true, "Eigene Controller in der Hardwareabteilung entwickeln (Gamepad, Arcade-Stick, Lenkrad, Motion- und Pro-Controller) und an die Nutzer einer Plattform verkaufen");
             MultiDoor = B(c, "Studio", "MehrereTueren", true, "Bis zu vier Türen pro Raum (im Tür-Modus des Raumbaus: Klick setzt weitere Tür, Klick auf eine Tür entfernt sie)");
             SubIpo = B(c, "Systeme", "TochterBoersengang", true, "Tochterfirmen an die Börse bringen: Anteile verkaufen, Mehrheit behalten, Minderheitsaktionäre bekommen ihren Gewinnanteil");
             CorpDepartments = B(c, "Systeme", "KonzernAbteilungen", true, "Eigene Konzern-Marketingabteilung und Rechtsabteilung");

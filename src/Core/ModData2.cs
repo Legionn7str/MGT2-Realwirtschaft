@@ -22,7 +22,7 @@ namespace Realwirtschaft
         public IndustryState Ind = new IndustryState();
         public DeptState Dept = new DeptState();
         public EsportState Es = new EsportState();             // seit 1.6
-        public Dictionary<int, List<int>> ExtraPlat = new Dictionary<int, List<int>>();   // seit 1.7.3: Plattformen 5–8 je Spiel
+        public Dictionary<int, List<int>> ExtraPlat = new Dictionary<int, List<int>>();   // seit 1.7.3: Plattformen 5–16 je Spiel
         public MediaState Media = new MediaState();            // seit 1.7: Verfilmungen, Reviews, Early Access, KI, Convention
         public ArchiveState Arch = new ArchiveState();         // seit 1.8: Wochenberichte, Jahresbilanzen, Fenster-Einstellungen
         public SalesState Sales = new SalesState();            // seit 1.8: Steam-Sales
@@ -32,6 +32,8 @@ namespace Realwirtschaft
         public List<Installment> Installments = new List<Installment>();   // seit 1.8: Rückkauf in Raten
         public TeamState Teams = new TeamState();              // seit 1.9: Entwicklerteams
         public SoftwareState Soft = new SoftwareState();       // seit 1.9: Kopierschutz/Anti-Cheat-Automatik
+        public BankState Bank = new BankState();               // seit 1.11: erweiterte Bank
+        public ControllerState Ctrl = new ControllerState();   // seit 1.11: eigene Controller
 
         // ---------------------------------------------------------- Konjunktur
         public double Demand = 1.0;

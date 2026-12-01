@@ -77,6 +77,10 @@ namespace Realwirtschaft
             if (S.X.Teams.RoomTeam == null) S.X.Teams.RoomTeam = new System.Collections.Generic.Dictionary<int, int>();
             if (S.X.Teams.RoomOrder == null) S.X.Teams.RoomOrder = new System.Collections.Generic.Dictionary<int, int>();
             if (S.X.Soft == null) S.X.Soft = new SoftwareState();
+            if (S.X.Bank == null) S.X.Bank = new BankState();
+            if (S.X.Bank.Loans == null) S.X.Bank.Loans = new System.Collections.Generic.List<BankLoan>();
+            if (S.X.Ctrl == null) S.X.Ctrl = new ControllerState();
+            if (S.X.Ctrl.Products == null) S.X.Ctrl.Products = new System.Collections.Generic.List<ControllerProduct>();
             RegisterHandlers();
             G.InvalidateCaches();
             Step("OwnCorp.MigrateTaxRing", OwnCorp.MigrateTaxRing);
@@ -101,6 +105,7 @@ namespace Realwirtschaft
             S.Market.PE = Econ.BasePE(G.YearF);
             Step("Staff.Init", () => Staff.Weekly());
             Step("Stores.AfterLoad", Stores.AfterLoad);
+            Step("Controllers.AfterLoad", Controllers.AfterLoad);
         }
 
         /// <summary>Bereits vom Markt genommene Spiele der letzten Jahre wandern rückwirkend in den Katalog.</summary>
@@ -141,6 +146,10 @@ namespace Realwirtschaft
             if (S.X.Teams.RoomTeam == null) S.X.Teams.RoomTeam = new System.Collections.Generic.Dictionary<int, int>();
             if (S.X.Teams.RoomOrder == null) S.X.Teams.RoomOrder = new System.Collections.Generic.Dictionary<int, int>();
             if (S.X.Soft == null) S.X.Soft = new SoftwareState();
+            if (S.X.Bank == null) S.X.Bank = new BankState();
+            if (S.X.Bank.Loans == null) S.X.Bank.Loans = new System.Collections.Generic.List<BankLoan>();
+            if (S.X.Ctrl == null) S.X.Ctrl = new ControllerState();
+            if (S.X.Ctrl.Products == null) S.X.Ctrl.Products = new System.Collections.Generic.List<ControllerProduct>();
             RegisterHandlers();
             G.InvalidateCaches();
             Step("Chips.AfterLoad", Chips.AfterLoad);
@@ -152,6 +161,7 @@ namespace Realwirtschaft
             if (S.Investors.Count == 0) Step("Funding.Init", Funding.Init);
             Step("Sync", () => Market.SyncCompanies());
             if (!S.Companies.ContainsKey(G.PlayerId)) Step("Player", () => Market.CreatePlayer());
+            Step("Controllers.AfterLoad", Controllers.AfterLoad);
         }
 
         public static void Weekly()
@@ -207,6 +217,7 @@ namespace Realwirtschaft
             Step("Reputation", Reputation.Weekly);
             Step("DemandMods", Macro.RebuildMods);
             Step("Teams", Teams.Weekly);
+            Step("Controllers", Controllers.Weekly);
             Step("Software", SoftwareAuto.Detect);
             Step("Reports", Reports.Weekly);
             Step("UI", () => UI.Windows.RefreshOpen());
@@ -238,6 +249,7 @@ namespace Realwirtschaft
                 Step("Market.YearEnd", Market.YearEnd);
                 Step("OwnCorp.YearEnd", OwnCorp.YearEnd);
                 Step("Staff.YearEnd", Staff.YearEnd);
+                Step("Controllers.YearEnd", Controllers.YearEnd);
             }
             Step("Monthly.History", Market.MonthlyHistory);
             Step("Monthly.Slow", () => { foreach (var c in S.Companies.Values) Market.RefreshSlowData(c); });
@@ -248,6 +260,7 @@ namespace Realwirtschaft
             Step("Subs.Monthly", Subsidiaries.Monthly);
             Step("Macro.Monthly", Macro.MonthPost);
             Step("Credit.Monthly", Credit.Monthly);
+            Step("Bank.Monthly", Bank.Monthly);
             Step("Board.Monthly", Board.Monthly);
             Step("Workforce.Monthly", Workforce.Monthly);
             Step("Studios.Monthly", Studios.Monthly);

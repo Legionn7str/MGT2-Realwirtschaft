@@ -303,7 +303,7 @@ namespace Realwirtschaft
             double prevRev = S.X.PrevYearRevenue > 0 ? S.X.PrevYearRevenue : lastRev;
             double v = OperatingValue(rev, prof, lastProf, lastRev, prevRev, q, out _, out _);
             double cash = G.UnlimitedMoney ? 0 : G.Money;
-            v += cash - (G.M ? G.M.kredit : 0) - Credit.BondDebt();
+            v += cash - (G.M ? G.M.kredit : 0) - Credit.BondDebt() - Bank.Debt();
             v += Math.Min(_playerIp * 0.3, Math.Max(rev, 1e5) * 1.5) + _playerPipe * 0.3;
             v += Chips.AssetValue();   // Fabriken im Bau, Fabrik-Beteiligungen, laufende Chip-Entwürfe
             // Tochterfirmen

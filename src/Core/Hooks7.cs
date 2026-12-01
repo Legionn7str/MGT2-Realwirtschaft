@@ -9,7 +9,7 @@ namespace Realwirtschaft
 {
     // ======================================================================= Plattformen flexibel (seit 1.7.3)
 
-    /// <summary>Plätze 5–8 erhöhen den Entwicklungsaufwand wie die Plätze 1–4.</summary>
+    /// <summary>Plätze 5–16 erhöhen den Entwicklungsaufwand wie die Plätze 1–4.</summary>
     [HarmonyPatch(typeof(gameScript), "CalcPlatformComplex")]
     static class P_FlexComplex
     {
@@ -33,7 +33,7 @@ namespace Realwirtschaft
         static void Postfix(Menu_Dev_ChangePlatform __instance) { try { ExtraPlatforms.AfterOk(__instance); } catch (Exception e) { Plugin.Err("Flex.AfterOk", e); } }
     }
 
-    /// <summary>Knopf „Plattformen 5–8“ im Menü „Plattform ändern“.</summary>
+    /// <summary>Knopf „Plattformen 5–16“ im Menü „Plattform ändern“.</summary>
     [HarmonyPatch(typeof(Menu_Dev_ChangePlatform), "Init", new[] { typeof(gameScript) })]
     static class P_FlexChangeInit
     {
@@ -48,7 +48,7 @@ namespace Realwirtschaft
         }
     }
 
-    /// <summary>Knopf „Plattformen 5–8“ im Entwicklungsmenü; Auswahl eines vorherigen Spiels verwerfen.</summary>
+    /// <summary>Knopf „Plattformen 5–16“ im Entwicklungsmenü; Auswahl eines vorherigen Spiels verwerfen.</summary>
     [HarmonyPatch(typeof(Menu_DevGame), "Init", new[] { typeof(roomScript) })]
     static class P_FlexDevInit
     {
@@ -64,7 +64,7 @@ namespace Realwirtschaft
         }
     }
 
-    /// <summary>Beim Entwicklungsstart die vorgemerkten Plätze 5–8 an das neue Spiel hängen und das Devkit-Entgelt buchen.</summary>
+    /// <summary>Beim Entwicklungsstart die vorgemerkten Plätze 5–16 an das neue Spiel hängen und das Devkit-Entgelt buchen.</summary>
     [HarmonyPatch(typeof(Menu_DevGame), "BUTTON_Start")]
     static class P_FlexStart
     {
@@ -80,7 +80,7 @@ namespace Realwirtschaft
 
     // ======================================================================= Spiel-Details (seit 1.8)
 
-    /// <summary>Umsatzfenster eines Spiels: Knopf „Details“ und die Plattformen 5–8 unter Entwickler/Publisher.</summary>
+    /// <summary>Umsatzfenster eines Spiels: Knopf „Details“ und die Plattformen 5–16 unter Entwickler/Publisher.</summary>
     [HarmonyPatch(typeof(Menu_Game_Umsatz), "Init", new[] { typeof(gameScript) })]
     static class P_GameUmsatzInit
     {
@@ -92,12 +92,12 @@ namespace Realwirtschaft
             {
                 var g = game_; if (!g || !__instance) return;
                 var m = __instance;
-                // Plattformen 5–8
+                // Plattformen 5–16
                 string extra = ExtraPlatforms.Names(g);
                 if (extra.Length > 0 && m.uiObjects != null && m.uiObjects.Length > 1 && m.uiObjects[1])
                 {
                     var t = m.uiObjects[1].GetComponent<Text>();
-                    if (t) { t.supportRichText = true; t.text += "\n<color=grey>" + Loc.T("+ Plattformen 5–8: ", "+ Platforms 5–8: ") + extra + "</color>"; }
+                    if (t) { t.supportRichText = true; t.text += "\n<color=grey>" + Loc.T("+ Plattformen 5–16: ", "+ Platforms 5–16: ") + extra + "</color>"; }
                 }
                 Inject(m, g);
             }
@@ -172,7 +172,7 @@ namespace Realwirtschaft
         }
     }
 
-    /// <summary>Tooltip eines Spiels: Plattformen 5–8 direkt unter den Plätzen 1–4.</summary>
+    /// <summary>Tooltip eines Spiels: Plattformen 5–16 direkt unter den Plätzen 1–4.</summary>
     [HarmonyPatch(typeof(gameScript), "GetTooltip")]
     static class P_GameTooltipPlatforms
     {

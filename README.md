@@ -8,12 +8,12 @@ Seit 1.8 ist die Leiste nach Fragen sortiert. In jedem Menü gliedern blaue Zwis
 | Reiter | Inhalt |
 |---|---|
 | **Übersicht** (Statistik-Symbol, seit 1.8) | Cockpit: was ansteht · Wochenberichte · Jahresbilanzen (Archiv) · Spiel-Details · Features dieses Spielstands |
-| **Finanzen** (Aktien-Symbol) | *Börse*: Aktienmarkt · Mein Depot & Leerverkäufe · CEOs & Vorstände · Wirtschaftsnachrichten · *Kapital*: Meine Firma an der Börse · Finanzierungsrunden · Prognose, Rating & Anleihen · Crowdfunding & Publishing · *Staat & Markt*: Steuern · Branchenranking & Konjunktur |
+| **Finanzen** (Aktien-Symbol) | *Börse*: Aktienmarkt · Mein Depot & Leerverkäufe · CEOs & Vorstände · Wirtschaftsnachrichten · *Kapital*: Meine Firma an der Börse · Finanzierungsrunden · Bank & Kredite · Prognose, Rating & Anleihen · Crowdfunding & Publishing · *Staat & Markt*: Steuern · Branchenranking & Konjunktur |
 | **Konzern** (Tochterfirmen-Symbol) | *Firmen*: Tochterfirmen-Aufträge · Studios gründen · Tochter an die Börse bringen · Vorstand & Führungskräfte · Konzernabteilungen · *Personal*: Personal & Tarif · Belegschaft · *Recht*: Recht & Jugendschutz |
 | **Spiele & Vertrieb** (Spiele-Symbol, seit 1.8) | *Planung*: Releasekalender · *Vertrieb*: PC-Stores · Meine Spiele in den Stores · Eigener Store · Plattform-Deals & Abodienste · Gamepass-Lizenzen · *Nach dem Release*: Katalog & Updates · Live-Service & Seasons · Steam-Sales · Mod-Support & Workshop · IPs kaufen & verkaufen (Spielmenü) |
 | **Markt & Branche** (Online-Vertrieb-Symbol) | Messen & Ankündigungen · Game Awards · Insolvenzauktionen · Wertungsboni · Genre-Kompass (mit Sandbox-Wissen) |
 | **Fans & Medien** (Messe-Symbol) | *Medien*: Streamer & Let's Plays · Reviews & Early Access · Verfilmungen & Serien · Fan-Convention · *E-Sport*: Übersicht & Weltmarkt · Turniere · Ligen · Szene & Lizenzen · Eigenes Team |
-| **Produktion** (Grafikstudio-Symbol) | *Studio* (seit 1.9): Entwicklerteams · Räume den Teams zuordnen · Kopierschutz kaufen · Anti-Cheat kaufen · *Auslagerung*: Übersicht & Kosten · Dienstleister-Markt · Laufende Aufträge · Server & Live-Betrieb · Tochterstudios helfen mit · IP-Aufträge an Fremdstudios · Support & Fanshop · Werbeagenturen · Alle Verträge · *Technik*: KI-Werkzeuge |
+| **Produktion** (Grafikstudio-Symbol) | *Studio* (seit 1.9): Entwicklerteams · Räume den Teams zuordnen · Kopierschutz kaufen · Anti-Cheat kaufen · *Auslagerung*: Übersicht & Kosten · Dienstleister-Markt · Laufende Aufträge · Server & Live-Betrieb · Tochterstudios helfen mit · IP-Aufträge an Fremdstudios · Support & Fanshop · Werbeagenturen · Alle Verträge · *Hardware* (seit 1.11): Eigene Controller · Neuen Controller entwickeln · *Technik*: KI-Werkzeuge |
 | **Halbleiter** (CPU-Symbol) | Übersicht der Chipsparte · Meine Chips · Neuer Chip-Entwurf · Fertigung & Fabriken · Absatz, Konsolen & Verträge · Lizenzen |
 
 Entscheidungen (Meilensteine, Shitstorms, Gewerkschaft, Betriebsprüfung …) erscheinen als Ereignisfenster im Spielstil.
@@ -296,9 +296,9 @@ Entscheidungen (Meilensteine, Shitstorms, Gewerkschaft, Betriebsprüfung …) er
 
 ## 39. Plattformen flexibel (seit 1.7.3)
 - **Plattform tauschen während der Entwicklung**: Unter „Plattform ändern“ lassen sich alle Plätze jederzeit neu belegen oder leeren – nicht nur, wenn eine Plattform vom Markt genommen wurde. Neue Plattformen kosten wie im Spiel das Devkit-Entgelt. Mindestens eine Plattform muss bleiben; wird Platz 1 geleert, rückt die nächste nach. Für Retro-, Exklusiv- und Arcade-Spiele bleibt es beim Spiel.
-- **Bis zu acht Plattformen**: Neben „Plattform kaufen“ (im Entwicklungsmenü und unter „Plattform ändern“) öffnet der Knopf **„Plattformen 5–8“** ein Fenster. Oben stehen die vier Zusatzplätze, darunter scrollt die Liste aller Plattformen mit Devkit: Typ, Technik, Marktanteil, Mehraufwand und Devkit-Entgelt. Unpassende Plattformen sind mit Grund gekennzeichnet, zum Beispiel falscher Typ, fehlendes Feature oder kein Internet für MMO/F2P.
-- **Wirkung wie die Plätze 1–4**: Je nach Komplexität steigt der Entwicklungsaufwand um 10, 30 oder 60 % der Grundpunkte. Die Verkäufe steigen nach Marktanteil und Genre-Eignung, gerechnet mit der Formel des Spiels (höchstens verdoppelt). Bei neuen Spielen wird das Devkit-Entgelt beim Entwicklungsstart fällig, während der Entwicklung sofort. Beim Entfernen gibt es nichts zurück, der Mehraufwand entfällt.
-- Die Plätze 5–8 gibt es erst, wenn der vierte Plattform-Platz erforscht ist. Sie gelten nicht für Auftragsspiele, Add-ons, Bundles und Budget-Versionen. Das Spiel kennt fest vier Plätze, deshalb führt die Mod die Zusatzplätze selbst; das Spiel selbst listet sie nicht.
+- **Bis zu 16 Plattformen** (seit 1.11, vorher acht): Neben „Plattform kaufen“ (im Entwicklungsmenü und unter „Plattform ändern“) öffnet der Knopf **„Plattformen 5–16“** ein Fenster. Links stehen die zwölf Zusatzplätze mit der Zahl der freien Plätze, rechts scrollt die Liste aller Plattformen mit Devkit: Typ, Technik, Marktanteil, Mehraufwand und Devkit-Entgelt. Unpassende Plattformen sind mit Grund gekennzeichnet, zum Beispiel falscher Typ, fehlendes Feature oder kein Internet für MMO/F2P.
+- **Wirkung wie die Plätze 1–4**: Je nach Komplexität steigt der Entwicklungsaufwand um 10, 30 oder 60 % der Grundpunkte. Die Verkäufe steigen nach Marktanteil und Genre-Eignung, gerechnet mit der Formel des Spiels (seit 1.11 höchstens verdreifacht, vorher verdoppelt). Bei neuen Spielen wird das Devkit-Entgelt beim Entwicklungsstart fällig, während der Entwicklung sofort. Beim Entfernen gibt es nichts zurück, der Mehraufwand entfällt.
+- Die Plätze 5–16 gibt es erst, wenn der vierte Plattform-Platz erforscht ist. Sie gelten nicht für Auftragsspiele, Add-ons, Bundles und Budget-Versionen. Das Spiel kennt fest vier Plätze, deshalb führt die Mod die Zusatzplätze selbst; das Spiel selbst listet sie nicht.
 
 ## 40. Cockpit, Wochenberichte und Jahresbilanzen (seit 1.8)
 - **Cockpit** (Übersicht → Cockpit): Kasse, Firmenwert, Aktienkurs, Spiele, Mitarbeiter und das Jahresergebnis bis heute auf einen Blick. Darunter steht, **was ansteht** (offene Angebote, Nachschussforderungen, Messen ohne Ankündigung, fertige Spiele, schwache Starts, auslaufende Raten …), dazu die nächsten Termine und Schnellzugriffe. Jede Zeile führt per Klick ins passende Fenster.
@@ -307,9 +307,9 @@ Entscheidungen (Meilensteine, Shitstorms, Gewerkschaft, Betriebsprüfung …) er
 - Die rote Zahl auf „Übersicht“ zählt Hinweise und ungelesene Wochenberichte.
 
 ## 41. Spiel-Details (seit 1.8)
-- Alles zu einem Spiel auf einer Seite: Entwicklungsstand oder Wertung, Spielerwertung, Verkäufe, Umsatz, Kosten, Ergebnis, Preis, IP-Punkte, warum sich das Spiel gerade besser oder schlechter verkauft, alle Plattformen (auch 5–8) und Karten für Stores, Steam-Sales, Mod-Support, Katalog, Awards, Verfilmungen, Reviews/Early Access und E-Sport, jeweils mit Knopf „Öffnen“.
+- Alles zu einem Spiel auf einer Seite: Entwicklungsstand oder Wertung, Spielerwertung, Verkäufe, Umsatz, Kosten, Ergebnis, Preis, IP-Punkte, warum sich das Spiel gerade besser oder schlechter verkauft, alle Plattformen (auch 5–16) und Karten für Stores, Steam-Sales, Mod-Support, Katalog, Awards, Verfilmungen, Reviews/Early Access und E-Sport, jeweils mit Knopf „Öffnen“.
 - Erreichbar über Übersicht → Spiel-Details oder über den neuen Knopf **„Details“ im Umsatzfenster** eines Spiels. Von den Details geht es zurück in die Umsatzansicht des Spiels und zum IP-Handel.
-- Plattformen 5–8 erscheinen jetzt auch im Tooltip eines Spiels und im Umsatzfenster unter Entwickler/Publisher.
+- Plattformen 5–16 erscheinen jetzt auch im Tooltip eines Spiels und im Umsatzfenster unter Entwickler/Publisher.
 
 ## 42. Steam-Sales (seit 1.8)
 - Winter-Sale ab 2007, Sommer-Sale ab 2010 (je zwei Wochen), Herbst-Sale ab 2013 und Frühlings-Sale ab 2021 (je eine Woche). Vier Wochen vorher kommt eine Erinnerung.
@@ -366,6 +366,29 @@ Entscheidungen (Meilensteine, Shitstorms, Gewerkschaft, Betriebsprüfung …) er
 
 ## 53. Mod-Diagnose (seit 1.10)
 - Unter **Übersicht → Mod-Diagnose**: Version, Patch-Bilanz, Mod-Daten und Spieldatum, abgeschaltete Systeme dieses Spielstands und alle Warnungen und Fehler der Mod in dieser Sitzung. **„Bericht kopieren“** legt alles als Text in die Zwischenablage – praktisch für Fehlerberichte.
+
+## 54. Erweiterte Bank (seit 1.11)
+- **Finanzen → Bank & Kredite** oder der neue Knopf **„Kredite & Konditionen“** im Bankfenster des Spiels.
+- **Kontokorrent** (der Kredit des Spiels): Der Zins folgt jetzt dem Leitzins plus einem Aufschlag nach deinem Kreditrating plus 2 % statt pauschal. In einer Bankenkrise steigt er um die Hälfte statt auf das Dreifache. Der Rahmen ist mindestens so groß wie im Spiel; größere Firmen bekommen je nach Rating bis zu 25 % ihres Jahresumsatzes. Aufnehmen und Zurückzahlen geht in Schritten oder auf einmal.
+- **Kredite mit Laufzeit**, monatlich mit fester Rate (Zins und Tilgung):
+  - **Betriebsmittelkredit** (1–3 Jahre) für laufende Kosten und Engpässe.
+  - **Investitionskredit** (3–10 Jahre) für Studio, Räume, Technik, Hardware und große Projekte: bis etwa 3,5 × EBITDA abzüglich bestehender Schulden, ohne Gewinn ein Teil des Umsatzes.
+  - **Förderkredit** (5–10 Jahre, wie bei der KfW): niedriger Zins, das erste Jahr tilgungsfrei, höchstens 2,5 Mio. $ (von heute). Nur für kleine und mittlere Firmen (unter 250 Mitarbeitern und rund 50 Mio. $ Umsatz) mit Rating B+ oder besser.
+  - **Überbrückungskredit** (12 Monate) nur bei Konto im Minus: hoher Zins, Rückzahlung am Ende in einem Betrag. Er verschafft Zeit vor der Pleite; das Cockpit schlägt ihn vor, wenn die Pleite droht.
+- **Marken als Sicherheit**: 30 % des Werts deiner Marken lassen sich verpfänden. Das erhöht den Höchstbetrag und senkt den Zins.
+- **Bankbeziehung** (0–100): Pünktliche Raten verbessern sie, jeder Monat mit Konto im Minus verschlechtert sie. Sie verschiebt alle Zinsen um bis zu ±0,5 Punkte.
+- **Bearbeitungsgebühr** 0,25–2 %, **Sondertilgung** jederzeit (1 % Vorfälligkeitsentschädigung, Förderkredit 0,5 %). Fällt das Rating unter B–, erhöht die Bank den Zins um 2 Punkte, bis es wieder B+ erreicht. Ab Rating CCC gibt es keine neuen Kredite mehr außer der Überbrückung.
+- Bankkredite zählen zu den Schulden für Rating, Anleihen und Firmenwert. Zinsen stehen in der Bilanz unter „Monatliche Zinsen“, Gebühren unter „Sonstiges“.
+
+## 55. Eigene Controller (seit 1.11)
+- **Produktion → Eigene Controller**: Ein Hardwareraum (Konsolenentwicklung) ohne Aufgabe entwickelt Controller. Grundlage ist die **im Spiel erforschte Controller-Technik** (Controller I bis Moderner Controller VI aus der Hardware-Forschung).
+- **Arten**: Gamepad (ab 1976), Arcade-Stick (ab 1978), Lenkrad (ab 1989), Motion-Controller (ab 2006) und Pro-Controller (ab 2009). Dazu **Ausstattung nach Jahr**, zum Beispiel Turbo-Tasten, Vibration, Force Feedback, kabellos, Akku, Bewegungssensor, Touchpad, Paddles, RGB, adaptive Trigger, Direct Drive und Hall-Effekt-Sticks. Jede Ausstattung bringt Qualität, kostet aber Entwicklungszeit und Herstellkosten. Die **Sorgfalt** (schnell, normal, gründlich) tauscht Zeit gegen Qualität.
+- **Entwicklung**: Die Techniker des Raums arbeiten sichtbar wie an einer Konsole: gleiches Tempo, Technik-Punkte über den Köpfen, sie lernen dabei. Startest du im Raum eine Konsole oder eine andere Aufgabe des Spiels, ruht der Controller so lange. Das Fenster zeigt Fortschritt und die geschätzten Wochen; der Raum lässt sich wechseln.
+- **Qualität** (0–100) aus der Technikstufe im Vergleich zum Markt, der Ausstattung, dem Technik-Können des Teams und der Sorgfalt. Ältere Technik verliert, sobald es Neueres gibt.
+- **Verkauf**: Jeder Controller hat eine **Zielplattform** (PC oder Konsole). Er verkauft sich jede Woche an deren aktive Nutzer, abhängig von Qualität, Preis im Vergleich zum üblichen Preis, **Markenstärke**, Werbung, Alter und Konjunktur. November und Dezember verkaufen am meisten. Händler behalten 30 % des Ladenpreises, die Herstellkosten sinken mit der Zeit.
+- **Eigene Konsole**: keine Lizenz, mehr als doppelt so viele Käufer, und zum Start bekommt die Konsole etwas Hype. **Fremde Konsolen**: 9 % Lizenz je Stück an den Plattformhalter, dazu eine Zertifizierung beim Start.
+- Im Handel: Preis in 5-%-Schritten ändern, **Werbekampagne** (mehr Absatz für einige Wochen), **Einstellen**. Nach etwa einem Jahr mit sehr wenig Absatz oder wenn die Plattform verschwindet, wird ein Controller automatisch eingestellt.
+- **Bilanz**: Verkäufe unter „Konsolen“, Herstellung und Produktionsanlauf unter „Konsolenproduktion“, Prototypen unter „Konsolenentwicklung“, Lizenzen unter „Lizenzen“, Werbung unter „Marketing & Support“. Das Cockpit meldet ruhende Projekte und Controller, die pro Stück Verlust machen.
 
 ## Version 1.10: Fehlerbehebungen
 - **Knopf „Details“ im Umsatzfenster**: Das Fenster hat nur Symbol-Knöpfe, deshalb fehlte der Knopf. Jetzt sitzt links neben dem Haken ein Info-Knopf, der die Spiel-Details öffnet.
@@ -427,6 +450,7 @@ Im **Mehrspielermodus** ist der Mod inaktiv.
 - Neu in 1.8 (alle Vorgabe an): `Systeme/TickerImWochenbericht`, `SteamSales`, `ModSupport`, `Leerverkaeufe` und `TochterBoersengang`.
 - Neu in 1.9 (alle Vorgabe an): `Studio/Entwicklerteams`, `Studio/KopierschutzAutomatik` und `Studio/MehrereTueren`.
 - Neu in 1.10 (Vorgabe an): `Studio/EngineWarnung`.
+- Neu in 1.11 (beide Vorgabe an): `Systeme/BankErweitert` und `Studio/Controller`. `Systeme/PlattformenFlexibel` erlaubt jetzt bis zu 16 Plattformen.
 
 ## Selbst bauen
 ```bash

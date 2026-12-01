@@ -79,7 +79,7 @@ namespace Realwirtschaft.UI
             UiKit.Header(left, Loc.T("Plattformen", "Platforms"), "iconPlatforms");
             int n = 0;
             foreach (int pid in g.gamePlatform) { var p = ExtraPlatforms.P(pid); if (!p) continue; n++; UiKit.Label(left, $"{n}. " + p.GetName() + Tbl.Gray("  " + SafeTyp(p) + Loc.T($" · Marktanteil {p.GetMarktanteil():0.0} %", $" · share {p.GetMarktanteil():0.0}%")), 13); }
-            foreach (int pid in ExtraPlatforms.Of(g.myID)) { var p = ExtraPlatforms.P(pid); if (!p) continue; n++; UiKit.Label(left, $"{n}. " + p.GetName() + Tbl.Gray("  " + SafeTyp(p) + Loc.T(" · Platz 5–8", " · slot 5–8")), 13); }
+            foreach (int pid in ExtraPlatforms.Of(g.myID)) { var p = ExtraPlatforms.P(pid); if (!p) continue; n++; UiKit.Label(left, $"{n}. " + p.GetName() + Tbl.Gray("  " + SafeTyp(p) + Loc.T(" · Platz 5–16", " · slot 5–16")), 13); }
 
             // --- Engine-Features (seit 1.10)
             if (EngineCheck.On && EngineCheck.Applies(g))

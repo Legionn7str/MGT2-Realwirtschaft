@@ -369,6 +369,8 @@ namespace Realwirtschaft
                 if (a) x.Add(new Alert { Level = 1, Bar = "prod", Link = "act:cheat", Text = Loc.T($"Besseres Anti-Cheat zu haben: {a.GetName()} ({a.effekt:0} %)", $"Better anti-cheat available: {a.GetName()} ({a.effekt:0}%)") });
             });
             Try(l, x => x.AddRange(EngineCheck.Alerts()));
+            Try(l, x => x.AddRange(Bank.Alerts()));
+            Try(l, x => x.AddRange(Controllers.Alerts()));
             if (S.Decisions.Count > 0) l.Add(new Alert { Level = 1, Bar = "ov", Entry = "w:Overview:0", Text = Loc.T($"{S.Decisions.Count} Entscheidung(en) offen – erscheinen, sobald kein Menü offen ist", $"{S.Decisions.Count} decision(s) open – shown when no menu is open") });
             return l.OrderByDescending(a => a.Level).ToList();
         }

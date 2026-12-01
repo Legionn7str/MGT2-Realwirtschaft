@@ -6,12 +6,12 @@ using UnityEngine.UI;
 
 namespace Realwirtschaft.UI
 {
-    /// <summary>Plätze 5–8 eines Spiels (seit 1.7.3): belegte Zusatzplätze oben, alle Plattformen mit Devkit als Scrollliste darunter.</summary>
+    /// <summary>Plätze 5–16 eines Spiels (seit 1.7.3): belegte Zusatzplätze oben, alle Plattformen mit Devkit als Scrollliste darunter.</summary>
     public class ExtraPlatWindow : ModWindow
     {
-        protected override string Title => Loc.T("Plattformen 5–8", "Platforms 5–8");
+        protected override string Title => Loc.T("Plattformen 5–16", "Platforms 5–16");
         protected override string IconName => "iconPlatforms";
-        protected override Vector2 Size => new Vector2(980, 780);
+        protected override Vector2 Size => new Vector2(1260, 800);
         public override bool PausesGame => false;   // liegt über einem Spielmenü, das das Spiel schon angehalten hat
 
         Menu_DevGame _menu; Menu_Dev_ChangePlatform _change; GameObject _src;
@@ -56,49 +56,50 @@ namespace Realwirtschaft.UI
                 return;
             }
 
-            // ---------------------------------------------------------------- Belegte Zusatzplätze
+            // ---------------------------------------------------------------- Zwei Spalten: belegte Zusatzplätze | verfügbare Plattformen
             var ex = t.Extras;
-            UiKit.Header(body, Loc.T($"Zusatzplätze ({ex.Count}/{ExtraPlatforms.Max})", $"Extra slots ({ex.Count}/{ExtraPlatforms.Max})"), "iconPlatforms");
-            for (int i = 0; i < ExtraPlatforms.Max; i++)
-            {
-                var p = i < ex.Count ? ExtraPlatforms.P(ex[i]) : null;
-                if (!p) { var r0 = UiKit.Row(body, 40, null, true, null, FreeBg); UiKit.Label(r0, Tbl.Gray(Loc.T($"Platz {i + 5} – frei", $"Slot {i + 5} – free")), 15); continue; }
-                int id = p.myID;
-                var r = PlatRow(body, p, t, SlotBg, null);
-                UiKit.Button(r, Loc.T("Entfernen", "Remove"), () => { ExtraPlatforms.Remove(Target(), id); Result(null, Loc.T(p.GetName() + " entfernt.", p.GetName() + " removed.")); }, 130, 34,
-                    t.IsNew ? null : Loc.T("Das Devkit-Entgelt wird nicht erstattet. Der Mehraufwand fällt weg.", "The devkit fee isn't refunded. The extra work is removed."));
-            }
-
-            // Zusammenfassung
-            var sum = UiKit.HBox(body, 26, 16);
             float add = ex.Select(ExtraPlatforms.P).Sum(ExtraPlatforms.Complex);
             double sales = Ratio(t, ex);
+            var sum = UiKit.HBox(body, 26, 16);
             UiKit.Label(sum, Loc.T("Mehraufwand: ", "Extra work: ") + "<b>+" + Math.Round(add * 100) + " %</b>" + Tbl.Gray(Loc.T(" der Grundpunkte", " of the base points")), 14);
-            UiKit.Label(sum, Loc.T("Verkäufe: ", "Sales: ") + "<b>+" + Math.Round((sales - 1) * 100) + " %</b>" + Tbl.Gray(Loc.T(" (nach heutigem Marktanteil)", " (at today's market share)")), 14);
+            UiKit.Label(sum, Loc.T("Verkäufe: ", "Sales: ") + "<b>+" + Math.Round((sales - 1) * 100) + " %</b>" + Tbl.Gray(Loc.T($" (nach heutigem Marktanteil, höchstens +{Math.Round((ExtraPlatforms.MaxSalesFactor - 1) * 100)} %)", $" (at today's market share, at most +{Math.Round((ExtraPlatforms.MaxSalesFactor - 1) * 100)}%)")), 14);
             if (t.IsNew && ex.Count > 0)
                 UiKit.Label(body, Loc.T("Devkit-Entgelt beim Entwicklungsstart: ", "Devkit fee at development start: ") + "<b>" + G.Money0(ExtraPlatforms.PendingCost()) + "</b>", 14);
             else if (!t.IsNew)
                 UiKit.Label(body, Tbl.Gray(Loc.T("Neue Plattformen kosten das Devkit-Entgelt sofort; der Restaufwand wächst mit der Komplexität.", "New platforms charge the devkit fee immediately; the remaining work grows with the complexity.")), 13);
 
-            UiKit.Separator(body);
+            var cols = UiKit.HBox(body, -1, 14); UiKit.LE(cols, -1, -1, 1, 1);
+            var left = UiKit.ScrollCol(cols, 560, 0);
+            var right = UiKit.ScrollCol(cols, -1, 1);
 
-            // ---------------------------------------------------------------- Verfügbare Plattformen (Scrollliste)
+            UiKit.Header(left, Loc.T($"Zusatzplätze 5–16 ({ex.Count}/{ExtraPlatforms.Max})", $"Extra slots 5–16 ({ex.Count}/{ExtraPlatforms.Max})"), "iconPlatforms");
+            for (int i = 0; i < ex.Count; i++)
+            {
+                var p = ExtraPlatforms.P(ex[i]);
+                if (!p) continue;
+                int id = p.myID;
+                var r = PlatRow(left, p, t, SlotBg, null, Loc.T($"Platz {i + 5}: ", $"Slot {i + 5}: "));
+                UiKit.Button(r, Loc.T("Entfernen", "Remove"), () => { ExtraPlatforms.Remove(Target(), id); Result(null, Loc.T(p.GetName() + " entfernt.", p.GetName() + " removed.")); }, 120, 34,
+                    t.IsNew ? null : Loc.T("Das Devkit-Entgelt wird nicht erstattet. Der Mehraufwand fällt weg.", "The devkit fee isn't refunded. The extra work is removed."));
+            }
+            int free = ExtraPlatforms.Max - ex.Count;
+            if (free > 0) { var r0 = UiKit.Row(left, 36, null, true, null, FreeBg); UiKit.Label(r0, Tbl.Gray(Loc.T($"{free} Platz/Plätze frei (Platz {ex.Count + 5}–16)", $"{free} slot(s) free (slot {ex.Count + 5}–16)")), 14); }
+
             var cand = ExtraPlatforms.Candidates(t);
-            UiKit.Header(body, Loc.T($"Plattformen mit Devkit ({cand.Count})", $"Platforms with devkit ({cand.Count})"), "iconKonsolenEntwicklung");
-            UiKit.Scroll(body, out var list, 4);
+            UiKit.Header(right, Loc.T($"Plattformen mit Devkit ({cand.Count})", $"Platforms with devkit ({cand.Count})"), "iconKonsolenEntwicklung");
             if (cand.Count == 0)
-                UiKit.NoEntry(list, Loc.T("Keine weitere Plattform mit Devkit. Devkits kaufst du über „Plattform kaufen“ im Entwicklungsmenü.", "No further platform with a devkit. Buy devkits via \"buy platform\" in the development menu."));
+                UiKit.NoEntry(right, Loc.T("Keine weitere Plattform mit Devkit. Devkits kaufst du über „Plattform kaufen“ im Entwicklungsmenü.", "No further platform with a devkit. Buy devkits via \"buy platform\" in the development menu."));
             bool full = ex.Count >= ExtraPlatforms.Max;
             foreach (var p in cand)
             {
                 string why = ExtraPlatforms.Why(t, p);
-                var r = PlatRow(list, p, t, null, why);
+                var r = PlatRow(right, p, t, null, why);
                 var pp = p;
-                var b = UiKit.Button(r, Loc.T("Hinzufügen", "Add"), () => { string err = ExtraPlatforms.Add(Target(), pp); Result(err, Loc.T(pp.GetName() + " hinzugefügt.", pp.GetName() + " added.")); }, 130, 34,
+                var b = UiKit.Button(r, Loc.T("Hinzufügen", "Add"), () => { string err = ExtraPlatforms.Add(Target(), pp); Result(err, Loc.T(pp.GetName() + " hinzugefügt.", pp.GetName() + " added.")); }, 120, 34,
                     t.IsNew ? Loc.T("Das Devkit-Entgelt wird beim Entwicklungsstart fällig.", "The devkit fee is due at development start.") : Loc.T("Kostet sofort ", "Costs now ") + G.Money0(ExtraPlatforms.Cost(p)) + ".");
                 UiKit.SetInteractable(b, why == null && !full);
             }
-            UiKit.Label(body, Tbl.Gray(Loc.T("Sortiert nach Eignung und Marktanteil. Devkits kaufst du über „Plattform kaufen“.", "Sorted by suitability and market share. Buy devkits via \"buy platform\".")), 12);
+            UiKit.Label(right, Tbl.Gray(Loc.T("Sortiert nach Eignung und Marktanteil. Devkits kaufst du über „Plattform kaufen“.", "Sorted by suitability and market share. Buy devkits via \"buy platform\".")), 12);
         }
 
         static double Ratio(ExtraPlatforms.Target t, List<int> ex)
@@ -111,19 +112,19 @@ namespace Realwirtschaft.UI
                 float b = t.Exklusiv ? 25f : 10f, x = 0f;
                 foreach (int id in t.Main) { var p = ExtraPlatforms.P(id); if (p) b += p.GetMarktanteil() * G.Genres.GetFloatPlatformSells(genre, p.typ); }
                 foreach (int id in ex) { var p = ExtraPlatforms.P(id); if (p) x += p.GetMarktanteil() * G.Genres.GetFloatPlatformSells(genre, p.typ); }
-                return Math.Min(2.0, (b + x) / b);
+                return Math.Min(ExtraPlatforms.MaxSalesFactor, (b + x) / b);
             }
             catch { return 1.0; }
         }
 
         /// <summary>Zeile mit Bild, Name, Typ, Technik, Marktanteil, Komplexität und Devkit-Entgelt.</summary>
-        static RectTransform PlatRow(Transform parent, platformScript p, ExtraPlatforms.Target t, Color? tint, string why)
+        static RectTransform PlatRow(Transform parent, platformScript p, ExtraPlatforms.Target t, Color? tint, string why, string prefix = "")
         {
             var r = UiKit.Row(parent, 56, null, tint.HasValue, null, tint);
             var ic = UiKit.Icon(r, null, 46);
             try { ic.color = Color.white; p.SetPic(ic.gameObject); } catch { }
             var col = UiKit.VBox(r, 1, 0, -1, 1);
-            UiKit.Label(col, "<b>" + p.GetName() + "</b>" + Tbl.Gray("  " + SafeTyp(p)), 15);
+            UiKit.Label(col, prefix + "<b>" + p.GetName() + "</b>" + Tbl.Gray("  " + SafeTyp(p)), 15);
             string det = Loc.T("Technik ", "Tech ") + p.tech + "   " + Loc.T("Aufwand +", "Work +") + Math.Round(ExtraPlatforms.Complex(p) * 100) + " %   " + Loc.T("Devkit ", "Devkit ") + G.Money0(ExtraPlatforms.Cost(p));
             if (p.ownerID == G.PlayerId) det += "   " + Loc.T("eigene Konsole", "own console");
             UiKit.Label(col, why == null ? Tbl.Gray(det) : Tbl.Gray(det) + "   " + Tbl.Red(why), 13);
@@ -134,7 +135,7 @@ namespace Realwirtschaft.UI
         static string SafeTyp(platformScript p) { try { return p.GetTypString(); } catch { return ""; } }
     }
 
-    /// <summary>Knopf „Plattformen 5–8“ neben „Plattform kaufen“ in den Entwicklungsmenüs.</summary>
+    /// <summary>Knopf „Plattformen 5–16“ neben „Plattform kaufen“ in den Entwicklungsmenüs.</summary>
     public static class PlatButton
     {
         const string Name = "RW_MorePlatforms";
@@ -144,7 +145,7 @@ namespace Realwirtschaft.UI
         {
             if (!menu) return;
             var orig = menu.GetComponentsInChildren<Transform>(true).FirstOrDefault(x => x.name == "Button_PlatformKaufen") as RectTransform;
-            if (!orig) { Plugin.Log.LogWarning("Plattformen 5–8: Knopf „Plattform kaufen“ nicht gefunden in " + menu.name); return; }
+            if (!orig) { Plugin.Log.LogWarning("Plattformen 5–16: Knopf „Plattform kaufen“ nicht gefunden in " + menu.name); return; }
             var parent = (RectTransform)orig.parent;
             var ex = parent.Find(Name);
             if (!ExtraPlatforms.On) { if (ex) ex.gameObject.SetActive(false); return; }
@@ -155,7 +156,7 @@ namespace Realwirtschaft.UI
                 go = UnityEngine.Object.Instantiate(orig.gameObject, parent, false);
                 go.name = Name;
                 UiKit.Strip(go);
-                UiKit.Tooltip(go, Loc.T("Plätze 5–8: weitere Plattformen für dieses Spiel (Devkit-Entgelt, mehr Aufwand, mehr Verkäufe).", "Slots 5–8: more platforms for this game (devkit fee, more work, more sales)."));
+                UiKit.Tooltip(go, Loc.T("Plätze 5–16: weitere Plattformen für dieses Spiel (Devkit-Entgelt, mehr Aufwand, mehr Verkäufe).", "Slots 5–16: more platforms for this game (devkit fee, more work, more sales)."));
                 var lbl = go.GetComponentInChildren<Text>(true);
                 if (lbl) lbl.supportRichText = true;
                 Place(orig, (RectTransform)go.transform, parent, lbl, Text(9));
@@ -163,13 +164,13 @@ namespace Realwirtschaft.UI
             go.SetActive(true);
             var b = go.GetComponent<Button>();
             b.onClick = new Button.ButtonClickedEvent();
-            b.onClick.AddListener(() => { G.Sound(3); try { open(); } catch (Exception e) { Plugin.Err("Plattformen 5–8", e); } });
+            b.onClick.AddListener(() => { G.Sound(3); try { open(); } catch (Exception e) { Plugin.Err("Plattformen 5–16", e); } });
             b.interactable = true;
             var t = go.GetComponentInChildren<Text>(true);
             if (t) { _count[t] = count; t.text = Text(count()); }
         }
 
-        static string Text(int n) => Loc.T("Plattformen 5–8", "Platforms 5–8") + (n > 0 ? $" ({n})" : "");
+        static string Text(int n) => Loc.T("Plattformen 5–16", "Platforms 5–16") + (n > 0 ? $" ({n})" : "");
 
         public static void RefreshAll()
         {
@@ -237,7 +238,7 @@ namespace Realwirtschaft.UI
                 if (others.Any(x => x.Overlaps(inner))) continue;
                 pick = r; found = true; break;
             }
-            if (!found) Plugin.Log.LogWarning($"{what ?? "Plattformen 5–8"}: kein freier Platz neben dem Originalknopf ({ro}) – Knopf darunter gesetzt.");
+            if (!found) Plugin.Log.LogWarning($"{what ?? "Plattformen 5–16"}: kein freier Platz neben dem Originalknopf ({ro}) – Knopf darunter gesetzt.");
             bool fixedW = Math.Abs(o.anchorMin.x - o.anchorMax.x) < 1e-4f;
             var size = new Vector2(fixedW ? pick.width : o.sizeDelta.x, o.sizeDelta.y);
             if (fixedW) c.sizeDelta = size;

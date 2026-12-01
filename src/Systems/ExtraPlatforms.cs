@@ -10,14 +10,14 @@ namespace Realwirtschaft
     /// Plattformen flexibel (seit 1.7.3):
     /// • Plattformen eines Spiels lassen sich während der Entwicklung jederzeit tauschen oder entfernen
     ///   (das Spiel erlaubt das sonst nur, wenn eine Plattform vom Markt genommen wurde).
-    /// • Bis zu acht Plattformen je Spiel. Das Spiel kennt fest vier Plätze (Spielstand, Menüs, Verkaufsrechnung);
-    ///   die Plätze 5–8 führt deshalb die Mod. Sie kosten das Devkit-Entgelt wie die Plätze 1–4, erhöhen den
+    /// • Bis zu 16 Plattformen je Spiel (bis 1.10: acht). Das Spiel kennt fest vier Plätze (Spielstand, Menüs, Verkaufsrechnung);
+    ///   die Plätze 5–16 führt deshalb die Mod. Sie kosten das Devkit-Entgelt wie die Plätze 1–4, erhöhen den
     ///   Entwicklungsaufwand nach der Komplexität der Plattform (wie im Spiel: +10 / +30 / +60 %) und bringen
     ///   zusätzliche Verkäufe nach Marktanteil und Genre-Eignung – mit derselben Formel, mit der das Spiel die Plätze 1–4 rechnet.
     /// </summary>
     public static class ExtraPlatforms
     {
-        public const int Max = 4;
+        public const int Max = 12;   // Plätze 5–16 (seit 1.11, vorher 5–16)
         public static bool On { get { try { return Cfg.FlexPlatforms.Value && G.M && !G.M.multiplayer; } catch { return false; } } }
 
         static Dictionary<int, List<int>> D
@@ -53,7 +53,7 @@ namespace Realwirtschaft
             switch (p.complex) { case 0: return 0.1f; case 1: return 0.3f; case 2: return 0.6f; default: return 0f; }
         }
 
-        /// <summary>Postfix von <c>CalcPlatformComplex</c>: die Plätze 5–8 zählen wie die Plätze 1–4.</summary>
+        /// <summary>Postfix von <c>CalcPlatformComplex</c>: die Plätze 5–16 zählen wie die Plätze 1–4.</summary>
         public static float ExtraComplex(gameScript g)
         {
             var d = State.S?.X?.ExtraPlat;
@@ -112,15 +112,15 @@ namespace Realwirtschaft
             return n;
         }
 
-        /// <summary>Slot 4 muss erforscht sein, bevor es die Plätze 5–8 gibt.</summary>
+        /// <summary>Slot 4 muss erforscht sein, bevor es die Plätze 5–16 gibt.</summary>
         public static bool SlotsUnlocked { get { try { return G.Main.GetComponent<unlockScript>().unlock[30]; } catch { return true; } } }
 
-        /// <summary>null = Plätze 5–8 möglich, sonst der Grund.</summary>
+        /// <summary>null = Plätze 5–16 möglich, sonst der Grund.</summary>
         public static string Blocked(Target t)
         {
-            if (!On) return Loc.T("Die Option „Plattformen tauschen & bis zu 8 Plattformen“ ist ausgeschaltet.", "The option \"Swap platforms & up to 8 platforms\" is off.");
+            if (!On) return Loc.T("Die Option „Plattformen tauschen & bis zu 16 Plattformen“ ist ausgeschaltet.", "The option \"Swap platforms & up to 16 platforms\" is off.");
             if (!t.Kind) return Loc.T("Für Auftragsspiele, Add-ons, Bundles und Budget-Versionen gibt es keine Zusatzplattformen.", "Contract games, add-ons, bundles and budget versions can't have extra platforms.");
-            if (t.Retro) return Loc.T("Retro-Spiele erscheinen nur für vom Markt genommene Plattformen – dafür gibt es keine Plätze 5–8.", "Retro games only target discontinued platforms – no slots 5–8 for those.");
+            if (t.Retro) return Loc.T("Retro-Spiele erscheinen nur für vom Markt genommene Plattformen – dafür gibt es keine Plätze 5–16.", "Retro games only target discontinued platforms – no slots 5–16 for those.");
             if (t.Exklusiv) return Loc.T("Ein exklusives Spiel erscheint nur für eine Plattform.", "An exclusive game is released on one platform only.");
             if (t.Arcade) return Loc.T("Arcade-Automaten verkaufen sich unabhängig von Plattformen.", "Arcade cabinets sell independently of platforms.");
             if (!SlotsUnlocked) return Loc.T("Erforsche zuerst den vierten Plattform-Platz.", "Research the fourth platform slot first.");
@@ -171,7 +171,7 @@ namespace Realwirtschaft
             return null;
         }
 
-        /// <summary>Alle Plattformen mit Devkit, die für dieses Spiel als Platz 5–8 in Frage kommen (passend oder mit Grund).</summary>
+        /// <summary>Alle Plattformen mit Devkit, die für dieses Spiel als Platz 5–16 in Frage kommen (passend oder mit Grund).</summary>
         public static List<platformScript> Candidates(Target t)
         {
             var ex = t.Extras;
@@ -190,7 +190,7 @@ namespace Realwirtschaft
         {
             string b = Blocked(t); if (b != null) return b;
             var l = t.Extras;
-            if (l.Count >= Max) return Loc.T("Alle vier Zusatzplätze sind belegt.", "All four extra slots are taken.");
+            if (l.Count >= Max) return Loc.T($"Alle {Max} Zusatzplätze sind belegt.", $"All {Max} extra slots are taken.");
             if (l.Contains(p.myID)) return Loc.T("Die Plattform ist schon dabei.", "The platform is already included.");
             string w = Why(t, p); if (w != null) return p.GetName() + ": " + w;
             if (t.Game == null) { l.Add(p.myID); return null; }
@@ -259,7 +259,7 @@ namespace Realwirtschaft
                     long cost = _startList.Sum(id => (long)Cost(P(id)));
                     if (cost > 0) { G.PayGame(cost, 10, "platform.extra"); _created.costs_entwicklung += cost; }
                     int dropped = Pending.Distinct().Count() - _startList.Count;
-                    Plugin.Log.LogInfo($"Plattformen 5–8: {_startList.Count} Zusatzplattform(en) für {_created.GetNameWithTag()} ({G.Money0(cost)})" + (dropped > 0 ? $", {dropped} unpassende verworfen" : ""));
+                    Plugin.Log.LogInfo($"Plattformen 5–16: {_startList.Count} Zusatzplattform(en) für {_created.GetNameWithTag()} ({G.Money0(cost)})" + (dropped > 0 ? $", {dropped} unpassende verworfen" : ""));
                     if (dropped > 0)
                         try { G.Gui.MessageBox(Loc.T($"{dropped} vorgemerkte Zusatzplattform(en) passten nicht mehr zum Spiel (Plattformtyp, Features oder schon auf Platz 1–4) und wurden nicht übernommen.",
                                                      $"{dropped} reserved extra platform(s) no longer fit the game (platform type, features or already in slot 1–4) and were not added."), false); } catch { }
@@ -271,7 +271,10 @@ namespace Realwirtschaft
         }
 
         // ================================================================== Verkäufe
-        /// <summary>Verhältnis (Plätze 1–8) zu (Plätze 1–4) nach der Verkaufsformel des Spiels.</summary>
+        /// <summary>Obergrenze des Verkaufsfaktors aller Zusatzplätze zusammen (seit 1.11: 3,0 statt 2,0 bei bis zu 16 Plattformen).</summary>
+        public const double MaxSalesFactor = 3.0;
+
+        /// <summary>Verhältnis (Plätze 1–16) zu (Plätze 1–4) nach der Verkaufsformel des Spiels.</summary>
         public static double SalesFactor(gameScript g, List<int> extras)
         {
             if (!g || g.arcade || extras == null || extras.Count == 0) return 1.0;
@@ -287,7 +290,7 @@ namespace Realwirtschaft
                 if (p) x += p.GetMarktanteil() * G.Genres.GetFloatPlatformSells(g.maingenre, p.typ);
             }
             if (b <= 0.01f) return 1.0;
-            return Math.Min(2.0, (b + x) / b);
+            return Math.Min(MaxSalesFactor, (b + x) / b);
         }
 
         public static void ContributeDemand()
@@ -299,7 +302,7 @@ namespace Realwirtschaft
                 if (kv.Value == null || kv.Value.Count == 0) continue;
                 var g = G.Game(kv.Key); if (!g || !g.isOnMarket) continue;
                 double f = SalesFactor(g, kv.Value);
-                if (f > 1.002) Macro.Mul(g.myID, f, Loc.T("Plattformen 5–8", "Platforms 5–8"));
+                if (f > 1.002) Macro.Mul(g.myID, f, Loc.T("Plattformen 5–16", "Platforms 5–16"));
             }
         }
 
