@@ -105,7 +105,7 @@ namespace Realwirtschaft
         }
 
         static bool _diagDone;
-        /// <summary>Einmal pro geladenem Spielstand ins Log: Was liefert die (gepatchte) Spielfunktion, was rechnet die Mod?</summary>
+        /// <summary>Einmal pro geladenem Spielstand ins Log: Rahmen des Spiels (ungepatcht) und der Mod.</summary>
         public static void Diagnose()
         {
             if (_diagDone || !On || !G.M) return;
@@ -114,8 +114,7 @@ namespace Realwirtschaft
             {
                 var m = G.M;
                 long viaGame = m.GetKreditlimit(), mod = LimitParts().Limit;
-                Plugin.Log.LogInfo($"Kreditrahmen-Check: Spielfunktion {viaGame}, Mod {mod}, Spielformel {GameFormula()} (Jahr {m.year}, Schwierigkeit {m.difficulty}, Studiopunkte {m.studioPoints}, Auftragsansehen {m.auftragsAnsehen:0.##}).");
-                if (viaGame != mod) Plugin.Log.LogWarning("Kreditrahmen: Der Patch auf GetKreditlimit wirkt nicht – Bankfenster, Spielbank und Kaufprüfung nutzen deshalb direkt den Rahmen der Mod.");
+                Plugin.Log.LogInfo($"Kreditrahmen-Check: Spiel {viaGame} (nachgerechnet {GameFormula()}; Jahr {m.year}, Schwierigkeit {m.difficulty}, Studiopunkte {m.studioPoints}, Auftragsansehen {m.auftragsAnsehen:0.##}), gilt laut Mod: {mod}.");
             }
             catch (Exception e) { Plugin.Err("Bank.Diagnose", e); }
         }
@@ -142,8 +141,6 @@ namespace Realwirtschaft
             return r;
         }
 
-        /// <summary>Postfix von GetKreditlimit: ersetzt den Rahmen des Spiels.</summary>
-        public static long Limit(long vanilla) => LimitParts().Limit;
 
         // ------------------------------------------------------------------ Angebot
         public class Quote { public double Max, Rate, Payment, Fee, TotalInterest; public string Error; }

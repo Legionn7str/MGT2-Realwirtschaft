@@ -42,19 +42,13 @@ namespace Realwirtschaft
         }
     }
 
-    /// <summary>Kreditrahmen nach Umsatz, Firmenwert und Rating statt nach Spieljahr und Studiopunkten (seit 1.12.1).</summary>
-    [HarmonyPatch(typeof(mainScript), "GetKreditlimit")]
-    static class P_BankLimit
-    {
-        static bool Prefix(ref long __result)
-        {
-            try { if (Bank.On) { __result = Bank.LimitParts().Limit; return false; } }
-            catch (Exception e) { Plugin.Err("Bank.Limit", e); }
-            return true;
-        }
-    }
+    // Kein Patch auf mainScript.GetKreditlimit (seit 1.12.5): Die Funktion gibt eine 64-Bit-Zahl zurück, und HarmonyX/MonoMod
+    // behandelt das unter Mono/Proton fälschlich als Rückgabe über einen Zeiger („ThiscallStructRetPtr“). Ein Postfix lieferte
+    // so Datenmüll (1,26 Mrd. $ statt des Rahmens), ein Prefix brachte das Spiel zum Absturz. Der Rahmen der Mod gilt deshalb
+    // über die Aufrufer: Kaufprüfung (NotEnoughMoney), Bank des Spiels (Init/Aufnehmen) und das Bankfenster der Mod.
+    // Nicht wieder einbauen – auch keine anderen Patches auf Methoden mit long-/ulong-/struct-Rückgabe.
 
-    /// <summary>Kaufprüfung des Spiels (Geld + Kreditrahmen) mit dem Rahmen der Mod – unabhängig davon, ob der Patch oben greift (seit 1.12.4).</summary>
+    /// <summary>Kaufprüfung des Spiels (Geld + Kreditrahmen) mit dem Rahmen der Mod (seit 1.12.4).</summary>
     [HarmonyPatch(typeof(mainScript), "NotEnoughMoney")]
     static class P_BankNotEnough
     {
