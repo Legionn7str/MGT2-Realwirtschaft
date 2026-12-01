@@ -28,8 +28,20 @@ namespace Realwirtschaft.UI
             var m = G.M;
             UiKit.Header(c, Loc.T("Kontokorrent (Kreditrahmen des Spiels)", "Overdraft (the game's credit line)"), "iconKreditPlus");
             long limit = m.GetKreditlimit();
-            UiKit.KV(c, Loc.T("Rahmen", "Limit"), G.MoneyShort(limit), 300, 14, Loc.T("Mindestens der Rahmen des Spiels; bei größeren Firmen nach Umsatz und Rating (bis 25 % des Jahresumsatzes).", "At least the game's limit; for larger companies by revenue and rating (up to 25% of annual revenue)."));
+            var lp = Bank.LimitParts();
+            string basis = lp.Floor >= Math.Min(lp.RevLine, lp.ValueLine)
+                ? Loc.T("Grundrahmen für kleine Firmen", "base line for small companies")
+                : lp.RevLine <= lp.ValueLine ? Loc.T($"{G.Pct(lp.RevPct, 0)} des Jahresumsatzes", $"{G.Pct(lp.RevPct, 0)} of annual revenue")
+                : Loc.T($"{G.Pct(lp.ValPct, 0)} des Firmenwerts", $"{G.Pct(lp.ValPct, 0)} of company value");
+            UiKit.KV(c, Loc.T("Rahmen", "Limit"), G.MoneyShort(limit) + Tbl.Gray("  (" + basis + ")"), 300, 14,
+                Loc.T("Die Bank gibt den kleineren Wert aus zwei Anteilen, beide nach Rating: vom Jahresumsatz (bis 25 %) und vom Firmenwert (bis 30 %). Kleine Firmen bekommen mindestens einen Grundrahmen von 1 Mio. $ in heutigem Geld, bei schlechtem Rating die Hälfte oder nichts.",
+                      "The bank grants the smaller of two shares, both by rating: of annual revenue (up to 25%) and of company value (up to 30%). Small companies get at least a base line of $1M in today's money, half or nothing with a poor rating."));
+            string of = Loc.T(" von ", " of ");
+            UiKit.KV(c, Loc.T("  nach Umsatz", "  by revenue"), Tbl.Gray($"{G.MoneyShort(lp.RevLine)}  ({G.Pct(lp.RevPct, 0)}{of}{G.MoneyShort(Market.PlayerRevenueTTM())})"), 300);
+            UiKit.KV(c, Loc.T("  nach Firmenwert", "  by company value"), Tbl.Gray($"{G.MoneyShort(lp.ValueLine)}  ({G.Pct(lp.ValPct, 0)}{of}{G.MoneyShort(lp.Value)})"), 300);
             UiKit.KV(c, Loc.T("In Anspruch genommen", "Drawn"), G.MoneyShort(m.kredit), 300);
+            if (m.kredit > limit)
+                UiKit.Para(c, Tbl.Red(Loc.T($"Der Kontokorrent liegt {G.MoneyShort(m.kredit - limit)} über dem Rahmen. Weitere Ziehungen sind gesperrt, bis du ihn zurückführst.", $"The overdraft is {G.MoneyShort(m.kredit - limit)} above the limit. Further draws are blocked until you bring it down.")), 14);
             UiKit.KV(c, Loc.T("Zins", "Rate"), G.Pct(Bank.OverdraftRate(), 2) + Loc.T(" p. a.", " p.a.") + Tbl.Gray(Loc.T($"  (Leitzins {G.Pct(Market.InterestRate(G.YearF), 1)} + Aufschlag nach Rating + 2 %)", $"  (base rate {G.Pct(Market.InterestRate(G.YearF), 1)} + rating spread + 2%)")), 300);
             UiKit.KV(c, Loc.T("Zinsen pro Monat", "Interest per month"), G.MoneyShort(m.GetKreditZinsen()), 300);
             var row = UiKit.HBox(c, 34, 8);

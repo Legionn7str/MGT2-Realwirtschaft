@@ -370,7 +370,7 @@ Entscheidungen (Meilensteine, Shitstorms, Gewerkschaft, Betriebsprüfung …) er
 
 ## 54. Erweiterte Bank (seit 1.11)
 - **Finanzen → Bank & Kredite** oder der neue Knopf **„Kredite & Konditionen“** im Bankfenster des Spiels.
-- **Kontokorrent** (der Kredit des Spiels): Der Zins folgt jetzt dem Leitzins plus einem Aufschlag nach deinem Kreditrating plus 2 % statt pauschal. In einer Bankenkrise steigt er um die Hälfte statt auf das Dreifache. Der Rahmen ist mindestens so groß wie im Spiel; größere Firmen bekommen je nach Rating bis zu 25 % ihres Jahresumsatzes. Aufnehmen und Zurückzahlen geht in Schritten oder auf einmal.
+- **Kontokorrent** (der Kredit des Spiels): Der Zins folgt jetzt dem Leitzins plus einem Aufschlag nach deinem Kreditrating plus 2 % statt pauschal. In einer Bankenkrise steigt er um die Hälfte statt auf das Dreifache. Der Rahmen hängt nicht mehr an Spieljahr und Studiopunkten (die Formel des Spiels kommt damit schon um 1980 auf Milliarden), sondern an deinen Zahlen: Die Bank gibt den kleineren Wert aus bis zu 25 % des Jahresumsatzes und bis zu 30 % des Firmenwerts, beide Anteile sinken mit schlechterem Rating. Kleine Firmen bekommen mindestens einen Grundrahmen von 1 Mio. $ in heutigem Geld (1980 also rund 260.000 $). Liegt der Kontokorrent über dem Rahmen, sind weitere Ziehungen gesperrt. Aufnehmen und Zurückzahlen geht in Schritten oder auf einmal.
 - **Kredite mit Laufzeit**, monatlich mit fester Rate (Zins und Tilgung):
   - **Betriebsmittelkredit** (1–3 Jahre) für laufende Kosten und Engpässe.
   - **Investitionskredit** (3–10 Jahre) für Studio, Räume, Technik, Hardware und große Projekte: bis etwa 3,5 × EBITDA abzüglich bestehender Schulden, ohne Gewinn ein Teil des Umsatzes.

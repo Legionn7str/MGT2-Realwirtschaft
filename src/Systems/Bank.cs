@@ -8,7 +8,7 @@ namespace Realwirtschaft
     /// Erweiterte Bank (seit 1.11). Das Spiel kennt nur einen Kontokorrent: Rahmen wächst mit den Jahren,
     /// pauschal etwa 10 % Zinsen. Die Mod macht daraus:
     /// • Kontokorrent-Zins = Leitzins + Risikoaufschlag nach Rating + 2 % (Bankenkrise: ×1,5 statt ×3),
-    ///   Rahmen mindestens wie im Spiel, bei größeren Firmen nach Umsatz und Rating höher.
+    ///   Rahmen nach Zahlen: kleinerer Wert aus Umsatz- und Firmenwert-Anteil nach Rating, Grundrahmen für kleine Firmen.
     /// • Kredite mit Laufzeit: Betriebsmittelkredit, Investitionskredit, Förderkredit (kleine Firmen, ein Jahr
     ///   tilgungsfrei) und Überbrückungskredit (nur bei Konto im Minus). Monatliche Annuität, Marken als
     ///   Sicherheit senken den Zins, Sondertilgung mit Vorfälligkeitsentschädigung, Auflagen bei schlechtem Rating.
@@ -81,14 +81,36 @@ namespace Realwirtschaft
         // ------------------------------------------------------------------ Kontokorrent des Spiels
         public static double OverdraftRate() => Math.Max(0.01, Leitzins + Credit.Spread(Math.Min(Notch, 20)) + 0.02 + RelAdj);
 
-        /// <summary>Postfix von GetKreditlimit: mindestens der Rahmen des Spiels, bei größeren Firmen nach Umsatz und Rating.</summary>
-        public static long Limit(long vanilla)
+        /// <summary>Bestandteile des Kontokorrent-Rahmens (seit 1.12.1).</summary>
+        public class LimitInfo { public double RevLine, ValueLine, Floor, Value, RevPct, ValPct; public long Limit; }
+
+        static LimitInfo _lim; static int _limWeek = -99;
+        public static void ResetCaches() { _lim = null; _limWeek = -99; }
+
+        /// <summary>
+        /// Rahmen nach Zahlen statt nach Spieljahr und Studiopunkten (die Formel des Spiels gibt pro Studiopunkt
+        /// 70.000 $ und kommt so schon früh auf Milliarden). Die Bank gibt den kleineren Wert aus Umsatz- und
+        /// Firmenwert-Anteil, beide nach Rating; kleine Firmen bekommen einen Grundrahmen von 1 Mio. $ von heute.
+        /// </summary>
+        public static LimitInfo LimitParts()
         {
+            if (_lim != null && _limWeek == G.Now) return _lim;
+            var r = new LimitInfo();
             int n = Notch;
-            double f = n <= 9 ? 0.25 : n <= 12 ? 0.2 : n <= 15 ? 0.12 : n <= 18 ? 0.05 : 0;
-            double fin = Market.PlayerRevenueTTM() * f;
-            return Math.Max(vanilla, (long)fin);
+            r.RevPct = n <= 9 ? 0.25 : n <= 12 ? 0.2 : n <= 15 ? 0.12 : n <= 18 ? 0.05 : 0;
+            r.ValPct = n <= 9 ? 0.3 : n <= 12 ? 0.25 : n <= 15 ? 0.15 : n <= 18 ? 0.05 : 0;
+            r.RevLine = Math.Max(0, Market.PlayerRevenueTTM()) * r.RevPct;
+            try { r.Value = Market.PlayerValuation(); } catch { r.Value = 0; }
+            r.ValueLine = Math.Max(0, r.Value) * r.ValPct;
+            r.Floor = 1e6 * Cpi * (n <= 15 ? 1 : n <= 18 ? 0.5 : 0);
+            double lim = Math.Max(r.Floor, Math.Min(r.RevLine, r.ValueLine));
+            r.Limit = (long)(Math.Floor(lim / 1e4) * 1e4);
+            _lim = r; _limWeek = G.Now;
+            return r;
         }
+
+        /// <summary>Postfix von GetKreditlimit: ersetzt den Rahmen des Spiels.</summary>
+        public static long Limit(long vanilla) => LimitParts().Limit;
 
         // ------------------------------------------------------------------ Angebot
         public class Quote { public double Max, Rate, Payment, Fee, TotalInterest; public string Error; }
@@ -265,6 +287,12 @@ namespace Realwirtschaft
             int broke = G.MonthsToBankruptcy;
             if (broke >= 0 && broke <= 12 && QuoteLoan(Bridge, MaxAmount(Bridge, false), 1, false).Error == null)
                 yield return new Reports.Alert { Level = 2, Bar = "fin", Link = "w:BankWin:1", Text = Loc.T($"Überbrückungskredit möglich (bis {G.MoneyShort(MaxAmount(Bridge, CollateralValue() > 0))}) – verschafft Zeit bis zur Pleite", $"Bridge loan available (up to {G.MoneyShort(MaxAmount(Bridge, CollateralValue() > 0))}) – buys time before bankruptcy") };
+            if (G.M && G.M.kredit > 0)
+            {
+                long lim = LimitParts().Limit;
+                if (G.M.kredit > lim)
+                    yield return new Reports.Alert { Level = 1, Bar = "fin", Link = "w:BankWin:0", Text = Loc.T($"Kontokorrent {G.MoneyShort(G.M.kredit - lim)} über dem Rahmen – keine weiteren Ziehungen", $"Overdraft {G.MoneyShort(G.M.kredit - lim)} above the limit – no further draws") };
+            }
             foreach (var l in Open.Where(x => x.Penalty))
                 yield return new Reports.Alert { Level = 1, Bar = "fin", Link = "w:BankWin:2", Text = Loc.T($"{KindName(l.Kind)}: Auflagen verletzt, +2 % Zins bis das Rating wieder B+ erreicht", $"{KindName(l.Kind)}: covenants breached, +2% rate until the rating is back at B+") };
         }

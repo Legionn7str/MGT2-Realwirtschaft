@@ -42,7 +42,7 @@ namespace Realwirtschaft
         }
     }
 
-    /// <summary>Kreditrahmen: mindestens wie im Spiel, bei größeren Firmen nach Umsatz und Rating.</summary>
+    /// <summary>Kreditrahmen nach Umsatz, Firmenwert und Rating statt nach Spieljahr und Studiopunkten (seit 1.12.1).</summary>
     [HarmonyPatch(typeof(mainScript), "GetKreditlimit")]
     static class P_BankLimit
     {
@@ -50,6 +50,20 @@ namespace Realwirtschaft
         {
             try { if (Bank.On) __result = Bank.Limit(__result); }
             catch (Exception e) { Plugin.Err("Bank.Limit", e); }
+        }
+    }
+
+    /// <summary>
+    /// Bankfenster des Spiels: Liegt der Kontokorrent schon über dem (kleineren) Rahmen, würde „Aufnehmen“
+    /// eine negative Summe buchen, also stillschweigend vom Konto tilgen. Dann passiert stattdessen nichts.
+    /// </summary>
+    [HarmonyPatch(typeof(Menu_Bank), "BUTTON_KreditAufnehmen")]
+    static class P_BankDrawOverLimit
+    {
+        static bool Prefix()
+        {
+            try { return !(Bank.On && G.M && G.M.kredit >= G.M.GetKreditlimit()); }
+            catch (Exception e) { Plugin.Err("Bank.Draw", e); return true; }
         }
     }
 
