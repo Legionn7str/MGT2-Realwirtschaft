@@ -158,6 +158,7 @@ namespace Realwirtschaft
             { "KonzernAbteilungen", new[] { "Konzern-Marketing & Rechtsabteilung", "Corporate marketing & legal" } },
             { "Kostendeckel", new[] { "Kostendeckel (AAAA max. 2 Mrd. $)", "Cost cap (AAAA max $2bn)" } },
             { "Lohnindex", new[] { "Lohnindex (Inflation)", "Wage index (inflation)" } },
+            { "Marktgehaelter", new[] { "Marktgehälter (nach Beruf statt Können)", "Market salaries (by profession, not skill)" } },
             { "KonjunkturStaerke", new[] { "Stärke der Konjunktur", "Economic cycle strength" } },
             { "LohnindexStaerke", new[] { "Stärke des Lohnindex", "Wage index strength" } },
             { "BudgetSkalierung", new[] { "Skalierung der Richtbudgets", "Reference budget scale" } },
@@ -177,7 +178,7 @@ namespace Realwirtschaft
             new[] { "Branche & Medien", "Industry & media", "Messen", "GameAwards", "Streamer", "EchteStreamer", "StreamerImmer", "ESport", "Verfilmungen", "EchteFilmtalente", "ReviewsUndEarlyAccess", "KIWerkzeuge", "FanConvention" },
             new[] { "Studio", "Studio", "Entwicklerteams", "KopierschutzAutomatik", "MehrereTueren", "EngineWarnung", "Controller" },
             new[] { "Sandbox", "Sandbox", "SandboxWissen", "MitarbeiterSkill100" },
-            new[] { "Realismus", "Realism", "Lohnindex", "Kostendeckel", "KonjunkturStaerke", "LohnindexStaerke", "BudgetSkalierung", "EntwicklungszeitSkalierung", "Boersenvolatilitaet", "KatalogVerkaufsSkalierung" },
+            new[] { "Realismus", "Realism", "Marktgehaelter", "Lohnindex", "Kostendeckel", "KonjunkturStaerke", "LohnindexStaerke", "BudgetSkalierung", "EntwicklungszeitSkalierung", "Boersenvolatilitaet", "KatalogVerkaufsSkalierung" },
         };
 
         public static BOpt BoolByKey(string k) => Bools.FirstOrDefault(o => o.Key == k);

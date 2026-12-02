@@ -41,6 +41,43 @@ namespace Realwirtschaft
         /// <summary>Höchstes Richtwert-Budget einer AAAA-Produktion (nominal).</summary>
         public const double MaxDevBudget = 2e9;
 
+        /// <summary>
+        /// Marktgehalt je Beruf relativ zum Branchenschnitt (seit 1.12.7): Game Designer, Programmierer, Grafiker, Sound,
+        /// Bürokräfte, Tester, Techniker (Hardware), Forscher – grob nach US-Gehaltsumfragen der Spielebranche.
+        /// </summary>
+        public static readonly double[] ProfWage = { 1.0, 1.15, 0.9, 0.95, 0.8, 0.55, 1.1, 1.2 };
+
+        /// <summary>
+        /// Monatliches Marktgehalt: Branchenschnitt des Jahres × Beruf, nicht nach Können. Eigenschaften verschieben es etwas
+        /// (wie im Spiel: die meisten +4 %, einige −5 %), Legenden und Stars verdienen das Doppelte, dazu ±8 % je Person.
+        /// </summary>
+        public static int MarketSalary(int beruf, bool[] perks, int legend, string name, double year)
+        {
+            double f = ProfWage[beruf >= 0 && beruf < ProfWage.Length ? beruf : 0];
+            bool star = legend >= 0;
+            if (perks != null)
+            {
+                for (int i = 1; i < perks.Length; i++)
+                {
+                    if (!perks[i]) continue;
+                    switch (i)
+                    {
+                        case 1: star = true; break;
+                        case 14: f *= 1.12; break;
+                        case 15: f *= 1.25; break;
+                        case 18: f *= 0.95 * 1.5; break;
+                        case 19: case 20: case 21: case 22: case 27: f *= 0.95; break;
+                        default: f *= 1.04; break;
+                    }
+                }
+            }
+            if (star) f *= 2.0;
+            int h = 7; if (!string.IsNullOrEmpty(name)) foreach (char ch in name) h = (h * 31 + ch) & 0x7fffffff;
+            f *= 0.92 + (h % 1601) / 10000.0;
+            double month = AvgWage(year) * f / 12.0;
+            return Math.Max(50, (int)(Math.Round(month / 10.0) * 10));
+        }
+
         /// <summary>Durchschnittliches Jahresgehalt in der Spielebranche (für NPC-Kosten).</summary>
         public static double AvgWage(double year)
         {

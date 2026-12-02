@@ -8,6 +8,8 @@ namespace Realwirtschaft
     public class ExtState
     {
         public double LastYearRevenue, PrevYearRevenue;
+        /// <summary>Gehaltsmodell, mit dem die gespeicherten Grundgehälter berechnet sind: 0 = Spiel (Fähigkeiten), 1 = Marktgehalt (seit 1.12.7).</summary>
+        public int WageModel;
 
         // ---------------------------------------------------------- Bilanz-Unterposten (seit 1.2)
         public FinLog Fin = new FinLog();

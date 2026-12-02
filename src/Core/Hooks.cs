@@ -166,6 +166,12 @@ namespace Realwirtschaft
         {
             if (__result <= 0 || !G.Ready || G.M.multiplayer) return;
             try { if (__instance.perks != null && __instance.perks.Length > 0 && __instance.perks[0]) return; } catch { }
+            if (Cfg.MarketWages.Value)
+            {
+                // Marktgehalt nach Beruf und Jahr statt Summe der Fähigkeiten × 10 (seit 1.12.7)
+                try { __result = Econ.MarketSalary(__instance.beruf, __instance.perks, __instance.legend, __instance.myName, G.YearF); return; }
+                catch (Exception e) { Plugin.Err("MarketSalary", e); }
+            }
             __result = Mathf.Max(300, Mathf.RoundToInt((float)(__result * Econ.WageIndex())));
         }
     }
@@ -173,9 +179,20 @@ namespace Realwirtschaft
     [HarmonyPatch(typeof(charArbeitsmarkt), "GetGehalt")]
     static class P_MarketGehalt
     {
-        static void Postfix(ref int __result)
+        static void Postfix(charArbeitsmarkt __instance, ref int __result)
         {
             if (__result <= 0 || !G.Ready || G.M.multiplayer) return;
+            if (Cfg.MarketWages.Value)
+            {
+                try
+                {
+                    int v = Econ.MarketSalary(__instance.beruf, __instance.perks, __instance.legend, __instance.myName, G.YearF);
+                    if (G.M.settings_sandbox && G.M.sandbox_mitarbeiterGehalt > 0f) v = G.M.sandbox_mitarbeiterGehalt > 99f ? 0 : Mathf.RoundToInt(v * G.M.sandbox_mitarbeiterGehalt);
+                    __result = Math.Max(1, v);
+                    return;
+                }
+                catch (Exception e) { Plugin.Err("MarketSalary", e); }
+            }
             __result = Mathf.Max(300, Mathf.RoundToInt((float)(__result * Econ.WageIndex())));
         }
     }

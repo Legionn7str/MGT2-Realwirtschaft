@@ -107,6 +107,7 @@ namespace Realwirtschaft
             Step("Staff.Init", () => Staff.Weekly());
             Step("Stores.AfterLoad", Stores.AfterLoad);
             Step("Controllers.AfterLoad", Controllers.AfterLoad);
+            Step("Staff.AfterLoadWages", Staff.AfterLoadWages);
         }
 
         /// <summary>Bereits vom Markt genommene Spiele der letzten Jahre wandern rückwirkend in den Katalog.</summary>
@@ -164,6 +165,7 @@ namespace Realwirtschaft
             Step("Sync", () => Market.SyncCompanies());
             if (!S.Companies.ContainsKey(G.PlayerId)) Step("Player", () => Market.CreatePlayer());
             Step("Controllers.AfterLoad", Controllers.AfterLoad);
+            Step("Staff.AfterLoadWages", Staff.AfterLoadWages);
         }
 
         public static void Weekly()

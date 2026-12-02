@@ -12,7 +12,7 @@ namespace Realwirtschaft
     {
         public const string GUID = "de.mgt2.realwirtschaft";
         public const string NAME = "Realwirtschaft";
-        public const string VERSION = "1.12.6";
+        public const string VERSION = "1.12.7";
 
         public static Plugin I;
         public static BepInEx.Logging.ManualLogSource Log;
@@ -121,7 +121,7 @@ namespace Realwirtschaft
         public static BOpt Legal;
         public static BOpt Ranking;
 
-        public static BOpt WageIndex;
+        public static BOpt WageIndex, MarketWages;
         public static FOpt WageIndexStrength;
         public static FOpt BudgetScale;
         public static FOpt DevTimeScale;
@@ -206,6 +206,7 @@ namespace Realwirtschaft
             MacroStrength = F(c, "Realismus", "KonjunkturStaerke", 1f, "Wie stark Konjunkturphasen die Verkäufe bewegen (0 = aus, 1 = historisch)", 0f, 2f);
 
             WageIndex = B(c, "Realismus", "Lohnindex", true, "Gehälter entwickeln sich mit der Inflation (früher günstiger, später teurer)");
+            MarketWages = B(c, "Realismus", "Marktgehaelter", true, "Gehälter nach Beruf und Jahr (Durchschnitt der Spielebranche) statt nach der Summe der Fähigkeiten; Lohnindex gilt dann nur für die alte Formel");
             WageIndexStrength = F(c, "Realismus", "LohnindexStaerke", 0.45f, "0 = kein Effekt, 1 = volle Inflation", 0f, 1.5f);
             BudgetScale = F(c, "Realismus", "BudgetSkalierung", 1f, "Skaliert alle Referenzbudgets (1 = realistisch)", 0.1f, 10f);
             DevTimeScale = F(c, "Realismus", "EntwicklungszeitSkalierung", 1f, "Skaliert die Referenz-Entwicklungszeiten", 0.3f, 3f);

@@ -71,6 +71,20 @@ namespace Realwirtschaft
 
         public static double MonthlyPayroll() => Workers.Sum(c => (double)c.GetGehalt());
 
+        /// <summary>
+        /// Beim Laden: Passen die gespeicherten Grundgehälter nicht zum eingestellten Modell (Marktgehalt oder Spielformel),
+        /// werden sie einmal neu berechnet – sonst behielten Leute aus alten Spielständen ihre Gehälter nach Können (seit 1.12.7).
+        /// </summary>
+        public static void AfterLoadWages()
+        {
+            int want = Cfg.MarketWages.Value ? 1 : 0;
+            if (S?.X == null || S.X.WageModel == want) return;
+            int n = 0;
+            foreach (var c in Workers) { try { c.gehalt = c.CalcGehalt(); n++; } catch { } }
+            S.X.WageModel = want;
+            if (n > 0) Plugin.Log.LogInfo($"Gehälter von {n} Mitarbeitern neu berechnet ({(want == 1 ? "Marktgehalt" : "Formel des Spiels")}).");
+        }
+
         static double MarginTTM()
         {
             double rev = Market.PlayerRevenueTTM();

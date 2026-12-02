@@ -324,8 +324,18 @@ namespace Realwirtschaft.UI
         void Salaries(RectTransform c)
         {
             var P = State.S.Staff;
-            UiKit.Para(c, Loc.T($"Lohnindex: Gehaltsforderungen steigen mit der Inflation (derzeit {Econ.WageIndex() * 100:0} % des Niveaus von 2010). Mit dem Gehaltsniveau zahlst du mehr oder weniger als den Markt – das beeinflusst Motivation und Vertrauen.",
-                                $"Wage index: salary demands rise with inflation (currently {Econ.WageIndex() * 100:0}% of the 2010 level). The pay level sets whether you pay above or below market – which affects motivation and trust."), 13);
+            if (Cfg.MarketWages.Value)
+            {
+                UiKit.Para(c, Loc.T($"Marktgehalt: Gehaltsforderungen richten sich nach Beruf und Jahr, nicht nach dem Können (Branchenschnitt derzeit {G.MoneyShort(Econ.AvgWage(G.YearF))} im Jahr). Eigenschaften verschieben das Gehalt etwas, Stars und Legenden verdienen das Doppelte. Mit dem Gehaltsniveau zahlst du mehr oder weniger als den Markt – das beeinflusst Motivation und Vertrauen.",
+                                    $"Market salary: salary demands follow profession and year, not skill (industry average currently {G.MoneyShort(Econ.AvgWage(G.YearF))} a year). Traits shift pay a little, stars and legends earn double. The pay level sets whether you pay above or below market – which affects motivation and trust."), 13);
+                var mk = new System.Text.StringBuilder(Loc.T("Marktgehalt pro Monat: ", "Market salary per month: "));
+                for (int i = 0; i < Staff.ProfNames.Length && i < Econ.ProfWage.Length; i++)
+                    mk.Append((i > 0 ? " · " : "") + L(Staff.ProfNames[i]) + " " + G.MoneyShort(Econ.AvgWage(G.YearF) * Econ.ProfWage[i] / 12));
+                UiKit.Para(c, Tbl.Gray(mk.ToString()), 12);
+            }
+            else
+                UiKit.Para(c, Loc.T($"Lohnindex: Gehaltsforderungen steigen mit der Inflation (derzeit {Econ.WageIndex() * 100:0} % des Niveaus von 2010). Mit dem Gehaltsniveau zahlst du mehr oder weniger als den Markt – das beeinflusst Motivation und Vertrauen.",
+                                    $"Wage index: salary demands rise with inflation (currently {Econ.WageIndex() * 100:0}% of the 2010 level). The pay level sets whether you pay above or below market – which affects motivation and trust."), 13);
             if (_lvl < 0) _lvl = P.Level;
             SliderRow(c, Loc.T("Allgemeines Gehaltsniveau", "General pay level"), 70, 160, (float)(_lvl * 100), true, v => G.Pct(v / 100, 0), v => _lvl = v / 100, 260, 260);
             UiKit.Button(c, Loc.T("Gehaltsniveau übernehmen", "Apply pay level"), () => { Staff.SetLevel(_lvl); Result(null, Loc.T("Gehaltsniveau angepasst.", "Pay level adjusted.")); }, 260, 30);
