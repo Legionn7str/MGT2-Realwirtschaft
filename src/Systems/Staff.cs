@@ -71,6 +71,55 @@ namespace Realwirtschaft
 
         public static double MonthlyPayroll() => Workers.Sum(c => (double)c.GetGehalt());
 
+        // ------------------------------------------------------------------ Gehaltsobergrenze (seit 1.12.8)
+        static bool _noCap;
+        public static bool IsStar(int legend, bool[] perks) => legend >= 0 || (perks != null && perks.Length > 1 && perks[1]);
+
+        /// <summary>
+        /// Deckelt ein Gehalt (Grundgehalt, Bewerberforderung und ausgezahltes Gehalt). Weil auch das Grundgehalt gedeckelt
+        /// ist, fordert niemand über der Grenze eine Erhöhung; Motivation und Vertrauen hängen nur am Gehaltsniveau.
+        /// </summary>
+        public static int ApplyCap(int salary, int legend, bool[] perks)
+        {
+            if (_noCap || salary <= 0 || S?.Staff == null || !P.CapOn) return salary;
+            if (!P.CapStars && IsStar(legend, perks)) return salary;
+            return Math.Min(salary, (int)Math.Round(P.SalaryCap));
+        }
+
+        /// <summary>
+        /// Neue Grenze übernehmen. Wer bisher an der Grenze hing oder jetzt darüber liegt, bekommt sein Grundgehalt direkt
+        /// neu berechnet – so löst auch ein Anheben der Grenze keine Welle von Gehaltsverhandlungen aus.
+        /// </summary>
+        public static void SetCap(bool on, double cap, bool stars)
+        {
+            double oldCap = P.CapOn ? P.SalaryCap : double.MaxValue;
+            P.CapOn = on; P.SalaryCap = G.Clamp(cap, 100, 1e8); P.CapStars = stars;
+            foreach (var c in Workers)
+            {
+                try { if (c.gehalt >= oldCap - 1 || (on && c.gehalt > P.SalaryCap)) c.gehalt = c.CalcGehalt(); } catch { }
+            }
+        }
+
+        /// <summary>Wie viele gerade gedeckelt sind und was das pro Monat spart.</summary>
+        public static void CapEffect(out int capped, out double saved)
+        {
+            capped = 0; saved = 0;
+            var w = Workers.ToList();
+            var paid = w.Select(c => (double)c.GetGehalt()).ToList();
+            _noCap = true;
+            try
+            {
+                for (int i = 0; i < w.Count; i++)
+                {
+                    // ungedeckelt: Grundgehalt neu ohne Grenze, dazu Gehaltsniveau, Tarif usw.
+                    double baseFull = w[i].CalcGehalt();
+                    double full = Math.Max(w[i].GetGehalt(), Cfg.Personnel.Value ? ModifySalary(w[i], (int)baseFull) : baseFull);
+                    if (full > paid[i] + 0.5) { capped++; saved += full - paid[i]; }
+                }
+            }
+            finally { _noCap = false; }
+        }
+
         /// <summary>
         /// Beim Laden: Passen die gespeicherten Grundgehälter nicht zum eingestellten Modell (Marktgehalt oder Spielformel),
         /// werden sie einmal neu berechnet – sonst behielten Leute aus alten Spielständen ihre Gehälter nach Können (seit 1.12.7).

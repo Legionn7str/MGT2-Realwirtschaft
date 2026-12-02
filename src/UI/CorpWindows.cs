@@ -299,6 +299,7 @@ namespace Realwirtschaft.UI
         protected override string Title => Loc.T("Personal & Tarif", "Staff & wages");
         protected override string IconName => "iconPersonal";
         double _lvl = -1;
+        double _cap = -1; bool _capOn = true, _capStars;
         TarifContract _offer; int _years = 2;
         double _wPct = 0.15; int _wMonths = 6; bool _wPromise = true;
         double _kPct = 0.3; int _kMonths = 3;
@@ -339,6 +340,21 @@ namespace Realwirtschaft.UI
             if (_lvl < 0) _lvl = P.Level;
             SliderRow(c, Loc.T("Allgemeines Gehaltsniveau", "General pay level"), 70, 160, (float)(_lvl * 100), true, v => G.Pct(v / 100, 0), v => _lvl = v / 100, 260, 260);
             UiKit.Button(c, Loc.T("Gehaltsniveau übernehmen", "Apply pay level"), () => { Staff.SetLevel(_lvl); Result(null, Loc.T("Gehaltsniveau angepasst.", "Pay level adjusted.")); }, 260, 30);
+            // Gehaltsobergrenze (seit 1.12.8)
+            UiKit.Header(c, Loc.T("Gehaltsobergrenze", "Salary cap"), "iconPersonal");
+            if (_cap < 0) { _cap = P.SalaryCap; _capOn = P.CapOn; _capStars = P.CapStars; }
+            var cr = UiKit.HBox(c, 30, 8);
+            UiKit.Toggle(cr, Loc.T("Obergrenze aktiv", "Cap active"), _capOn, v => _capOn = v, 170);
+            UiKit.Label(cr, Loc.T("Höchstens pro Monat", "At most per month"), 13, 150);
+            UiKit.Input(cr, ((long)_cap).ToString(), v => { if (double.TryParse(v.Replace(".", "").Replace(",", "").Replace("$", "").Replace("€", "").Trim(), out var d) && d > 0) _cap = d; }, 120, 28, "10000", InputField.ContentType.IntegerNumber);
+            UiKit.Toggle(cr, Loc.T("auch für Stars & Legenden", "also for stars & legends"), _capStars, v => _capStars = v, 230);
+            UiKit.Button(cr, Loc.T("Übernehmen", "Apply"), () => { Staff.SetCap(_capOn, _cap, _capStars); _cap = -1; Result(null, Loc.T("Gehaltsobergrenze gespeichert.", "Salary cap saved.")); }, 130, 28);
+            Staff.CapEffect(out int capN, out double capSaved);
+            UiKit.Para(c, Tbl.Gray(P.CapOn
+                ? Loc.T($"Aktiv: höchstens {G.MoneyShort(P.SalaryCap)} pro Monat" + (P.CapStars ? " für alle" : " für normale Mitarbeitende (Stars und Legenden ausgenommen)") + $". Gedeckelt sind gerade {capN}, das spart {G.MoneyShort(capSaved)} pro Monat. Die Grenze gilt ohne Beschwerden: keine Gehaltsforderungen darüber, kein Motivations- oder Vertrauensverlust.",
+                        $"Active: at most {G.MoneyShort(P.SalaryCap)} per month" + (P.CapStars ? " for everyone" : " for regular staff (stars and legends exempt)") + $". Currently capped: {capN}, saving {G.MoneyShort(capSaved)} per month. The cap causes no complaints: no pay demands above it, no loss of motivation or trust.")
+                : Loc.T("Aus: Gehälter werden nicht gedeckelt.", "Off: salaries are not capped.")), 12);
+
             UiKit.Header(c, Loc.T("Nach Beruf", "By profession"), "iconMitarbeiterBeruf");
             for (int i = 0; i < Staff.ProfNames.Length; i++)
             {

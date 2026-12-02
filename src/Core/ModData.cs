@@ -528,6 +528,10 @@ namespace Realwirtschaft
         public int LastNegotiationWeek = -999;
         public double CumulativeRaise = 1.0;
         public List<string> Log = new List<string>();
+        // Gehaltsobergrenze (seit 1.12.8): wirkt ohne Beschwerden, Gehaltsverhandlungen oder Motivationsverlust
+        public bool CapOn = true;
+        public double SalaryCap = 10000;
+        public bool CapStars;               // auch für Stars und Legenden
     }
 
     public class TarifContract
