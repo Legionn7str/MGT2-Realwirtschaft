@@ -157,6 +157,13 @@ namespace Realwirtschaft.UI
                 if (list.Count == 0) return Tbl.Gray(Loc.T("keine", "none"));
                 return string.Join("\n", list.Take(4).Select(a => a.Title + Tbl.Gray(" · " + a.Partner)));
             }, "w:FilmWin:0");
+            if (Magazines.On && !g.inDevelopment) Card(right, Loc.T("Pressespiegel", "Press reviews"), () =>
+            {
+                var r = Magazines.Of(g);
+                if (r == null || r.Scores.Count == 0) return Tbl.Gray(Loc.T("keine Tests", "no reviews"));
+                string d = r.R0 > 0 && r.R0 != r.Avg ? Tbl.Gray(Loc.T($" (ohne Presse {r.R0})", $" (without press {r.R0})")) : "";
+                return $"<b>{Magazines.AvgName(g.date_year)} {r.Avg}</b>" + Loc.T($" aus {r.Scores.Count} Tests", $" from {r.Scores.Count} reviews") + d + "\n" + Tbl.Gray(Magazines.ShortLine(r, 4));
+            }, "press:" + g.myID);
             if (Cfg.ReviewsEA.Value) Card(right, Loc.T("Reviews & Early Access", "Reviews & early access"), () =>
             {
                 try

@@ -424,6 +424,7 @@ namespace Realwirtschaft.UI
                         break;
                     case "game": if (int.TryParse(p[1], out int gid)) Windows.GameInfo.Show(gid); break;
                     case "company": if (int.TryParse(p[1], out int cid)) Windows.Company.Show(cid); break;
+                    case "press": if (int.TryParse(p[1], out int pid)) Windows.Mags.ShowGame(pid); break;
                     case "year": if (int.TryParse(p[1], out int y)) Windows.Overview.ShowYear(y); break;
                     case "week": if (int.TryParse(p[1], out int wk)) Windows.Overview.ShowWeek(wk); break;
                     case "menu": OpenGameMenu(p[1]); break;

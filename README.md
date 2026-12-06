@@ -12,7 +12,7 @@ Seit 1.8 ist die Leiste nach Fragen sortiert. In jedem Menü gliedern blaue Zwis
 | **Konzern** (Tochterfirmen-Symbol) | *Firmen*: Tochterfirmen-Aufträge · Studios gründen · Tochter an die Börse bringen · Vorstand & Führungskräfte · Konzernabteilungen · *Personal*: Personal & Tarif · Belegschaft · *Recht*: Recht & Jugendschutz |
 | **Spiele & Vertrieb** (Spiele-Symbol, seit 1.8) | *Planung*: Releasekalender · *Vertrieb*: PC-Stores · Meine Spiele in den Stores · Eigener Store · *Publishing* (seit 1.13): Publishing-Börse · Meine Publishing-Deals · Externe Fertigung · *Plattformen*: Plattform-Deals & Abodienste · Gamepass-Lizenzen · *Nach dem Release*: Katalog & Updates · Live-Service & Seasons · Steam-Sales · Mod-Support & Workshop · IPs kaufen & verkaufen (Spielmenü) |
 | **Markt & Branche** (Online-Vertrieb-Symbol) | Messen & Ankündigungen · Game Awards · Insolvenzauktionen · Wertungsboni · Genre-Kompass (mit Sandbox-Wissen) |
-| **Fans & Medien** (Messe-Symbol) | *Medien*: Streamer & Let's Plays · Reviews & Early Access · Fan-Convention · *Film & Serien* (seit 1.12): Verfilmungen & Serien · Neue Verfilmung · Kinocharts & Starttermine · Talente · Eigenes Filmstudio & Universen · Filmrechte, Parks & Merch · Filmpreise · *E-Sport*: Übersicht & Weltmarkt · Turniere · Ligen · Szene & Lizenzen · Eigenes Team |
+| **Fans & Medien** (Messe-Symbol) | *Medien*: Streamer & Let's Plays · Reviews & Early Access · Fan-Convention · *Spielemagazine* (seit 1.14): Pressespiegel · Neuerscheinungen & Bestenliste · Magazine & Testseiten · Vorschauen & Titelstorys · *Film & Serien* (seit 1.12): Verfilmungen & Serien · Neue Verfilmung · Kinocharts & Starttermine · Talente · Eigenes Filmstudio & Universen · Filmrechte, Parks & Merch · Filmpreise · *E-Sport*: Übersicht & Weltmarkt · Turniere · Ligen · Szene & Lizenzen · Eigenes Team |
 | **Produktion** (Grafikstudio-Symbol) | *Studio* (seit 1.9): Entwicklerteams · Räume den Teams zuordnen · Kopierschutz kaufen · Anti-Cheat kaufen · *Auslagerung*: Übersicht & Kosten · Dienstleister-Markt · Laufende Aufträge · Server & Live-Betrieb · Tochterstudios helfen mit · IP-Aufträge an Fremdstudios · Support & Fanshop · Werbeagenturen · Alle Verträge · *Hardware* (seit 1.11): Eigene Controller · Neuen Controller entwickeln · *Technik*: KI-Werkzeuge |
 | **Halbleiter** (CPU-Symbol) | Übersicht der Chipsparte · Meine Chips · Neuer Chip-Entwurf · Fertigung & Fabriken · Absatz, Konsolen & Verträge · Lizenzen |
 
@@ -466,6 +466,27 @@ Die Rechnung zeigt sofort, was bei Unterschrift fällig ist, Umsatz- und Ergebni
 
 **Freies Remaster** – Beim Remaster sind Genre, Subgenre, Thema, Subthema, Zielgruppe, Größe, Spieltyp, alle Design-Regler und die Gameplay-Features frei änderbar wie bei einem neuen Spiel. Gesperrt bleibt nur, was du noch nicht erforscht hast. Handy- und Arcade-Remaster behalten ihren Spieltyp.
 
+## 58. Echte Spielemagazine und Pressespiegel (seit 1.14)
+Jedes Spiel wird zum Release von echten Magazinen und Testseiten getestet – je nach Jahr und Plattform. 37 Stück von 1976 bis heute, unter anderem:
+- **Deutschland:** TeleMatch, Happy Computer, ASM, Power Play, PC Games, PC Player, Maniac, GameStar
+- **Großbritannien:** C+VG, Crash, Zzap!64, Your Sinclair, Mean Machines, Amiga Power, Edge, PC Gamer, Eurogamer, Pocket Gamer
+- **USA:** Creative Computing, Compute!, Electronic Games, Computer Gaming World, Nintendo Power, EGM, GamePro, Game Informer, Next Generation, GameSpot, IGN, PlayStation Magazine, Destructoid, Polygon
+- **Frankreich und Japan:** Tilt, Joystick, Jeuxvideo.com, Gamekult, Famitsu
+
+Jedes Magazin testet nur die Plattformen, über die es berichtet (Crash nur ZX Spectrum, Zzap!64 nur C64 und Amiga, GameStar nur PC, Nintendo Power nur Nintendo). Jedes wertet auf seiner eigenen Skala: Prozent, 10 Punkte, Sterne, 20 Punkte, ASMs 12 Punkte oder Famitsus vier Tester mit je 10 Punkten. Dazu kommen Strenge (Edge, Amiga Power und Gamekult sind berüchtigt) und Vorlieben: Famitsu mag Rollenspiele und japanische Konsolen, Computer Gaming World Strategie, IGN Shooter und Blockbuster, Edge kleine, ideenreiche Spiele statt Fortsetzungen. Heimische Magazine haben einen kleinen Heimvorteil.
+
+**Mehrere Wertungen, ein Durchschnitt:** Der Durchschnitt aller Tests wird die Wertung des Spiels (bis 1998 „Pressespiegel“, 1999–2000 GameRankings, ab 2001 Metascore). Er bestimmt Verkäufe, Awards und alles Weitere. Meist liegt er wenige Punkte neben der Grundwertung; Genre und Plattformen entscheiden, wer testet und wie wohlwollend. Wie viele testen, hängt von Größe, Hype und Plattformen ab – ein AAA-Spiel bekommt fast alle, ein kleines Spiel nur einige (mindestens zwei, eigene Spiele drei).
+
+**Fenster** unter **Fans & Medien → Spielemagazine**:
+- **Pressespiegel:** alle Einzelwertungen mit Originalskala, Wert auf 100, Fazit, Auszeichnungen (Famitsu Platin/Gold/Silber, Zzap!64 Sizzler und Gold Medal, Crash Smash, Editor's Choice …) und die Gründe. Dazu positiv/gemischt/negativ und wie stark die Presse die Wertung gegenüber der Grundwertung hebt oder senkt.
+- **Neuerscheinungen & Bestenliste:** alle Spiele aller Firmen der letzten Monate, des Jahres oder aller Zeiten, sortierbar.
+- **Magazine & Testseiten:** Zeitraum, Plattformen, Skala, Haltung, Vorlieben, Reichweite und wie jedes Magazin deine Spiele bisher gewertet hat.
+- **Vorschauen & Titelstorys:**
+  - Eine exklusive Vorschau je Spiel in Entwicklung bringt Hype, ein wohlwollenderes Magazin und bessere Cover-Chancen. Andere Print-Magazine im selben Land sind dann verschnupft.
+  - Jeden Monat wählen die Print-Magazine ihre Titelstory aus angekündigten Spielen mit viel Hype und frischen Hits. Ein Cover bringt Hype.
+
+Im Review-Fenster des Spiels steht „Ø aus n Tests“, der Knopf **Pressespiegel** öffnet die Einzelwertungen. Auch die Spiel-Details zeigen den Pressespiegel. Spiele aus der Zeit vor der Mod bekommen einen passend nachgebauten Pressespiegel.
+
 ## Version 1.10: Fehlerbehebungen
 - **Knopf „Details“ im Umsatzfenster**: Das Fenster hat nur Symbol-Knöpfe, deshalb fehlte der Knopf. Jetzt sitzt links neben dem Haken ein Info-Knopf, der die Spiel-Details öffnet.
 - **Laufzeit bei Eigenkapital** (Finanzierungsrunden → Investieren): Der Regler wird nicht mehr angezeigt, weil Anteile unbefristet gelten.
@@ -530,6 +551,7 @@ Im **Mehrspielermodus** ist der Mod inaktiv.
 - Neu in 1.11 (beide Vorgabe an): `Systeme/BankErweitert` und `Studio/Controller`. `Systeme/PlattformenFlexibel` erlaubt jetzt bis zu 16 Plattformen.
 - 1.12: keine neue Option – Film & Serien gehört zu `Systeme/Verfilmungen`.
 - Neu in 1.13 (alle Vorgabe an): `Systeme/PublishingBoerse`, `Studio/ExterneFertigung` und `Studio/RemasterFrei`.
+- Neu in 1.14 (Vorgabe an): `Systeme/Spielemagazine`.
 
 ## Selbst bauen
 ```bash

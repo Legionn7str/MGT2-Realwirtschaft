@@ -142,6 +142,14 @@ namespace Realwirtschaft.UI
             var fans = new List<KeyValuePair<string, Action>> { H("Medien", "Media") };
             if (Cfg.Streamers.Value) fans.Add(E("Streamer & Let's Plays", "Streamers & let's plays", W(Windows.Industry, 5)));
             if (Cfg.ReviewsEA.Value) fans.Add(E("Reviews & Early Access", "Reviews & early access", W(Windows.Media, 1)));
+            if (Cfg.MagazinesOpt.Value)
+            {
+                fans.Add(H("Spielemagazine", "Game magazines"));
+                fans.Add(E("Pressespiegel", "Press reviews", W(Windows.Mags, 0)));
+                fans.Add(E("Neuerscheinungen & Bestenliste", "New releases & charts", W(Windows.Mags, 1)));
+                fans.Add(E("Magazine & Testseiten", "Magazines & review sites", W(Windows.Mags, 2)));
+                fans.Add(E("Vorschauen & Titelstorys", "Previews & cover stories", W(Windows.Mags, 3)));
+            }
             if (Cfg.Conventions.Value) fans.Add(E("Fan-Convention", "Fan convention", W(Windows.Media, 3)));
             if (Cfg.Adaptations.Value)
             {

@@ -38,6 +38,7 @@ namespace Realwirtschaft
         public ControllerState Ctrl = new ControllerState();
         public FilmState Film = new FilmState();   // seit 1.11: eigene Controller
         public PubState Pub = new PubState();      // seit 1.13: Publishing-Börse, externe Fertigung
+        public MagState Mags = new MagState();     // seit 1.14: echte Spielemagazine
 
         // ---------------------------------------------------------- Konjunktur
         public double Demand = 1.0;

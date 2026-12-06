@@ -12,7 +12,7 @@ namespace Realwirtschaft
     {
         public const string GUID = "de.mgt2.realwirtschaft";
         public const string NAME = "Realwirtschaft";
-        public const string VERSION = "1.13.0";
+        public const string VERSION = "1.14.0";
 
         public static Plugin I;
         public static BepInEx.Logging.ManualLogSource Log;
@@ -99,6 +99,7 @@ namespace Realwirtschaft
         public static BOpt WeeklyBundle, SteamSalesOpt, ModSupportOpt, ShortSelling, SubIpo;
         public static BOpt DevTeams, CopyProtectAuto, MultiDoor, EngineWarn, CtrlDev;
         public static BOpt PubExchange, ExtPress, RemasterFree;
+        public static BOpt MagazinesOpt;
         public static BOpt SubsidiaryControl;
         public static BOpt Funding;
         public static BOpt GamePassDeals;
@@ -202,6 +203,7 @@ namespace Realwirtschaft
             PubExchange = B(c, "Systeme", "PublishingBoerse", true, "Publishing-Börse: alle Spiele, die du als Publisher übernehmen kannst (fertige Angebote, Pitches in Entwicklung, Neuauflagen), mit Details, Prognose, Gutachten, Bieterkampf und vielen Vertragsoptionen; Ruf als Publisher, Indie-Label, Studiokauf und Bilanz je Deal");
             ExtPress = B(c, "Studio", "ExterneFertigung", true, "Externe Fertigung: Ein Presswerk hält den Box-Bestand deiner Spiele passend zur Nachfrage – ohne Produktionsraum und Lager, gegen einen Aufschlag auf die Herstellkosten");
             RemasterFree = B(c, "Studio", "RemasterFrei", true, "Remaster frei gestalten: Genre, Subgenre, Thema, Zielgruppe, Größe, Spieltyp und alle Design-Regler lassen sich beim Remaster ändern");
+            MagazinesOpt = B(c, "Systeme", "Spielemagazine", true, "Echte Spielemagazine und Testseiten (Famitsu, Edge, GameStar, IGN …) testen jedes Spiel; ihr Durchschnitt wird die Wertung. Dazu exklusive Vorschauen und Titelstorys");
             CtrlDev = B(c, "Studio", "Controller", true, "Eigene Controller in der Hardwareabteilung entwickeln (Gamepad, Arcade-Stick, Lenkrad, Motion- und Pro-Controller) und an die Nutzer einer Plattform verkaufen");
             MultiDoor = B(c, "Studio", "MehrereTueren", true, "Bis zu vier Türen pro Raum (im Tür-Modus des Raumbaus: Klick setzt weitere Tür, Klick auf eine Tür entfernt sie)");
             SubIpo = B(c, "Systeme", "TochterBoersengang", true, "Tochterfirmen an die Börse bringen: Anteile verkaufen, Mehrheit behalten, Minderheitsaktionäre bekommen ihren Gewinnanteil");

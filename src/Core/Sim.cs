@@ -287,6 +287,7 @@ namespace Realwirtschaft
             Step("Modding.Monthly", Modding.Monthly);
             Step("Shorts.Monthly", ShortSelling.Monthly);
             Step("Publishing.Monthly", Publishing.Monthly);
+            Step("Magazines.Monthly", Magazines.Monthly);
             Step("Installments", Funding.InstallmentsMonthly);
             Step("SubIpo.Monthly", SubIpo.Monthly);
             if (Cfg.StockMarket.Value) Step("Deals", Market.CheckHistoricalDeals);

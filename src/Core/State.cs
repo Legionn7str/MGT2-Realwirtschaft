@@ -39,6 +39,7 @@ namespace Realwirtschaft
             try { Controllers.ResetCaches(); } catch { }
             try { Bank.ResetCaches(); } catch { }
             try { Publishing.ResetCaches(); } catch { }
+            try { Magazines.ResetCaches(); } catch { }
         }
 
         public static void NewGame(bool fresh = false)

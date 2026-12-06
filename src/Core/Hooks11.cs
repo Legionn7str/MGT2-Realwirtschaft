@@ -1,5 +1,7 @@
 using System;
+using System.Linq;
 using HarmonyLib;
+using Realwirtschaft.UI;
 using UnityEngine;
 using UnityEngine.UI;
 
@@ -91,5 +93,91 @@ namespace Realwirtschaft
         }
 
         static void SetOn(GameObject go) { var b = go ? go.GetComponent<Button>() : null; if (b) b.interactable = true; }
+    }
+
+    // ======================================================================= Echte Spielemagazine (seit 1.14)
+
+    /// <summary>Nach der Wertung zum Release: Die Magazine testen, ihr Durchschnitt wird die Wertung des Spiels.</summary>
+    [HarmonyPatch(typeof(gameScript), "CalcReview")]
+    static class P_MagReview
+    {
+        static void Prefix(gameScript __instance, bool entwicklungsbericht, out bool __state)
+        {
+            __state = !entwicklungsbericht && __instance && __instance.reviewTotal <= 0;
+        }
+
+        static void Postfix(gameScript __instance, bool __state)
+        {
+            if (!__state || !Magazines.On || !__instance || __instance.reviewTotal <= 0) return;
+            try { Magazines.OnReview(__instance); } catch (Exception e) { Plugin.Err("Magazines.Review", e); }
+        }
+    }
+
+    /// <summary>Review-Fenster des Spiels: „Ø aus n Tests“ und ein Knopf zum Pressespiegel.</summary>
+    [HarmonyPatch(typeof(Menu_Review), "Init", new[] { typeof(gameScript) })]
+    static class P_MagReviewMenu
+    {
+        const string Name = "RW_PressReview";
+
+        static void Postfix(Menu_Review __instance, gameScript s_)
+        {
+            try
+            {
+                var m = __instance; if (!m) return;
+                var ex = m.GetComponentsInChildren<Transform>(true).FirstOrDefault(x => x.name == Name);
+                Magazines.Result r = null;
+                if (Magazines.On && s_ && !s_.typ_bundle && !s_.typ_bundleAddon) r = Magazines.Of(s_);
+                if (r == null || r.Scores.Count == 0) { if (ex) ex.gameObject.SetActive(false); return; }
+
+                if (!s_.retro && m.uiObjects != null && m.uiObjects.Length > 13 && m.uiObjects[13])
+                {
+                    var t = m.uiObjects[13].GetComponent<Text>();
+                    if (t) t.text = Loc.T($"Ø aus {r.Scores.Count} Tests", $"avg. of {r.Scores.Count} reviews");
+                }
+                // Folgefenster (Auftragsabrechnung, Gamepass-Frage) nicht überspringen
+                bool follow = false;
+                try { var tr = Traverse.Create(m); follow = tr.Field("showContractAbrechnung").GetValue<bool>() || tr.Field("showGamePassFrage").GetValue<bool>(); } catch { }
+                if (follow) { if (ex) ex.gameObject.SetActive(false); return; }
+
+                GameObject go = ex ? ex.gameObject : null;
+                if (!go)
+                {
+                    Button orig = null; float best = 0;
+                    foreach (var b in m.GetComponentsInChildren<Button>(true))
+                    {
+                        if (!b.gameObject.activeInHierarchy) continue;
+                        bool close = false;
+                        for (int i = 0; i < b.onClick.GetPersistentEventCount(); i++) if (b.onClick.GetPersistentMethodName(i) == "BUTTON_Close") close = true;
+                        if (!close) continue;
+                        var tx = b.GetComponentInChildren<Text>(true);
+                        if (!tx || string.IsNullOrEmpty(tx.text)) continue;
+                        var rc = ((RectTransform)b.transform).rect; float area = rc.width * rc.height;
+                        if (area > best) { best = area; orig = b; }
+                    }
+                    if (!orig) { Plugin.Log.LogWarning("Pressespiegel: kein beschrifteter Schließen-Knopf im Review-Fenster – Pressespiegel über Fans & Medien."); return; }
+                    var o = (RectTransform)orig.transform;
+                    var parent = (RectTransform)o.parent;
+                    go = UnityEngine.Object.Instantiate(orig.gameObject, parent, false);
+                    go.name = Name;
+                    UiKit.Strip(go);
+                    var lbl = go.GetComponentInChildren<Text>(true);
+                    string text = Loc.T("Pressespiegel", "Press reviews");
+                    if (lbl) { lbl.supportRichText = true; lbl.text = text; }
+                    UiKit.Tooltip(go, Loc.T("Alle Einzelwertungen der Magazine und Testseiten (Realwirtschaft)", "All individual scores from magazines and review sites (Realwirtschaft)"));
+                    PlatButton.Place(o, (RectTransform)go.transform, parent, lbl, text, "Pressespiegel");
+                }
+                go.SetActive(true);
+                var btn = go.GetComponent<Button>();
+                btn.onClick = new Button.ButtonClickedEvent();
+                var g = s_; int id = g.myID;
+                btn.onClick.AddListener(() =>
+                {
+                    G.Sound(3);
+                    try { m.reviewTotalLerp = g.reviewTotal; m.BUTTON_Close(); Windows.Mags.ShowGame(id); } catch (Exception e) { Plugin.Err("Pressespiegel", e); }
+                });
+                btn.interactable = true;
+            }
+            catch (Exception e) { Plugin.Err("Magazines.Menu", e); }
+        }
     }
 }

@@ -119,4 +119,31 @@ namespace Realwirtschaft
         public bool SuccessChecked;
         public List<string> Log = new List<string>();
     }
+
+    // ======================================================================= Version 1.14: Spielemagazine
+
+    /// <summary>Echte Spielemagazine: gespeicherte Pressespiegel, exklusive Vorschauen, Titelstorys.</summary>
+    public class MagState
+    {
+        public Dictionary<int, MagRec> Recs = new Dictionary<int, MagRec>();       // Spiel-ID → Pressespiegel
+        public Dictionary<int, int> Previews = new Dictionary<int, int>();         // Spiel-ID → Magazin mit exklusiver Vorschau
+        public List<MagCover> Covers = new List<MagCover>();
+        public int LastCoverMonth = -1;
+        public int PruneYear;
+    }
+
+    public class MagRec
+    {
+        public int R0;                      // Wertung des Spiels ohne Presse
+        public int Avg;                     // Durchschnitt der Tests (= neue Wertung)
+        public int Week;
+        public string S = "";               // "Id=Wertung;…", Famitsu "13=9-9-8-9"
+    }
+
+    public class MagCover
+    {
+        public int Week, MagId, GameId;
+        public string Title = "";
+        public bool Mine;
+    }
 }
