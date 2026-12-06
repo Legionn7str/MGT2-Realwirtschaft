@@ -37,6 +37,7 @@ namespace Realwirtschaft
         public BankState Bank = new BankState();               // seit 1.11: erweiterte Bank
         public ControllerState Ctrl = new ControllerState();
         public FilmState Film = new FilmState();   // seit 1.11: eigene Controller
+        public PubState Pub = new PubState();      // seit 1.13: Publishing-Börse, externe Fertigung
 
         // ---------------------------------------------------------- Konjunktur
         public double Demand = 1.0;

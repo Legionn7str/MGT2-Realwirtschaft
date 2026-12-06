@@ -113,6 +113,14 @@ namespace Realwirtschaft.UI
                 games.Add(E("Meine Spiele in den Stores", "My games in the stores", W(Windows.Industry, 1)));
                 games.Add(E("Eigener Store", "Own store", W(Windows.Industry, 2)));
             }
+            if (Cfg.PubExchange.Value || Cfg.ExtPress.Value) games.Add(H("Publishing", "Publishing"));
+            if (Cfg.PubExchange.Value)
+            {
+                games.Add(E("Publishing-Börse", "Publishing exchange", W(Windows.Publishing, 0)));
+                games.Add(E("Meine Publishing-Deals", "My publishing deals", W(Windows.Publishing, 2)));
+            }
+            if (Cfg.ExtPress.Value) games.Add(E("Externe Fertigung (Presswerk)", "External manufacturing (pressing plant)", W(Windows.Publishing, 4)));
+            games.Add(H("Plattformen", "Platforms"));
             games.Add(E("Plattform-Deals & Abodienste", "Platform deals & subscriptions", W(Windows.Platforms)));
             games.Add(E("Gamepass-Lizenzen", "Game pass licensing", W(Windows.Pass)));
             games.Add(H("Nach dem Release", "After release"));

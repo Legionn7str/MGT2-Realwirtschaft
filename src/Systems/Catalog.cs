@@ -67,6 +67,20 @@ namespace Realwirtschaft
             return e;
         }
 
+        public static double BaseRateOf(gameScript g) => BaseRate(g);
+
+        /// <summary>Neuauflage (seit 1.13): Das Spiel wechselt als eigenes Katalogspiel zu dir, läuft auf heutigen Plattformen und startet mit Rückenwind.</summary>
+        public static CatalogEntry Rerelease(gameScript g, int boostWeeks, double boost)
+        {
+            if (!S.Catalog.TryGetValue(g.myID, out var e)) { e = NewEntry(g, false); S.Catalog[g.myID] = e; }
+            e.Npc = false; e.Withdrawn = false; e.Rerelease = true;
+            e.SinceWeek = G.Now; e.PriceTier = 1;
+            e.BaseRate = Math.Max(e.BaseRate, BaseRate(g));
+            e.PriceBase = (long)Econ.RetailPrice(G.Year);
+            e.BoostUntil = G.Now + boostWeeks; e.BoostFactor = boost;
+            return e;
+        }
+
         static double BaseRate(gameScript g)
         {
             double q = 0.3 + Math.Pow(Math.Max(0, g.reviewTotal) / 100.0, 1.5) * 1.2;
@@ -104,7 +118,7 @@ namespace Realwirtschaft
                 double age = (G.Now - e.SinceWeek) / 48.0;
                 double hl = 1.0 + Math.Max(0, g.reviewTotal) / 100.0 * 3.0;
                 double decay = Math.Pow(0.5, age / hl);
-                double alive = PlatformFactor(g);
+                double alive = e.Rerelease ? 1.0 : PlatformFactor(g);
                 int tier = Mathf.Clamp(e.PriceTier, 0, 2);
                 double units = e.BaseRate * decay * alive * TierUnits[tier];
                 if (e.SaleUntil >= G.Now) units *= 2 + e.SaleDiscount * 8;

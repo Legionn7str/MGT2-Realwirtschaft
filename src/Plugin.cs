@@ -12,7 +12,7 @@ namespace Realwirtschaft
     {
         public const string GUID = "de.mgt2.realwirtschaft";
         public const string NAME = "Realwirtschaft";
-        public const string VERSION = "1.12.8";
+        public const string VERSION = "1.13.0";
 
         public static Plugin I;
         public static BepInEx.Logging.ManualLogSource Log;
@@ -98,6 +98,7 @@ namespace Realwirtschaft
         public static BOpt FlexPlatforms;
         public static BOpt WeeklyBundle, SteamSalesOpt, ModSupportOpt, ShortSelling, SubIpo;
         public static BOpt DevTeams, CopyProtectAuto, MultiDoor, EngineWarn, CtrlDev;
+        public static BOpt PubExchange, ExtPress, RemasterFree;
         public static BOpt SubsidiaryControl;
         public static BOpt Funding;
         public static BOpt GamePassDeals;
@@ -198,6 +199,9 @@ namespace Realwirtschaft
             DevTeams = B(c, "Studio", "Entwicklerteams", true, "Interne Entwicklerteams: Räume (Entwicklung, Grafik, Sound, Motion Capture, QA) einem Team zuordnen – startet das Team ein Spiel, kaufen die Räume selbst alle Pakete und wechseln danach ins Polishing (QA zuerst Bugfixing)");
             CopyProtectAuto = B(c, "Studio", "KopierschutzAutomatik", true, "Neuer Kopierschutz bzw. neues Anti-Cheat: Kauffenster öffnet sich sofort, nach dem Kauf wird es in alle Spiele in Entwicklung eingebaut");
             EngineWarn = B(c, "Studio", "EngineWarnung", true, "Hinweis, wenn ein Spiel in Entwicklung veraltete Engine-Features nutzt, mit Umstellung auf die neuesten Features der Engine (Spiel-Details)");
+            PubExchange = B(c, "Systeme", "PublishingBoerse", true, "Publishing-Börse: alle Spiele, die du als Publisher übernehmen kannst (fertige Angebote, Pitches in Entwicklung, Neuauflagen), mit Details, Prognose, Gutachten, Bieterkampf und vielen Vertragsoptionen; Ruf als Publisher, Indie-Label, Studiokauf und Bilanz je Deal");
+            ExtPress = B(c, "Studio", "ExterneFertigung", true, "Externe Fertigung: Ein Presswerk hält den Box-Bestand deiner Spiele passend zur Nachfrage – ohne Produktionsraum und Lager, gegen einen Aufschlag auf die Herstellkosten");
+            RemasterFree = B(c, "Studio", "RemasterFrei", true, "Remaster frei gestalten: Genre, Subgenre, Thema, Zielgruppe, Größe, Spieltyp und alle Design-Regler lassen sich beim Remaster ändern");
             CtrlDev = B(c, "Studio", "Controller", true, "Eigene Controller in der Hardwareabteilung entwickeln (Gamepad, Arcade-Stick, Lenkrad, Motion- und Pro-Controller) und an die Nutzer einer Plattform verkaufen");
             MultiDoor = B(c, "Studio", "MehrereTueren", true, "Bis zu vier Türen pro Raum (im Tür-Modus des Raumbaus: Klick setzt weitere Tür, Klick auf eine Tür entfernt sie)");
             SubIpo = B(c, "Systeme", "TochterBoersengang", true, "Tochterfirmen an die Börse bringen: Anteile verkaufen, Mehrheit behalten, Minderheitsaktionäre bekommen ihren Gewinnanteil");

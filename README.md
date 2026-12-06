@@ -10,7 +10,7 @@ Seit 1.8 ist die Leiste nach Fragen sortiert. In jedem Menü gliedern blaue Zwis
 | **Übersicht** (Statistik-Symbol, seit 1.8) | Cockpit: was ansteht · Wochenberichte · Jahresbilanzen (Archiv) · Spiel-Details · Features dieses Spielstands |
 | **Finanzen** (Aktien-Symbol) | *Börse*: Aktienmarkt · Mein Depot & Leerverkäufe · CEOs & Vorstände · Wirtschaftsnachrichten · *Kapital*: Meine Firma an der Börse · Finanzierungsrunden · Bank & Kredite · Prognose, Rating & Anleihen · Crowdfunding & Publishing · *Staat & Markt*: Steuern · Branchenranking & Konjunktur |
 | **Konzern** (Tochterfirmen-Symbol) | *Firmen*: Tochterfirmen-Aufträge · Studios gründen · Tochter an die Börse bringen · Vorstand & Führungskräfte · Konzernabteilungen · *Personal*: Personal & Tarif · Belegschaft · *Recht*: Recht & Jugendschutz |
-| **Spiele & Vertrieb** (Spiele-Symbol, seit 1.8) | *Planung*: Releasekalender · *Vertrieb*: PC-Stores · Meine Spiele in den Stores · Eigener Store · Plattform-Deals & Abodienste · Gamepass-Lizenzen · *Nach dem Release*: Katalog & Updates · Live-Service & Seasons · Steam-Sales · Mod-Support & Workshop · IPs kaufen & verkaufen (Spielmenü) |
+| **Spiele & Vertrieb** (Spiele-Symbol, seit 1.8) | *Planung*: Releasekalender · *Vertrieb*: PC-Stores · Meine Spiele in den Stores · Eigener Store · *Publishing* (seit 1.13): Publishing-Börse · Meine Publishing-Deals · Externe Fertigung · *Plattformen*: Plattform-Deals & Abodienste · Gamepass-Lizenzen · *Nach dem Release*: Katalog & Updates · Live-Service & Seasons · Steam-Sales · Mod-Support & Workshop · IPs kaufen & verkaufen (Spielmenü) |
 | **Markt & Branche** (Online-Vertrieb-Symbol) | Messen & Ankündigungen · Game Awards · Insolvenzauktionen · Wertungsboni · Genre-Kompass (mit Sandbox-Wissen) |
 | **Fans & Medien** (Messe-Symbol) | *Medien*: Streamer & Let's Plays · Reviews & Early Access · Fan-Convention · *Film & Serien* (seit 1.12): Verfilmungen & Serien · Neue Verfilmung · Kinocharts & Starttermine · Talente · Eigenes Filmstudio & Universen · Filmrechte, Parks & Merch · Filmpreise · *E-Sport*: Übersicht & Weltmarkt · Turniere · Ligen · Szene & Lizenzen · Eigenes Team |
 | **Produktion** (Grafikstudio-Symbol) | *Studio* (seit 1.9): Entwicklerteams · Räume den Teams zuordnen · Kopierschutz kaufen · Anti-Cheat kaufen · *Auslagerung*: Übersicht & Kosten · Dienstleister-Markt · Laufende Aufträge · Server & Live-Betrieb · Tochterstudios helfen mit · IP-Aufträge an Fremdstudios · Support & Fanshop · Werbeagenturen · Alle Verträge · *Hardware* (seit 1.11): Eigene Controller · Neuen Controller entwickeln · *Technik*: KI-Werkzeuge |
@@ -427,6 +427,45 @@ Eigenes Fenster unter **Fans & Medien → Film & Serien** mit sieben Reitern: Pr
 - **Filmpreise**: Golden Globes (Januar), Annie Awards (Februar, ab 1992), Oscars und Goldene Himbeere (März), Emmys (September) mit echten Kategorien – Bester Film, Regie, adaptiertes Drehbuch, Hauptrolle, Animationsfilm, visuelle Effekte, Serien. Preise bringen IP-Punkte, Ansehen, Ruf fürs Studio und machen Talente bekannter; die Goldene Himbeere kostet IP-Punkte.
 - **Bilanz**: Lizenzgebühren, Beteiligungen, Soundtracks und Parks unter „Lizenzen“, Merch unter „Merchandise“, Kampagnen unter „Marketing & Support“, das eigene Filmstudio (Kino, Verwertung, Serienverkäufe, Budgets, Gagen, Gemeinkosten) unter „Sonstiges“ mit Aufschlüsselung.
 
+## 57. Publishing-Börse, externe Fertigung und freies Remaster (seit 1.13)
+Eigenes Fenster unter **Spiele & Vertrieb → Publishing** mit sechs Reitern: Börse, Vertrag, Meine Deals, Bilanz je Deal, Fertigung, Ruf & Label.
+
+**Börse** – alle Spiele, die du gerade als Publisher übernehmen kannst, filterbar nach Art, Größe und Genre, sortierbar nach Wertung, Forderung, Prognose, Frist und Mitbietern:
+- **Fertige Spiele** reiner Entwicklerstudios (die Angebote des Spiels, jetzt bis zu 8 im Jahr statt Studiostufe ÷ 2 + 1, einstellbar).
+- **Pitches**: Spiele, die gerade entstehen. Früh unterschrieben billiger, aber unsicherer.
+- **Neuauflagen**: alte Spiele, deren Rechteinhaber geschlossen hat. Die Rechte kaufst du vom Insolvenzverwalter, das Spiel kommt mit Schub zurück in den Katalog.
+
+**Vertrag** – links alle Details zu Spiel und Studio: Genre- und Themen-Passung mit Trend, Zielgruppe, Marke und Bekanntheit, Plattformen mit aktiven Nutzern, Konkurrenz im Genre, Verkaufsprognose aus vergleichbaren Spielen dieses Spielstands, die bisherigen Spiele des Studios und eure gemeinsame Bilanz. Rechts dein Angebot:
+1. **Vorschuss mit Verrechnung** oder klassische Garantie.
+2. **Gestaffelte Beteiligung**: ab 50–200 % der Prognose +5, +10 oder +15 Punkte für das Studio.
+3. **Laufzeit der Rechte**: 3, 5, 7, 10 Jahre oder unbefristet; kurz vor Ablauf verlängern oder die Rechte gehen zurück.
+4. **Option** auf das nächste Spiel des Studios – auch Nachfolger. Kommt es, liegt es exklusiv in deiner Börse.
+5. **Marketing-Zusage** (bis 25 % der Umsatzprognose) als Hype zum Start. Gehaltene Zusagen heben deinen Ruf.
+6. **Vertrieb und Plattformen**: Box und Digital selbst wählen, Ports beim Studio bestellen (auch nach dem Start).
+7. **Marke mitkaufen**: Nachfolger, Remaster und Ports gehören dir.
+8. **Pitches mitfinanzieren**: Budget in drei Raten (Unterschrift, Alpha, Fertigstellung), Zusatzbudget und Zusatzzeit für mehr Qualität, Weltpremiere auf der nächsten Show oder Pressemeldung. Zur Alpha entscheidest du über den Fortgang; Abbrechen kostet 10 % des Restbudgets.
+9. **Gutachten** (≈ 0,6 % der Umsatzprognose): echte Wertung, Fehlerstand und Hit- oder Flop-Risiko.
+10. **Bieterkampf mit Frist**: NPC-Publisher bieten mit. Liegt dein Angebot bei Fristende nicht vorn, unterschreibt ein anderer.
+
+Die Rechnung zeigt sofort, was bei Unterschrift fällig ist, Umsatz- und Ergebnisspanne, Gewinnschwelle und die Chance auf Zustimmung. „Forderung übernehmen“ setzt den Vorschuss passend. Zu niedrige Angebote verderben die Stimmung; nach mehreren Absagen bricht das Studio ab.
+
+**Meine Deals** – Pitches in Arbeit (Fortschritt, Raten, Ankündigung, Abbruch), fertige Spiele zum Veröffentlichen, laufende Verträge mit Recoup-Stand, Ports, Verlängerung und Studiokauf.
+
+**Bilanz je Deal** (14.) – Vorschuss, Beteiligung, Marketing/Ports/Marke, Herstellung, Umsatz, ROI und Ergebnis jedes Vertrags. Auch Verträge über das Angebotsmenü des Spiels zählen mit.
+
+**Ruf & Label** (11.):
+- Faire Verträge, pünktliche Zahlungen und Erfolge heben deinen Ruf als Publisher, Absagen, Abbrüche und Flops senken ihn.
+- Guter Ruf senkt die Forderungen und gibt dir einige Wochen Vorsprung vor Mitbietern. Ab 70 kommen +2 Angebote im Jahr, ab 85 nochmals +2.
+- Ab Ruf 60 und zwei veröffentlichten Deals gründest du ein **Indie-Label**. Es bringt +3 Angebote, kleine Studios verlangen 7 % weniger und ihre Spiele starten mit mehr Hype.
+
+**Studio kaufen** (12.) – Nach einem Erfolg bietet dir das Studio den Kauf an, 5–15 % unter Firmenwert je nach Ruf. Börsennotierte Studios kaufst du über die Börse.
+
+**Externe Fertigung** – Ein Presswerk füllt nach jedem Wochenverkauf den Box-Bestand deiner Spiele auf: Vorbestellungen plus die Nachfrage der nächsten 1–6 Wochen, auf Wunsch auch Deluxe- und Collector's-Editionen. Du brauchst weder Produktionsraum noch Lager.
+- Kosten: Herstellkosten des Spiels plus Aufschlag (Module bis 1994 +35 % in Losen ab 5.000 Stück, CD/DVD bis 2005 +20 %, danach +12 %), gebucht unter Produktionskosten.
+- Pro Spiel abschaltbar. Ein eigener Produktionsraum darf weiterlaufen; das Presswerk liefert nur, was fehlt.
+
+**Freies Remaster** – Beim Remaster sind Genre, Subgenre, Thema, Subthema, Zielgruppe, Größe, Spieltyp, alle Design-Regler und die Gameplay-Features frei änderbar wie bei einem neuen Spiel. Gesperrt bleibt nur, was du noch nicht erforscht hast. Handy- und Arcade-Remaster behalten ihren Spieltyp.
+
 ## Version 1.10: Fehlerbehebungen
 - **Knopf „Details“ im Umsatzfenster**: Das Fenster hat nur Symbol-Knöpfe, deshalb fehlte der Knopf. Jetzt sitzt links neben dem Haken ein Info-Knopf, der die Spiel-Details öffnet.
 - **Laufzeit bei Eigenkapital** (Finanzierungsrunden → Investieren): Der Regler wird nicht mehr angezeigt, weil Anteile unbefristet gelten.
@@ -490,6 +529,7 @@ Im **Mehrspielermodus** ist der Mod inaktiv.
 - Neu in 1.10 (Vorgabe an): `Studio/EngineWarnung`.
 - Neu in 1.11 (beide Vorgabe an): `Systeme/BankErweitert` und `Studio/Controller`. `Systeme/PlattformenFlexibel` erlaubt jetzt bis zu 16 Plattformen.
 - 1.12: keine neue Option – Film & Serien gehört zu `Systeme/Verfilmungen`.
+- Neu in 1.13 (alle Vorgabe an): `Systeme/PublishingBoerse`, `Studio/ExterneFertigung` und `Studio/RemasterFrei`.
 
 ## Selbst bauen
 ```bash

@@ -256,6 +256,7 @@ namespace Realwirtschaft.UI
         public static readonly BankWindow BankWin = new BankWindow();
         public static readonly ControllerWindow CtrlWin = new ControllerWindow();
         public static readonly FilmWindow FilmWin = new FilmWindow();
+        public static readonly PublishingWindow Publishing = new PublishingWindow();
 
         static ModWindow _scrollWin; static float _scrollPos = -1; static int _scrollFrames;
         static float _tickTimer;

@@ -437,6 +437,7 @@ namespace Realwirtschaft
         public int Ring;
         public double MonthAcc;
         public long PriceBase;
+        public bool Rerelease;          // seit 1.13: Neuauflage (läuft auf heutigen Plattformen)
     }
 
     public class UpdateProject

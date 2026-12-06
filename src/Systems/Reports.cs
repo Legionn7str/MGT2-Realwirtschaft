@@ -325,6 +325,14 @@ namespace Realwirtschaft
             });
             Try(l, x =>
             {
+                if (!Publishing.On) return;
+                int n = Publishing.NewCount;
+                if (n > 0) x.Add(new Alert { Level = 0, Bar = "games", Link = "w:Publishing:0", Text = Loc.T($"Publishing-Börse: {n} neue(s) Angebot(e)", $"Publishing exchange: {n} new offer(s)") });
+                foreach (var d in Publishing.P.Deals.Where(d => d.Status == 1).Take(3))
+                    x.Add(new Alert { Level = 1, Bar = "games", Link = "w:Publishing:2", Text = Loc.T($"„{d.Title}“ ist bereit zur Veröffentlichung", $"\"{d.Title}\" is ready to publish") });
+            });
+            Try(l, x =>
+            {
                 foreach (var g in Fairs.MyDevGames().Where(g => g.devPoints_Gesamt <= 0 && g.points_bugs <= 0).Take(3))
                     x.Add(new Alert { Level = 1, Bar = "games", Link = "game:" + g.myID, Entry = "w:Calendar", Text = Loc.T($"„{g.GetNameSimple()}“ ist fertig entwickelt", $"\"{g.GetNameSimple()}\" is fully developed") });
             });

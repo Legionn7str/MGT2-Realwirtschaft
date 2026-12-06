@@ -18,6 +18,12 @@ namespace Realwirtschaft
             __state = null;
             if (!State.Active) return;
             try { __state = Commissions.HideFor(__instance.myID); } catch (Exception e) { Plugin.Err("HideCommissioned", e); }
+            try
+            {
+                var more = Publishing.HideFor(__instance.myID);
+                if (more != null) { if (__state == null) __state = more; else __state.AddRange(more); }
+            }
+            catch (Exception e) { Plugin.Err("HidePitched", e); }
         }
 
         static Exception Finalizer(Exception __exception, List<gameScript> __state)
@@ -34,7 +40,7 @@ namespace Realwirtschaft
         static void Postfix(publisherScript __instance, ref gameScript __result)
         {
             if (!State.Active || !__result) return;
-            try { if (Commissions.IsCommissioned(__result.myID)) __result = Commissions.OwnGameInDevelopment(__instance.myID); } catch { }
+            try { if (Commissions.IsCommissioned(__result.myID) || Publishing.IsPitched(__result.myID)) __result = Commissions.OwnGameInDevelopment(__instance.myID); } catch { }
         }
     }
 

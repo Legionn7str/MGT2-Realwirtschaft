@@ -43,7 +43,7 @@ namespace Realwirtschaft
         public static gameScript OwnGameInDevelopment(int devId)
         {
             foreach (var g in G.AllGames)
-                if (g.inDevelopment && !g.isOnMarket && g.developerID == devId && !IsCommissioned(g.myID)) return g;
+                if (g.inDevelopment && !g.isOnMarket && g.developerID == devId && !IsCommissioned(g.myID) && !Publishing.IsPitched(g.myID)) return g;
             return null;
         }
 
