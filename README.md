@@ -10,7 +10,7 @@ Seit 1.8 ist die Leiste nach Fragen sortiert. In jedem Menü gliedern blaue Zwis
 | **Übersicht** (Statistik-Symbol, seit 1.8) | Cockpit: was ansteht · Wochenberichte · Jahresbilanzen (Archiv) · Spiel-Details · Features dieses Spielstands |
 | **Finanzen** (Aktien-Symbol) | *Börse*: Aktienmarkt · Mein Depot & Leerverkäufe · CEOs & Vorstände · Wirtschaftsnachrichten · *Kapital*: Meine Firma an der Börse · Finanzierungsrunden · Bank & Kredite · Prognose, Rating & Anleihen · Crowdfunding & Publishing · *Staat & Markt*: Steuern · Branchenranking & Konjunktur |
 | **Konzern** (Tochterfirmen-Symbol) | *Firmen*: Tochterfirmen-Aufträge · Studios gründen · Tochter an die Börse bringen · Vorstand & Führungskräfte · Konzernabteilungen · *Personal*: Personal & Tarif · Belegschaft · *Recht*: Recht & Jugendschutz |
-| **Spiele & Vertrieb** (Spiele-Symbol, seit 1.8) | *Planung*: Releasekalender · *Vertrieb*: PC-Stores · Meine Spiele in den Stores · Eigener Store · *Publishing* (seit 1.13): Publishing-Börse · Meine Publishing-Deals · Externe Fertigung · *Plattformen*: Plattform-Deals & Abodienste · Gamepass-Lizenzen · *Nach dem Release*: Katalog & Updates · Live-Service & Seasons · Steam-Sales · Mod-Support & Workshop · IPs kaufen & verkaufen (Spielmenü) |
+| **Spiele & Vertrieb** (Spiele-Symbol, seit 1.8) | *Planung*: Releasekalender · *Vertrieb*: PC-Stores · Meine Spiele in den Stores · Eigener Store · Lokalisierung & Märkte (seit 1.15) · *Publishing* (seit 1.13): Publishing-Börse · Meine Publishing-Deals · Externe Fertigung · *Plattformen*: Plattform-Deals & Abodienste · Gamepass-Lizenzen · *Sportlizenzen* (seit 1.15): Lizenzmarkt & Ausschreibungen · Meine Sportlizenzen · *Nach dem Release*: Katalog & Updates · MMO-Pflege & Patches (seit 1.15) · Live-Service & Seasons · Steam-Sales · Mod-Support & Workshop · IPs kaufen & verkaufen (Spielmenü) |
 | **Markt & Branche** (Online-Vertrieb-Symbol) | Messen & Ankündigungen · Game Awards · Insolvenzauktionen · Wertungsboni · Genre-Kompass (mit Sandbox-Wissen) |
 | **Fans & Medien** (Messe-Symbol) | *Medien*: Streamer & Let's Plays · Reviews & Early Access · Fan-Convention · *Spielemagazine* (seit 1.14): Pressespiegel · Neuerscheinungen & Bestenliste · Magazine & Testseiten · Vorschauen & Titelstorys · *Film & Serien* (seit 1.12): Verfilmungen & Serien · Neue Verfilmung · Kinocharts & Starttermine · Talente · Eigenes Filmstudio & Universen · Filmrechte, Parks & Merch · Filmpreise · *E-Sport*: Übersicht & Weltmarkt · Turniere · Ligen · Szene & Lizenzen · Eigenes Team |
 | **Produktion** (Grafikstudio-Symbol) | *Studio* (seit 1.9): Entwicklerteams · Räume den Teams zuordnen · Kopierschutz kaufen · Anti-Cheat kaufen · *Auslagerung*: Übersicht & Kosten · Dienstleister-Markt · Laufende Aufträge · Server & Live-Betrieb · Tochterstudios helfen mit · IP-Aufträge an Fremdstudios · Support & Fanshop · Werbeagenturen · Alle Verträge · *Hardware* (seit 1.11): Eigene Controller · Neuen Controller entwickeln · *Technik*: KI-Werkzeuge |
@@ -487,6 +487,52 @@ Jedes Magazin testet nur die Plattformen, über die es berichtet (Crash nur ZX S
 
 Im Review-Fenster des Spiels steht „Ø aus n Tests“, der Knopf **Pressespiegel** öffnet die Einzelwertungen. Auch die Spiel-Details zeigen den Pressespiegel. Spiele aus der Zeit vor der Mod bekommen einen passend nachgebauten Pressespiegel.
 
+## 59. Sportlizenzen, Lokalisierung und MMO-Pflege (seit 1.15)
+
+### Sportlizenzen
+Echte Ligen, Verbände und Turniere vergeben ihre Namensrechte – von der Bundesliga und der FIFA über NFL, NBA, MLB und NHL bis Formel 1, MotoGP, ATP, PGA, WWF/WWE, Olympia, Cricket- und Rugby-WM. Jede Liga hat ein Prestige, einen Richtpreis (wächst mit Inflation und Branche) und Regionen, in denen sie zieht: Die NFL verkauft in den USA, die Premier League weltweit, die Bundesliga vor allem in Deutschland, die NPB nur in Japan.
+- **Perioden und Ausschreibungen:** Die Rechte gelten zwei bis fünf Jahre. Im September des letzten Periodenjahres schreibt die Liga neu aus, zehn Wochen lang, mit verdeckten Geboten der Konkurrenz.
+- **Exklusiv oder geteilt:** Die Liga vergibt an bis zu drei Hersteller – oder exklusiv an einen, wenn dessen Gebot mehr wert ist als die besten drei anderen zusammen (und mindestens das Doppelte des Mindestgebots). Exklusivverträge gibt es erst ab dem Jahr, in dem sie historisch üblich wurden (FIFA 1993, F1 1996, WWF 1999, NFL 2004, MLB 2005). Wer exklusiv verliert, bekommt eine normale Lizenz zum entsprechenden Preis.
+- **Pauschale oder Beteiligung:** Entweder ein fester Betrag pro Jahr oder ein Anteil am Umsatz plus Mindestgarantie. Die Liga bewertet Beteiligungen nach deinem erwarteten Umsatz der Sportart.
+- **Image:** Alle Gebote zählen mal deinem Image bei der Liga (Wertungen deiner Spiele der Sportart in den letzten zehn Jahren, ×0,85 bis ×1,15). Wer schlechte Sportspiele macht, muss mehr bieten.
+- **Vorkaufsrecht:** Verlierst du eine Lizenz, die du gerade hältst, kannst du gleichziehen.
+- **Spielergewerkschaften:** Echte Spielernamen kommen über FIFPro, NFLPA, NBPA, MLBPA oder NHLPA. Ohne sie wirkt eine Liga-Lizenz nur zu etwa zwei Dritteln, Magazine merken „Fantasienamen“.
+- **Wirkung:** Mehr Verkäufe je nach Reichweite der Liga dort, wo dein Spiel in der Landessprache erscheint; +25 % in Turnierjahren (WM, EM, Olympia). Ohne Lizenz verkaufen Sportspiele ab 1995 etwas schlechter, gegen einen Exklusiv-Konkurrenten deutlich schlechter. Ab 1990 werten Magazine echte Lizenzen auf und fehlende ab.
+- **Einsteigen:** Mitten in einer Periode nimmt dich die Liga als zusätzlichen Lizenznehmer mit Aufschlag, solange niemand exklusiv hält.
+- **Kader-Updates:** Einmal pro Jahr frische Kader für ein lizenziertes Spiel im Handel – Hype und eine Saison lang bessere Verkäufe.
+- **Auslistung:** Ab 2005 verlieren Spiele mit abgelaufener Lizenz Verkäufe (Entfernung aus den digitalen Stores).
+
+Fenster unter **Spiele & Vertrieb → Sportlizenzen** mit vier Reitern: Lizenzmarkt, Ausschreibung & Angebot (mit Prognose für dein Gebot), Meine Lizenzen (mit Kader-Updates) und Sportarten. Lizenzkosten stehen in der Bilanz unter Lizenzen.
+
+### Lokalisierung
+Die festen Sprach-Abzüge des Spiels ersetzt eine Rechnung mit echten Marktanteilen je Jahr und Plattform: Englisch fällt von 70 % (1976) auf etwa ein Drittel, Japan ist auf Konsolen und Handhelds riesig und am PC klein, China wächst ab den 2010ern am PC und auf Handys (Konsolenverbot 2000–2015), Korea spielt am PC, Russland und Polen eher am PC.
+- Fehlt eine Sprache, kaufen dort nur einige trotzdem – Schweden 75 %, Japaner 8 %. Rollenspiele, Strategie und Adventures brauchen Text, Sport, Action und Rennspiele weniger.
+- **Nachlokalisieren** fertiger Spiele über ein externes Studio, **billig** (schneller und günstiger, aber etwas weniger Verkäufe, Abwertung durch Magazine des Landes, Spottgefahr) oder ab 1995 mit **Synchronisation** (mehr Verkäufe in Synchronländern, besonders bei Story-Spielen).
+- Japanische Magazine testen nur Spiele mit japanischer Fassung; deutsche und französische werten unübersetzte Spiele ab 1990 ab.
+- Bei Sportlizenzen zählt die Reichweite einer Liga nur dort voll, wo das Spiel übersetzt ist.
+
+Fenster unter **Spiele & Vertrieb → Lokalisierung & Märkte**: Marktanteile aller elf Sprachen je Plattformart heute und in zehn Jahren, und je Spiel, wie viel vom Weltmarkt es erreicht und was fehlende Sprachen kosten.
+
+### MMO-Pflege
+Im Grundspiel verlieren MMOs jede Woche 8–10 % ihrer Abonnenten und sind nach wenigen Jahren tot. Die Mod ersetzt das durch zwei Werte:
+- **Inhalt** – was es zu tun gibt. Die Spieler verbrauchen ihn jede Woche; Add-ons und Inhaltsupdates füllen ihn auf.
+- **Zustand** – Bugs, Balance, Server, Vertrauen. Verschleißt langsam, jedes Add-on bringt neue Baustellen, volle Server schaden.
+
+Daraus ergibt sich die **Zufriedenheit**. Sie bestimmt die Abwanderung (gut gepflegt nur etwa 1 % pro Woche, vernachlässigt 4–5 %) und wie viele frühere Spieler zurückkommen. Ein gepflegtes MMO hält so Jahrzehnte.
+
+**Add-on-Müdigkeit:** Wer Add-on auf Add-on folgen lässt, ohne dazwischen große Patches zu bringen, wird abgestraft – schlechtere Wertung des Add-ons (bis −10), weniger neuer Inhalt, mehr Schaden am Zustand und ab einer gewissen Müdigkeit ein **Abzocke-Vorwurf** mit höherer Abwanderung für ein Vierteljahr. Auch zwei Add-ons kurz hintereinander (unter 30 Wochen) ermüden. Ein großer Patch oder ein Inhaltsupdate seit dem letzten Add-on setzt die Müdigkeit zurück.
+
+**Patches** bringen kein direktes Geld, halten aber die Spieler. Das **Live-Team** macht sie ohne Entwicklungsraum:
+
+| Auftrag | Kosten | Dauer | Wirkung |
+|---|---|---|---|
+| Fehler- & Balance-Patch | 3 % der Entwicklungskosten | 4 Wochen | Zustand +15, halbe Patch-Arbeit |
+| Großes Inhaltsupdate | 8 % | 10 Wochen | Inhalt +15, Zustand +8, Hype +6, volle Patch-Arbeit |
+| Technik-Überarbeitung | 10 % | 14 Wochen | Zustand +28, volle Patch-Arbeit |
+| Saison-Event | 1,5 % | 3 Wochen | Inhalt +5, sechs Wochen mehr Rückkehrer |
+
+Normale Updates aus dem Spiel zählen genauso als Patch (nach Kosten und Punkten). Fenster unter **Spiele & Vertrieb → MMO-Pflege & Patches** mit Abonnenten-Verlauf, Wochenbilanz, Add-on-Bereitschaft und Warnung, wenn ein Add-on in Arbeit ist, bevor genug gepatcht wurde. Das Cockpit meldet ausgehende Inhalte, schlechten Zustand und offene Sport-Ausschreibungen.
+
 ## Version 1.10: Fehlerbehebungen
 - **Knopf „Details“ im Umsatzfenster**: Das Fenster hat nur Symbol-Knöpfe, deshalb fehlte der Knopf. Jetzt sitzt links neben dem Haken ein Info-Knopf, der die Spiel-Details öffnet.
 - **Laufzeit bei Eigenkapital** (Finanzierungsrunden → Investieren): Der Regler wird nicht mehr angezeigt, weil Anteile unbefristet gelten.
@@ -552,6 +598,7 @@ Im **Mehrspielermodus** ist der Mod inaktiv.
 - 1.12: keine neue Option – Film & Serien gehört zu `Systeme/Verfilmungen`.
 - Neu in 1.13 (alle Vorgabe an): `Systeme/PublishingBoerse`, `Studio/ExterneFertigung` und `Studio/RemasterFrei`.
 - Neu in 1.14 (Vorgabe an): `Systeme/Spielemagazine`.
+- Neu in 1.15 (alle Vorgabe an): `Systeme/Sportlizenzen`, `Systeme/Lokalisierung`, `Systeme/MMOPflege`.
 
 ## Selbst bauen
 ```bash

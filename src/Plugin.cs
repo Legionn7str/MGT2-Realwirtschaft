@@ -12,7 +12,7 @@ namespace Realwirtschaft
     {
         public const string GUID = "de.mgt2.realwirtschaft";
         public const string NAME = "Realwirtschaft";
-        public const string VERSION = "1.14.0";
+        public const string VERSION = "1.15.0";
 
         public static Plugin I;
         public static BepInEx.Logging.ManualLogSource Log;
@@ -100,6 +100,7 @@ namespace Realwirtschaft
         public static BOpt DevTeams, CopyProtectAuto, MultiDoor, EngineWarn, CtrlDev;
         public static BOpt PubExchange, ExtPress, RemasterFree;
         public static BOpt MagazinesOpt;
+        public static BOpt SportOpt, LocalizationOpt, MmoOpt;
         public static BOpt SubsidiaryControl;
         public static BOpt Funding;
         public static BOpt GamePassDeals;
@@ -204,6 +205,9 @@ namespace Realwirtschaft
             ExtPress = B(c, "Studio", "ExterneFertigung", true, "Externe Fertigung: Ein Presswerk hält den Box-Bestand deiner Spiele passend zur Nachfrage – ohne Produktionsraum und Lager, gegen einen Aufschlag auf die Herstellkosten");
             RemasterFree = B(c, "Studio", "RemasterFrei", true, "Remaster frei gestalten: Genre, Subgenre, Thema, Zielgruppe, Größe, Spieltyp und alle Design-Regler lassen sich beim Remaster ändern");
             MagazinesOpt = B(c, "Systeme", "Spielemagazine", true, "Echte Spielemagazine und Testseiten (Famitsu, Edge, GameStar, IGN …) testen jedes Spiel; ihr Durchschnitt wird die Wertung. Dazu exklusive Vorschauen und Titelstorys");
+            SportOpt = B(c, "Systeme", "Sportlizenzen", true, "Echte Ligen und Verbände (FIFA, NFL, NBA, Formel 1 …) vergeben ihre Rechte per Ausschreibung, exklusiv oder an mehrere Hersteller; Spielergewerkschaften, Image, Vorkaufsrecht, Turnierjahre, Kader-Updates");
+            LocalizationOpt = B(c, "Systeme", "Lokalisierung", true, "Sprachen zählen nach echten Marktanteilen je Jahr und Plattform; Nachlokalisieren, Billig-Übersetzungen und Synchronisation");
+            MmoOpt = B(c, "Systeme", "MMOPflege", true, "Eigene MMOs mit Inhalt und Zustand: Patches halten sie Jahrzehnte am Leben, Add-on an Add-on ohne Patches führt zu Add-on-Müdigkeit");
             CtrlDev = B(c, "Studio", "Controller", true, "Eigene Controller in der Hardwareabteilung entwickeln (Gamepad, Arcade-Stick, Lenkrad, Motion- und Pro-Controller) und an die Nutzer einer Plattform verkaufen");
             MultiDoor = B(c, "Studio", "MehrereTueren", true, "Bis zu vier Türen pro Raum (im Tür-Modus des Raumbaus: Klick setzt weitere Tür, Klick auf eine Tür entfernt sie)");
             SubIpo = B(c, "Systeme", "TochterBoersengang", true, "Tochterfirmen an die Börse bringen: Anteile verkaufen, Mehrheit behalten, Minderheitsaktionäre bekommen ihren Gewinnanteil");

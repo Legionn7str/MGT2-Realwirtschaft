@@ -380,6 +380,29 @@ namespace Realwirtschaft
             Try(l, x => x.AddRange(Bank.Alerts()));
             Try(l, x => x.AddRange(Controllers.Alerts()));
             Try(l, x => x.AddRange(Adaptations.Alerts()));
+            Try(l, x =>
+            {
+                if (!MmoCare.On) return;
+                foreach (var g in MmoCare.MyMmos().Where(g => g.isOnMarket))
+                {
+                    var i = MmoCare.Find(g.myID); if (i == null) continue;
+                    if (i.Content < 30 || i.Tech < 35)
+                        x.Add(new Alert { Level = 2, Bar = "games", Link = "w:Mmo:0", Text = Loc.T($"MMO „{g.GetNameSimple()}“: {(i.Content < 30 ? "kaum noch Inhalt" : "schlechter Zustand")} – Spieler wandern ab", $"MMO \"{g.GetNameSimple()}\": {(i.Content < 30 ? "running out of content" : "in bad shape")} – players are leaving") });
+                    if (MmoCare.AddonsInDev(g).Count > 0 && MmoCare.Fatigue(g, i) >= 0.3)
+                        x.Add(new Alert { Level = 1, Bar = "games", Link = "w:Mmo:0", Text = Loc.T($"Add-on für „{g.GetNameSimple()}“ in Arbeit – vorher großen Patch bringen", $"Add-on for \"{g.GetNameSimple()}\" in the works – ship a big patch first") });
+                }
+            });
+            Try(l, x =>
+            {
+                if (!SportLicenses.On) return;
+                foreach (var lg in RealLeagues.All)
+                {
+                    var ls = SportLicenses.StateOf(lg);
+                    if (ls?.Tender == null || ls.Tender.Resolved || ls.Tender.Mine != null) continue;
+                    if (SportLicenses.MineIn(lg) == null && !SportLicenses.MyGamesOf(lg.Sport).Any(g => g.date_year >= G.Year - 5)) continue;
+                    x.Add(new Alert { Level = SportLicenses.MineIn(lg) != null ? 2 : 1, Bar = "games", Link = "w:Sport:0", Text = Loc.T($"Ausschreibung {lg.NameIn(G.Year)} bis {G.MonthYear(ls.Tender.CloseWeek)} – noch kein Gebot", $"Tender {lg.NameIn(G.Year)} until {G.MonthYear(ls.Tender.CloseWeek)} – no bid yet") });
+                }
+            });
             if (S.Decisions.Count > 0) l.Add(new Alert { Level = 1, Bar = "ov", Entry = "w:Overview:0", Text = Loc.T($"{S.Decisions.Count} Entscheidung(en) offen – erscheinen, sobald kein Menü offen ist", $"{S.Decisions.Count} decision(s) open – shown when no menu is open") });
             return l.OrderByDescending(a => a.Level).ToList();
         }

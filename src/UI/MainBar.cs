@@ -113,6 +113,7 @@ namespace Realwirtschaft.UI
                 games.Add(E("Meine Spiele in den Stores", "My games in the stores", W(Windows.Industry, 1)));
                 games.Add(E("Eigener Store", "Own store", W(Windows.Industry, 2)));
             }
+            if (Cfg.LocalizationOpt.Value) games.Add(E("Lokalisierung & Märkte", "Localization & markets", W(Windows.Lang, 0)));
             if (Cfg.PubExchange.Value || Cfg.ExtPress.Value) games.Add(H("Publishing", "Publishing"));
             if (Cfg.PubExchange.Value)
             {
@@ -123,8 +124,15 @@ namespace Realwirtschaft.UI
             games.Add(H("Plattformen", "Platforms"));
             games.Add(E("Plattform-Deals & Abodienste", "Platform deals & subscriptions", W(Windows.Platforms)));
             games.Add(E("Gamepass-Lizenzen", "Game pass licensing", W(Windows.Pass)));
+            if (Cfg.SportOpt.Value)
+            {
+                games.Add(H("Sportlizenzen", "Sports licenses"));
+                games.Add(E("Lizenzmarkt & Ausschreibungen", "License market & tenders", W(Windows.Sport, 0)));
+                games.Add(E("Meine Sportlizenzen", "My sports licenses", W(Windows.Sport, 2)));
+            }
             games.Add(H("Nach dem Release", "After release"));
             games.Add(E("Katalog & Updates", "Back catalogue & updates", W(Windows.Catalog)));
+            if (Cfg.MmoOpt.Value) games.Add(E("MMO-Pflege & Patches", "MMO care & patches", W(Windows.Mmo, 0)));
             games.Add(E("Live-Service & Seasons", "Live service & seasons", W(Windows.Seasons)));
             if (Cfg.SteamSalesOpt.Value) games.Add(E("Steam-Sales", "Steam sales", W(Windows.Sales, 0)));
             if (Cfg.ModSupportOpt.Value) games.Add(E("Mod-Support & Workshop", "Mod support & workshop", W(Windows.Sales, 1)));

@@ -258,6 +258,9 @@ namespace Realwirtschaft.UI
         public static readonly FilmWindow FilmWin = new FilmWindow();
         public static readonly PublishingWindow Publishing = new PublishingWindow();
         public static readonly MagazineWindow Mags = new MagazineWindow();
+        public static readonly SportWindow Sport = new SportWindow();
+        public static readonly LocWindow Lang = new LocWindow();
+        public static readonly MmoWindow Mmo = new MmoWindow();
 
         static ModWindow _scrollWin; static float _scrollPos = -1; static int _scrollFrames;
         static float _tickTimer;

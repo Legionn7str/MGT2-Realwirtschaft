@@ -155,6 +155,9 @@ namespace Realwirtschaft
             { "Controller", new[] { "Eigene Controller (Hardwareabteilung)", "Own controllers (hardware department)" } },
             { "PublishingBoerse", new[] { "Publishing-Börse, Verträge, Ruf & Label", "Publishing exchange, contracts, reputation & label" } },
             { "ExterneFertigung", new[] { "Externe Fertigung (ohne Produktionsraum)", "External manufacturing (no production room)" } },
+            { "Sportlizenzen", new[] { "Sportlizenzen (Ligen, Verbände, Ausschreibungen)", "Sports licenses (leagues, tenders)" } },
+            { "Lokalisierung", new[] { "Lokalisierung nach echten Märkten", "Localization by real markets" } },
+            { "MMOPflege", new[] { "MMO-Pflege: Patches, Add-on-Müdigkeit, lange Laufzeit", "MMO care: patches, add-on fatigue, long life" } },
             { "Spielemagazine", new[] { "Echte Spielemagazine & Pressespiegel", "Real game magazines & press reviews" } },
             { "RemasterFrei", new[] { "Remaster frei gestalten (Genre, Thema, Regler)", "Free remasters (genre, topic, sliders)" } },
             { "PlattformenFlexibel", new[] { "Plattformen tauschen & bis zu 16 Plattformen", "Swap platforms & up to 16 platforms" } },
@@ -178,7 +181,7 @@ namespace Realwirtschaft
         {
             new[] { "Wirtschaft & Börse", "Economy & stock market", "Aktienmarkt", "Finanzierungsrunden", "PrognoseRatingAnleihen", "BankErweitert", "Konjunktur", "Steuern", "Lohnnebenkosten", "AktivereRivalen", "RankingUndJahresbericht", "Insolvenzauktionen", "Leerverkaeufe", "TickerImWochenbericht" },
             new[] { "Konzern & Personal", "Group & staff", "TochterfirmenSteuerung", "StudioStandorte", "Vorstand", "KonzernAbteilungen", "PersonalUndTarif", "Belegschaft", "Rechtsstreitigkeiten", "Jugendschutz", "Halbleiter", "Auslagerung", "TochterBoersengang" },
-            new[] { "Spiele & Vertrieb", "Games & distribution", "Katalog", "KatalogAuchFuerNPC", "GamepassLizenzen", "PlattformUndAbodienste", "Seasons", "Releasekalender", "CrowdfundingUndPublishing", "Wertungsboni", "PCStores", "KonsolenUndMobileStores", "SteamGehoertZuValve", "PlattformenFlexibel", "SteamSales", "ModSupport", "PublishingBoerse" },
+            new[] { "Spiele & Vertrieb", "Games & distribution", "Katalog", "KatalogAuchFuerNPC", "GamepassLizenzen", "PlattformUndAbodienste", "Seasons", "Releasekalender", "CrowdfundingUndPublishing", "Wertungsboni", "PCStores", "KonsolenUndMobileStores", "SteamGehoertZuValve", "PlattformenFlexibel", "SteamSales", "ModSupport", "PublishingBoerse", "Sportlizenzen", "Lokalisierung", "MMOPflege" },
             new[] { "Branche & Medien", "Industry & media", "Messen", "GameAwards", "Streamer", "EchteStreamer", "StreamerImmer", "ESport", "Verfilmungen", "EchteFilmtalente", "ReviewsUndEarlyAccess", "Spielemagazine", "KIWerkzeuge", "FanConvention" },
             new[] { "Studio", "Studio", "Entwicklerteams", "KopierschutzAutomatik", "MehrereTueren", "EngineWarnung", "Controller", "ExterneFertigung", "RemasterFrei" },
             new[] { "Sandbox", "Sandbox", "SandboxWissen", "MitarbeiterSkill100" },

@@ -38,6 +38,7 @@ namespace Realwirtschaft
             Modding.RegisterHandlers();
             ShortSelling.RegisterHandlers();
             Publishing.RegisterHandlers();
+            SportLicenses.RegisterHandlers();
             Decisions.Register("ceo_vacant", (d, o) => { });
         }
 
@@ -211,6 +212,7 @@ namespace Realwirtschaft
             Step("Conventions", Conventions.Weekly);
             Step("Auctions", Auctions.Weekly);
             Step("Publishing", Publishing.Weekly);
+            Step("Localization", Localization.Weekly);
             Step("SteamSales", SteamSales.Weekly);
             Step("Modding", Modding.Weekly);
             Step("Shorts", ShortSelling.Weekly);
@@ -288,6 +290,7 @@ namespace Realwirtschaft
             Step("Shorts.Monthly", ShortSelling.Monthly);
             Step("Publishing.Monthly", Publishing.Monthly);
             Step("Magazines.Monthly", Magazines.Monthly);
+            Step("Sport.Monthly", SportLicenses.Monthly);
             Step("Installments", Funding.InstallmentsMonthly);
             Step("SubIpo.Monthly", SubIpo.Monthly);
             if (Cfg.StockMarket.Value) Step("Deals", Market.CheckHistoricalDeals);

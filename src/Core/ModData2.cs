@@ -39,6 +39,9 @@ namespace Realwirtschaft
         public FilmState Film = new FilmState();   // seit 1.11: eigene Controller
         public PubState Pub = new PubState();      // seit 1.13: Publishing-Börse, externe Fertigung
         public MagState Mags = new MagState();     // seit 1.14: echte Spielemagazine
+        public SportState Sport = new SportState(); // seit 1.15: Sportlizenzen
+        public LocState Lang = new LocState();      // seit 1.15: Lokalisierung
+        public MmoState Mmo = new MmoState();       // seit 1.15: MMO-Pflege
 
         // ---------------------------------------------------------- Konjunktur
         public double Demand = 1.0;

@@ -49,6 +49,8 @@ namespace Realwirtschaft
             return false;
         }
 
+        public static int KindOf(platformScript p) => Info(p).Kind;
+
         static PlatInfo Info(platformScript p)
         {
             if (_plat.TryGetValue(p.myID, out var pi)) return pi;
@@ -175,6 +177,9 @@ namespace Realwirtschaft
                 if (g.typ_nachfolger) { pref -= 1.5; why?.Add(Loc.T("Fortsetzung", "sequel")); }
             }
             if (dc >= 0 && dc == RealMagazines.CountryId(m.Country)) { pref += 1.5; why?.Add(Loc.T("Heimvorteil", "home advantage")); }
+            pref += Localization.MagPref(g, m.Country, g.date_year > 0 ? g.date_year : G.Year, why);
+            pref += SportLicenses.MagPref(g, why);
+            MmoCare.MagWhy(g, why);
             if (excl == m.Id) { pref += 2; why?.Add(Loc.T("exklusive Vorschau", "exclusive preview")); }
             else if (excl > 0)
             {
@@ -211,7 +216,7 @@ namespace Realwirtschaft
         /// <summary>Welche Magazine testen das Spiel? Abhängig von Plattformen, Größe, Hype und Reichweite.</summary>
         static List<RealMag> Reviewers(gameScript g, List<platformScript> plats, int year, int excl, double hype)
         {
-            var cover = RealMagazines.All.Where(m => m.ActiveIn(year) && Covers(m, plats)).ToList();
+            var cover = RealMagazines.All.Where(m => m.ActiveIn(year) && Covers(m, plats) && Localization.AvailableFor(g, m.Country)).ToList();
             var l = new List<RealMag>();
             foreach (var m in cover)
             {

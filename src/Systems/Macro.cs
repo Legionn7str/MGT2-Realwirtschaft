@@ -116,6 +116,8 @@ namespace Realwirtschaft
             Safe("ExtraPlatforms", ExtraPlatforms.ContributeDemand);
             Safe("SteamSales", SteamSales.ContributeDemand);
             Safe("Modding", Modding.ContributeDemand);
+            Safe("Sport", SportLicenses.ContributeDemand);
+            Safe("Localization", Localization.ContributeDemand);
         }
 
         static void Safe(string n, Action a) { try { a(); } catch (Exception e) { Plugin.Err("Demand." + n, e); } }

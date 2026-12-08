@@ -108,7 +108,18 @@ namespace Realwirtschaft
 
         static void Postfix(gameScript __instance, bool __state)
         {
-            if (!__state || !Magazines.On || !__instance || __instance.reviewTotal <= 0) return;
+            if (!__state || !__instance || __instance.reviewTotal <= 0) return;
+            try { MmoCare.OnAddonReview(__instance); } catch (Exception e) { Plugin.Err("MmoCare.Addon", e); }
+            if (!Magazines.On)
+            {
+                try
+                {
+                    double d = SportLicenses.ReviewDelta(__instance, null);
+                    if (d != 0) __instance.reviewTotal = G.Clamp((int)Math.Round(__instance.reviewTotal + d), 1, 100);
+                }
+                catch (Exception e) { Plugin.Err("Sport.Review", e); }
+                return;
+            }
             try { Magazines.OnReview(__instance); } catch (Exception e) { Plugin.Err("Magazines.Review", e); }
         }
     }
@@ -178,6 +189,68 @@ namespace Realwirtschaft
                 btn.interactable = true;
             }
             catch (Exception e) { Plugin.Err("Magazines.Menu", e); }
+        }
+    }
+
+    // ======================================================================= Lokalisierung, MMO-Pflege (seit 1.15)
+
+    /// <summary>
+    /// Wochenverkauf eigener Spiele: Die festen Sprach-Abzüge des Spiels entfallen (die Lokalisierung der Mod rechnet mit echten
+    /// Marktanteilen); bei eigenen MMOs ersetzt die Mod die Abwanderung durch ihr Modell aus Inhalt und Zustand.
+    /// </summary>
+    [HarmonyPatch(typeof(gameScript), "SellGame")]
+    static class P_SellGameLocMmo
+    {
+        static void Prefix(gameScript __instance, out object[] __state)
+        {
+            __state = null;
+            bool[] saved = null; MmoCare.Pre pre = null;
+            try
+            {
+                if (__instance && __instance.isOnMarket && Localization.Applies(__instance))
+                {
+                    saved = (bool[])__instance.gameLanguage.Clone();
+                    for (int i = 0; i < __instance.gameLanguage.Length; i++) __instance.gameLanguage[i] = true;
+                }
+            }
+            catch (Exception e) { Plugin.Err("Localization.Pre", e); }
+            try { pre = MmoCare.Before(__instance); } catch (Exception e) { Plugin.Err("MmoCare.Pre", e); }
+            if (saved != null || pre != null) __state = new object[] { saved, pre };
+        }
+
+        static void Postfix(gameScript __instance, object[] __state)
+        {
+            if (__state == null || !(__state[1] is MmoCare.Pre pre)) return;
+            try { MmoCare.After(__instance, pre); } catch (Exception e) { Plugin.Err("MmoCare.Week", e); }
+        }
+
+        static Exception Finalizer(Exception __exception, gameScript __instance, object[] __state)
+        {
+            try
+            {
+                if (__state != null && __state[0] is bool[] saved && __instance && __instance.gameLanguage != null)
+                    for (int i = 0; i < saved.Length && i < __instance.gameLanguage.Length; i++) __instance.gameLanguage[i] = saved[i];
+            }
+            catch { }
+            return __exception;
+        }
+    }
+
+    /// <summary>Fertiges Update eines eigenen MMOs zählt als Patch.</summary>
+    [HarmonyPatch(typeof(taskUpdate), "Complete")]
+    static class P_MmoUpdateDone
+    {
+        static void Prefix(taskUpdate __instance, out int[] __state)
+        {
+            __state = null;
+            try { __state = new[] { __instance.targetID, __instance.devCosts, __instance.pointsGameplay, __instance.pointsGrafik + __instance.pointsSound + __instance.pointsTechnik, __instance.pointsBugs }; } catch { }
+        }
+
+        static void Postfix(int[] __state)
+        {
+            if (__state == null || !MmoCare.On) return;
+            try { var g = G.Game(__state[0]); if (g) MmoCare.OnUpdate(g, __state[1], __state[2], __state[3], __state[4]); }
+            catch (Exception e) { Plugin.Err("MmoCare.Update", e); }
         }
     }
 }
