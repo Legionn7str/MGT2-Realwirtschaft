@@ -75,7 +75,7 @@ namespace Realwirtschaft
             }
             if (u >= 4 && y >= 2004) r.Add(Loc.T("China: Inhalte werden nicht genehmigt", "China: content won't be approved"));
             if (y >= 2000 && y < 2015 && ConsoleOnly(g)) r.Add(Loc.T("China: Konsolen sind verboten (2000–2015)", "China: consoles are banned (2000–2015)"));
-            if (g.gameTyp == 2 && y >= 2018) r.Add(Loc.T("Belgien/Niederlande: Lootboxen verboten", "Belgium/Netherlands: loot boxes banned"));
+            if (g.gameTyp == 2 && y >= 2018 && F2p.UsesLootbox(g)) r.Add(Loc.T("Belgien/Niederlande: Lootboxen verboten", "Belgium/Netherlands: loot boxes banned"));
             return r;
         }
 
@@ -95,7 +95,7 @@ namespace Realwirtschaft
                 if (u >= 4 && y < 2013 && G.Chance(u >= 5 ? 0.6 : 0.15)) a.BannedAU = true;
             }
             if ((u >= 4 && y >= 2004 && G.Chance(u >= 5 ? 1 : 0.5)) || (y >= 2000 && y < 2015 && ConsoleOnly(g))) a.BannedCN = true;
-            if (g.gameTyp == 2 && y >= 2018) a.LootboxEU = true;
+            if (g.gameTyp == 2 && y >= 2018 && F2p.UsesLootbox(g)) a.LootboxEU = true;
             Recalc(g, a);
             string n = g.GetNameSimple();
             if (a.IndexedDE) News.Add(Loc.T($"„{n}“ wurde von der {GermanAuthority(y)} indiziert: keine Werbung, kein Verkauf an Jugendliche, nur noch „unter der Ladentheke“.", $"\"{n}\" was indexed in Germany by the {GermanAuthority(y)}: no advertising, sold only on request to adults."), News.Catalog, G.PlayerId, true);

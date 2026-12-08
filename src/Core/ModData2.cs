@@ -42,6 +42,7 @@ namespace Realwirtschaft
         public SportState Sport = new SportState(); // seit 1.15: Sportlizenzen
         public LocState Lang = new LocState();      // seit 1.15: Lokalisierung
         public MmoState Mmo = new MmoState();       // seit 1.15: MMO-Pflege
+        public F2pState F2p = new F2pState();       // seit 1.16: Free-to-Play-Umbau
 
         // ---------------------------------------------------------- Konjunktur
         public double Demand = 1.0;

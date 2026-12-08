@@ -179,6 +179,7 @@ namespace Realwirtschaft
             if (dc >= 0 && dc == RealMagazines.CountryId(m.Country)) { pref += 1.5; why?.Add(Loc.T("Heimvorteil", "home advantage")); }
             pref += Localization.MagPref(g, m.Country, g.date_year > 0 ? g.date_year : G.Year, why);
             pref += SportLicenses.MagPref(g, why);
+            pref += F2p.ReviewDelta(g, why);
             MmoCare.MagWhy(g, why);
             if (excl == m.Id) { pref += 2; why?.Add(Loc.T("exklusive Vorschau", "exclusive preview")); }
             else if (excl > 0)

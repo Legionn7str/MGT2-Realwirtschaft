@@ -158,7 +158,8 @@ namespace Realwirtschaft
             try
             {
                 if (g.verkaufspreis != null && g.verkaufspreis.Length > 0 && g.verkaufspreis[0] > Econ.RetailPrice(G.YearF) * 1.05 && g.reviewTotal < 75) { u -= 4; notes.Add(Loc.T("zu teuer", "too expensive")); }
-                if (g.inAppPurchase != null && g.inAppPurchase.Any(x => x))
+                if (F2p.Applies(g)) u -= F2p.UserPenalty(g, notes);
+                else if (g.inAppPurchase != null && g.inAppPurchase.Any(x => x))
                 {
                     if (g.gameTyp == 0) { u -= G.Year >= 2008 ? 7 : 3; notes.Add(Loc.T("Mikrotransaktionen", "microtransactions")); }
                     else if (g.gameTyp == 2) u -= 2;

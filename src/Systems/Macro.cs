@@ -118,6 +118,7 @@ namespace Realwirtschaft
             Safe("Modding", Modding.ContributeDemand);
             Safe("Sport", SportLicenses.ContributeDemand);
             Safe("Localization", Localization.ContributeDemand);
+            Safe("F2P", F2p.ContributeDemand);
         }
 
         static void Safe(string n, Action a) { try { a(); } catch (Exception e) { Plugin.Err("Demand." + n, e); } }

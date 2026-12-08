@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using System.Linq;
 using HarmonyLib;
 using Realwirtschaft.UI;
@@ -114,7 +115,7 @@ namespace Realwirtschaft
             {
                 try
                 {
-                    double d = SportLicenses.ReviewDelta(__instance, null);
+                    double d = SportLicenses.ReviewDelta(__instance, null) + F2p.ReviewDelta(__instance, null);
                     if (d != 0) __instance.reviewTotal = G.Clamp((int)Math.Round(__instance.reviewTotal + d), 1, 100);
                 }
                 catch (Exception e) { Plugin.Err("Sport.Review", e); }
@@ -215,13 +216,26 @@ namespace Realwirtschaft
             }
             catch (Exception e) { Plugin.Err("Localization.Pre", e); }
             try { pre = MmoCare.Before(__instance); } catch (Exception e) { Plugin.Err("MmoCare.Pre", e); }
-            if (saved != null || pre != null) __state = new object[] { saved, pre };
+            bool[] iap = null; F2p.Pre fpre = null;
+            try
+            {
+                fpre = F2p.Before(__instance);
+                if (fpre != null && __instance.inAppPurchase != null)
+                {
+                    // Die festen In-App-Häkchen ersetzt das Modell der Mod (Umsatz im Postfix)
+                    iap = (bool[])__instance.inAppPurchase.Clone();
+                    for (int i = 0; i < __instance.inAppPurchase.Length; i++) __instance.inAppPurchase[i] = false;
+                }
+            }
+            catch (Exception e) { Plugin.Err("F2p.Pre", e); }
+            if (saved != null || pre != null || fpre != null) __state = new object[] { saved, pre, iap, fpre };
         }
 
         static void Postfix(gameScript __instance, object[] __state)
         {
-            if (__state == null || !(__state[1] is MmoCare.Pre pre)) return;
-            try { MmoCare.After(__instance, pre); } catch (Exception e) { Plugin.Err("MmoCare.Week", e); }
+            if (__state == null) return;
+            if (__state[1] is MmoCare.Pre pre) { try { MmoCare.After(__instance, pre); } catch (Exception e) { Plugin.Err("MmoCare.Week", e); } }
+            if (__state.Length > 3 && __state[3] is F2p.Pre fp) { try { F2p.After(__instance, fp); } catch (Exception e) { Plugin.Err("F2p.Week", e); } }
         }
 
         static Exception Finalizer(Exception __exception, gameScript __instance, object[] __state)
@@ -230,6 +244,17 @@ namespace Realwirtschaft
             {
                 if (__state != null && __state[0] is bool[] saved && __instance && __instance.gameLanguage != null)
                     for (int i = 0; i < saved.Length && i < __instance.gameLanguage.Length; i++) __instance.gameLanguage[i] = saved[i];
+            }
+            catch { }
+            try
+            {
+                if (__exception != null && __state != null && __state.Length > 3 && __state[3] is F2p.Pre fp && __instance) __instance.abonnements = fp.A;
+            }
+            catch { }
+            try
+            {
+                if (__state != null && __state.Length > 2 && __state[2] is bool[] iap && __instance && __instance.inAppPurchase != null)
+                    for (int i = 0; i < iap.Length && i < __instance.inAppPurchase.Length; i++) __instance.inAppPurchase[i] = iap[i];
             }
             catch { }
             return __exception;
@@ -251,6 +276,60 @@ namespace Realwirtschaft
             if (__state == null || !MmoCare.On) return;
             try { var g = G.Game(__state[0]); if (g) MmoCare.OnUpdate(g, __state[1], __state[2], __state[3], __state[4]); }
             catch (Exception e) { Plugin.Err("MmoCare.Update", e); }
+            try { var g = G.Game(__state[0]); if (g && F2p.On) F2p.OnUpdate(g, __state[1], __state[2], __state[3], __state[4]); }
+            catch (Exception e) { Plugin.Err("F2p.Update", e); }
+        }
+    }
+
+    // ======================================================================= Free-to-Play (seit 1.16)
+
+    /// <summary>Fertiges F2P-Update (Entwicklungsraum): neuer Inhalt für das Modell der Mod.</summary>
+    [HarmonyPatch(typeof(taskF2PUpdate), "Complete")]
+    static class P_F2pUpdateDone
+    {
+        static void Prefix(taskF2PUpdate __instance, out object[] __state)
+        {
+            __state = null;
+            try { __state = new object[] { __instance.targetID, __instance.devCosts, __instance.quality }; } catch { }
+        }
+
+        static void Postfix(object[] __state)
+        {
+            if (__state == null || !F2p.On) return;
+            try { var g = G.Game((int)__state[0]); if (g) F2p.OnF2pUpdate(g, (int)__state[1], (float)__state[2]); }
+            catch (Exception e) { Plugin.Err("F2p.F2pUpdate", e); }
+        }
+    }
+
+    /// <summary>MMO auf Free-to-Play umstellen (Spielmenü): Zeitpunkt bewerten, frühere Spieler, VIP-Status, Inhalt und Zustand übernehmen.</summary>
+    [HarmonyPatch(typeof(Menu_W_MMOtoF2P), "BUTTON_Yes")]
+    static class P_MmoToF2p
+    {
+        static readonly System.Reflection.FieldInfo GameField = AccessTools.Field(typeof(Menu_W_MMOtoF2P), "game_");
+
+        static void Prefix(Menu_W_MMOtoF2P __instance, out object[] __state)
+        {
+            __state = null;
+            try
+            {
+                var g = GameField?.GetValue(__instance) as gameScript;
+                if (g) __state = new object[] { g, g.abonnements, g.bestAbonnements, g.sellsTotal, G.AllGames.Select(x => x.myID).ToList() };
+            }
+            catch { }
+        }
+
+        static void Postfix(object[] __state)
+        {
+            if (__state == null || !F2p.On) return;
+            try
+            {
+                var old = (gameScript)__state[0];
+                var known = new HashSet<int>((List<int>)__state[4]);
+                var neu = G.AllGames.LastOrDefault(x => !known.Contains(x.myID) && x.gameTyp == 2 && x.f2pConverted)
+                       ?? G.AllGames.LastOrDefault(x => x.gameTyp == 2 && x.f2pConverted && x.weeksOnMarket == 0 && x.GetNameSimple() == old.GetNameSimple());
+                if (neu) F2p.OnConverted(old, (long)__state[1], (long)__state[2], (long)__state[3], neu);
+            }
+            catch (Exception e) { Plugin.Err("F2p.Convert", e); }
         }
     }
 }

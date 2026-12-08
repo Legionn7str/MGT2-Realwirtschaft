@@ -74,6 +74,16 @@ namespace Realwirtschaft.UI
                 + (inf.LastPatchWeek >= 0 ? Tbl.Gray(Loc.T($" · letzter Patch {G.MonthYear(inf.LastPatchWeek)}", $" · last patch {G.MonthYear(inf.LastPatchWeek)}")) : "")
                 + (inf.LastAddonWeek >= 0 ? Tbl.Gray(Loc.T($" · letztes Add-on {G.MonthYear(inf.LastAddonWeek)}", $" · last add-on {G.MonthYear(inf.LastAddonWeek)}")) : ""), 230);
 
+            if (F2p.On)
+            {
+                string v = F2p.ConvertVerdict(g, out int grade);
+                if (v != "")
+                {
+                    UiKit.Header(right, Loc.T("Umstellung auf Free-to-Play", "Switch to free-to-play"), "iconMMOWorld");
+                    UiKit.Para(right, (grade == 2 ? Tbl.Green(v) : grade == 0 ? Tbl.Red(v) : "<color=#A46000>" + v + "</color>")
+                        + "\n" + Tbl.Gray(Loc.T("Umstellen kannst du im Spielmenü des MMOs. Frühere Spieler kehren zurück, Abonnenten werden VIPs, Inhalt und Zustand bleiben.", "You can switch in the MMO's game menu. Former players return, subscribers become VIPs, content and state carry over.")), 13);
+                }
+            }
             UiKit.Header(right, Loc.T("Live-Team: Patches ohne Entwicklungsraum", "Live team: patches without a dev room"), "iconGameUpdate");
             if (inf.JobKind >= 0)
             {

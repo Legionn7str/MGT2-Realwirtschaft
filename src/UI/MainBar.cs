@@ -133,6 +133,15 @@ namespace Realwirtschaft.UI
             games.Add(H("Nach dem Release", "After release"));
             games.Add(E("Katalog & Updates", "Back catalogue & updates", W(Windows.Catalog)));
             if (Cfg.MmoOpt.Value) games.Add(E("MMO-Pflege & Patches", "MMO care & patches", W(Windows.Mmo, 0)));
+            if (Cfg.F2pOpt.Value)
+            {
+                games.Add(H("Free-to-Play", "Free-to-play"));
+                games.Add(E("F2P-Zentrale", "F2P hub", W(Windows.F2P, 0)));
+                games.Add(E("Monetarisierung", "Monetization", W(Windows.F2P, 1)));
+                games.Add(E("Live-Betrieb, Banner & Abschalten", "Live ops, banners & shutdown", W(Windows.F2P, 2)));
+                games.Add(E("Spieler gewinnen & Regionen", "User acquisition & regions", W(Windows.F2P, 3)));
+                games.Add(E("Markt, Regeln & Ruf", "Market, rules & reputation", W(Windows.F2P, 4)));
+            }
             games.Add(E("Live-Service & Seasons", "Live service & seasons", W(Windows.Seasons)));
             if (Cfg.SteamSalesOpt.Value) games.Add(E("Steam-Sales", "Steam sales", W(Windows.Sales, 0)));
             if (Cfg.ModSupportOpt.Value) games.Add(E("Mod-Support & Workshop", "Mod support & workshop", W(Windows.Sales, 1)));

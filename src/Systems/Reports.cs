@@ -380,6 +380,7 @@ namespace Realwirtschaft
             Try(l, x => x.AddRange(Bank.Alerts()));
             Try(l, x => x.AddRange(Controllers.Alerts()));
             Try(l, x => x.AddRange(Adaptations.Alerts()));
+            Try(l, x => x.AddRange(F2p.Alerts()));
             Try(l, x =>
             {
                 if (!MmoCare.On) return;

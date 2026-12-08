@@ -144,6 +144,7 @@ namespace Realwirtschaft
             if (g.reviewTotal < 35 && s.Style == 0) q = 0.6;               // „Trash-Stream“
             double pop = 0.5 + g.hype / 100.0 + Math.Log10(1 + Math.Max(0, g.sellsPerWeek != null && g.sellsPerWeek.Length > 0 ? g.sellsPerWeek[0] : 0)) / 5.0;
             double a = Fit(s, g) * novelty * q * pop;
+            if (g.gameTyp == 2) a *= F2p.CreatorAttraction(g);                // Creator-Codes (seit 1.16)
             if (s.Style == 1 && Esports.On) a *= 1 + Esports.Score(g) / 120.0;      // Competitive-Streamer lieben E-Sport-Titel
             if (Mine(g))
             {
@@ -368,5 +369,6 @@ namespace Realwirtschaft
         public static IEnumerable<Streamer> TopCreators(int n) => S?.X?.Ind == null ? Enumerable.Empty<Streamer>() : I.Streamers.Where(s => !s.Retired).OrderByDescending(s => s.Followers * G.Rand(0.8, 1.2)).Take(n);
         public static IEnumerable<Streamer> Ranked => S?.X?.Ind == null ? Enumerable.Empty<Streamer>() : I.Streamers.Where(s => !s.Retired).OrderByDescending(s => s.AvgViewers);
         public static Streamer ById(int id) => I.Streamers.FirstOrDefault(s => s.Id == id);
+        public static double HoursOf(int gameId) => S?.X?.Ind != null && I.Streams.TryGetValue(gameId, out var st) ? st.HoursWeek : 0;
     }
 }

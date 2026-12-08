@@ -10,7 +10,7 @@ Seit 1.8 ist die Leiste nach Fragen sortiert. In jedem Menü gliedern blaue Zwis
 | **Übersicht** (Statistik-Symbol, seit 1.8) | Cockpit: was ansteht · Wochenberichte · Jahresbilanzen (Archiv) · Spiel-Details · Features dieses Spielstands |
 | **Finanzen** (Aktien-Symbol) | *Börse*: Aktienmarkt · Mein Depot & Leerverkäufe · CEOs & Vorstände · Wirtschaftsnachrichten · *Kapital*: Meine Firma an der Börse · Finanzierungsrunden · Bank & Kredite · Prognose, Rating & Anleihen · Crowdfunding & Publishing · *Staat & Markt*: Steuern · Branchenranking & Konjunktur |
 | **Konzern** (Tochterfirmen-Symbol) | *Firmen*: Tochterfirmen-Aufträge · Studios gründen · Tochter an die Börse bringen · Vorstand & Führungskräfte · Konzernabteilungen · *Personal*: Personal & Tarif · Belegschaft · *Recht*: Recht & Jugendschutz |
-| **Spiele & Vertrieb** (Spiele-Symbol, seit 1.8) | *Planung*: Releasekalender · *Vertrieb*: PC-Stores · Meine Spiele in den Stores · Eigener Store · Lokalisierung & Märkte (seit 1.15) · *Publishing* (seit 1.13): Publishing-Börse · Meine Publishing-Deals · Externe Fertigung · *Plattformen*: Plattform-Deals & Abodienste · Gamepass-Lizenzen · *Sportlizenzen* (seit 1.15): Lizenzmarkt & Ausschreibungen · Meine Sportlizenzen · *Nach dem Release*: Katalog & Updates · MMO-Pflege & Patches (seit 1.15) · Live-Service & Seasons · Steam-Sales · Mod-Support & Workshop · IPs kaufen & verkaufen (Spielmenü) |
+| **Spiele & Vertrieb** (Spiele-Symbol, seit 1.8) | *Planung*: Releasekalender · *Vertrieb*: PC-Stores · Meine Spiele in den Stores · Eigener Store · Lokalisierung & Märkte (seit 1.15) · *Publishing* (seit 1.13): Publishing-Börse · Meine Publishing-Deals · Externe Fertigung · *Plattformen*: Plattform-Deals & Abodienste · Gamepass-Lizenzen · *Sportlizenzen* (seit 1.15): Lizenzmarkt & Ausschreibungen · Meine Sportlizenzen · *Nach dem Release*: Katalog & Updates · MMO-Pflege & Patches (seit 1.15) · *Free-to-Play* (seit 1.16): F2P-Zentrale · Monetarisierung · Live-Betrieb, Banner & Abschalten · Spieler gewinnen & Regionen · Markt, Regeln & Ruf · Live-Service & Seasons · Steam-Sales · Mod-Support & Workshop · IPs kaufen & verkaufen (Spielmenü) |
 | **Markt & Branche** (Online-Vertrieb-Symbol) | Messen & Ankündigungen · Game Awards · Insolvenzauktionen · Wertungsboni · Genre-Kompass (mit Sandbox-Wissen) |
 | **Fans & Medien** (Messe-Symbol) | *Medien*: Streamer & Let's Plays · Reviews & Early Access · Fan-Convention · *Spielemagazine* (seit 1.14): Pressespiegel · Neuerscheinungen & Bestenliste · Magazine & Testseiten · Vorschauen & Titelstorys · *Film & Serien* (seit 1.12): Verfilmungen & Serien · Neue Verfilmung · Kinocharts & Starttermine · Talente · Eigenes Filmstudio & Universen · Filmrechte, Parks & Merch · Filmpreise · *E-Sport*: Übersicht & Weltmarkt · Turniere · Ligen · Szene & Lizenzen · Eigenes Team |
 | **Produktion** (Grafikstudio-Symbol) | *Studio* (seit 1.9): Entwicklerteams · Räume den Teams zuordnen · Kopierschutz kaufen · Anti-Cheat kaufen · *Auslagerung*: Übersicht & Kosten · Dienstleister-Markt · Laufende Aufträge · Server & Live-Betrieb · Tochterstudios helfen mit · IP-Aufträge an Fremdstudios · Support & Fanshop · Werbeagenturen · Alle Verträge · *Hardware* (seit 1.11): Eigene Controller · Neuen Controller entwickeln · *Technik*: KI-Werkzeuge |
@@ -533,6 +533,46 @@ Daraus ergibt sich die **Zufriedenheit**. Sie bestimmt die Abwanderung (gut gepf
 
 Normale Updates aus dem Spiel zählen genauso als Patch (nach Kosten und Punkten). Fenster unter **Spiele & Vertrieb → MMO-Pflege & Patches** mit Abonnenten-Verlauf, Wochenbilanz, Add-on-Bereitschaft und Warnung, wenn ein Add-on in Arbeit ist, bevor genug gepatcht wurde. Das Cockpit meldet ausgehende Inhalte, schlechten Zustand und offene Sport-Ausschreibungen.
 
+## 60. Free-to-Play neu gedacht (seit 1.16)
+Im Grundspiel zahlt bei F2P rechnerisch jeder Spieler jede Woche, egal in welchem Jahr, und die Spieler wandern wie bei den alten MMOs schnell ab. Die Mod ersetzt das für alle F2P-Spiele:
+
+**Spieler und Pflege**
+- Von den Downloads einer Woche bleibt nur ein Teil länger (15–40 %, je nach Wertung, Zustand, Ärger und Server-Abdeckung), danach ein treuer Kern mit wenig Abwanderung.
+- Eigene F2P-Spiele haben wie die MMOs **Inhalt** und **Zustand**. Das **Live-Team** liefert Fehler-Patches, Inhaltsupdates, Technik-Überarbeitungen und Saison-Events ohne Entwicklungsraum; F2P-Updates und normale Updates aus dem Spiel zählen genauso. Bei erfolgreichen Spielen wächst das Team (und seine Kosten) mit dem Umsatz.
+- Fremde F2P-Spiele bekommen dieselbe Spielerkurve, altern aber ohne Pflege – so bleiben die Charts vergleichbar.
+
+**Monetarisierung** (statt der In-App-Häkchen): sechs Modelle mit den Stufen Aus, Fair, Normal und Aggressiv:
+
+| Modell | ab | Besonderheit |
+|---|---|---|
+| Kosmetik | 1999 | kein Vorteil, im Westen und bei Shootern stark |
+| Lootboxen & Gacha | 2004 (Handy 2009) | riesig in Japan, Korea, China; viele Wale, viel Ärger und Regulierung |
+| Booster & Zeitsparer | 1999 | Gelegenheitsspiele und Strategie |
+| Pay-to-Win | 1999 | China und Korea tolerieren es, der Westen hasst es |
+| Werbung | 1998 PC, 2008 Handy | vor allem auf dem Handy, nicht auf Konsolen |
+| VIP-Abo | 1997 | in Korea und China beliebt |
+
+Nur 2–5 % der Spieler zahlen, und wenige große Zahler („Wale“) bringen oft die Hälfte. Aggressive Stufen bringen mehr Umsatz, kosten aber Downloads, Bindung, Wertung (Magazine und Spieler) und Ruf. Wer nach dem Release verschärft, erntet einen Shitstorm; wer entschärft, verärgert die Wale. Dazu eine **Garantie nach x Ziehungen** (ab 2014) und **Kinderschutz bei Käufen** (ab 2011).
+
+**Wale und Kinder:** Hängt ein Spiel an großen Zahlern, droht ein **Power-Creep-Streit** (entschädigen oder aussitzen). Aggressive Modelle in Spielen für Kinder und Jugendliche führen ab 2011 zu **Erstattungen und Vergleichen**, ab Ende 2022 mit höheren Strafen.
+
+**Spieler gewinnen:** Werbekampagnen mit **Kosten pro Installation** (Handy 2008 rund 0,35 $, 2016 2 $, nach Apples Tracking-Sperre 2021 über 3 $), Zielmärkte kaufkräftig oder günstig, Vergleich mit dem **Spielerwert**. Dazu **Store-Featuring** als „Spiel der Woche“ und ab 2018 **Creator-Codes** (5 % an Streamer, die das Spiel dafür viel öfter spielen).
+
+**Banner und Kollaborationen:** limitierte Gacha-Banner oder Shops und Kollaborationen mit eigenen Marken, eigenen Verfilmungen, Sportlizenzen oder fremden Marken. Bezahlte Aktionen ohne kostenlose Inhalte dazwischen ermüden – ab der vierten gibt es den **Melkkuh-Vorwurf**.
+
+**Epochen, Regionen, Regeln:**
+- F2P-Markt je Epoche: PC-F2P in Korea und China um 2000, Browserspiele ab Mitte der 2000er, Facebook-Boom 2009–2012 mit Absturz, Smartphones und Gacha ab 2012, Battle Royale ab 2017, F2P auf Konsolen ab etwa 2016.
+- Umsatz je Sprachmarkt mit Kaufkraft und Vorlieben; **Rechenzentren** für Europa und Asien (sonst hohe Pings), **China nur über einen Partner** (Hälfte des China-Umsatzes, Lizenzstopp 2018).
+- Gesetze: Japan verbietet 2012 Kompu-Gacha, China verlangt 2017 offene Wahrscheinlichkeiten, Apple Ende 2017, Belgien/Niederlande 2018, China begrenzt 2019 Ausgaben und 2021 Spielzeit Minderjähriger, USA 2022 Strafen für Dark Patterns.
+
+**Ruf als Monetarisierer:** ein firmenweiter Wert zwischen gierig und fair. Er folgt dem Ärger über deine F2P-Spiele und Ereignissen, wirkt auf Downloads und Bindung, unter −40 auf Magazine und auf Kaufspiele mit In-App-Käufen.
+
+**MMO auf F2P umstellen** (Spielmenü des MMOs): Frühere Spieler kehren zurück, Abonnenten werden VIPs, Inhalt und Zustand bleiben. Der Zeitpunkt entscheidet – zu früh verärgert treue Abonnenten, zu spät kommt kaum noch jemand. Das MMO-Fenster zeigt die Einschätzung.
+
+**Abschalten:** mit Ankündigungsfrist (der Shop schließt sofort), Erstattung der Spielwährung (in Japan Pflicht, sonst Bußgeld) und Offline-Version als Abschiedsgeschenk – oder still über Nacht, was viel Ruf kostet.
+
+Fenster unter **Spiele & Vertrieb → Free-to-Play** mit fünf Reitern: Zentrale, Monetarisierung, Live-Betrieb & Banner, Spieler gewinnen & Regionen, Markt, Regeln & Ruf. Das Cockpit meldet Inhalts- und Zustandsprobleme, verärgerte Wale, unrentable Kampagnen, drohenden Melkkuh-Vorwurf und anstehende Abschaltungen.
+
 ## Version 1.10: Fehlerbehebungen
 - **Knopf „Details“ im Umsatzfenster**: Das Fenster hat nur Symbol-Knöpfe, deshalb fehlte der Knopf. Jetzt sitzt links neben dem Haken ein Info-Knopf, der die Spiel-Details öffnet.
 - **Laufzeit bei Eigenkapital** (Finanzierungsrunden → Investieren): Der Regler wird nicht mehr angezeigt, weil Anteile unbefristet gelten.
@@ -599,6 +639,7 @@ Im **Mehrspielermodus** ist der Mod inaktiv.
 - Neu in 1.13 (alle Vorgabe an): `Systeme/PublishingBoerse`, `Studio/ExterneFertigung` und `Studio/RemasterFrei`.
 - Neu in 1.14 (Vorgabe an): `Systeme/Spielemagazine`.
 - Neu in 1.15 (alle Vorgabe an): `Systeme/Sportlizenzen`, `Systeme/Lokalisierung`, `Systeme/MMOPflege`.
+- Neu in 1.16 (Vorgabe an): `Systeme/FreeToPlay`.
 
 ## Selbst bauen
 ```bash

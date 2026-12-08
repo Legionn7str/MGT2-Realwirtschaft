@@ -261,6 +261,7 @@ namespace Realwirtschaft.UI
         public static readonly SportWindow Sport = new SportWindow();
         public static readonly LocWindow Lang = new LocWindow();
         public static readonly MmoWindow Mmo = new MmoWindow();
+        public static readonly F2pWindow F2P = new F2pWindow();
 
         static ModWindow _scrollWin; static float _scrollPos = -1; static int _scrollFrames;
         static float _tickTimer;
