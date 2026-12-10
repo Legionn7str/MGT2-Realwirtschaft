@@ -267,6 +267,7 @@ namespace Realwirtschaft.UI
 
         protected override void Build(RectTransform body)
         {
+            Ranking.Migrate();
             TabBar(body, new[] { Loc.T("Branchenranking", "Industry ranking"), Loc.T("Jahresbericht", "Annual report"), Loc.T("Konjunktur", "Economy"), Loc.T("Übernahmen", "M&A") });
             if (Tab == 0) Rank(body); else if (Tab == 1) Report(body); else if (Tab == 2) Economy(body); else Deals(body);
         }

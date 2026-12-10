@@ -70,30 +70,86 @@ namespace Realwirtschaft
             BuildReport(year, me, ry, prevRev);
         }
 
-        /// <summary>Einmalig nach dem Update auf 1.16.2: das laufende Ranking ohne Hardware-Umsatz neu berechnen, solange
-        /// die Vorjahreszahlen noch gelten. Ältere Rankings bleiben als Archiv unverändert.</summary>
+        /// <summary>Nach dem Update auf 1.16.2: gespeicherte Rankings ohne Hardware-Umsatz neu ordnen. Das Vorjahr wird mit den
+        /// noch gültigen Zahlen komplett neu berechnet, ältere Jahre über die archivierte Bilanzzeile „Konsolen“ bereinigt.
+        /// Läuft beim Öffnen des Fensters und wöchentlich; danach nur noch eine schnelle Prüfung.</summary>
         public static void Migrate()
         {
-            if (S == null || !Cfg.Ranking.Value) return;
-            var last = X.Rankings.LastOrDefault();
-            if (last == null || last.ExHardware || last.Year != G.Year - 1) return;
-            double hw = LastYearHardware();
-            if (hw <= 0) { last.ExHardware = true; return; }
-            var ry = Compute(last.Year, out var me);
-            foreach (var e in ry.Top.Concat(new[] { ry.Player }).Where(e => e != null).Distinct())
+            if (S == null || X.Rankings.Count == 0 || X.Rankings.All(r => r.ExHardware)) return;
+            try
             {
-                var o = last.Top.FirstOrDefault(x => x.Id == e.Id) ?? (last.Player != null && last.Player.Id == e.Id ? last.Player : null);
+                bool changed = false;
+                for (int i = 0; i < X.Rankings.Count; i++)
+                {
+                    var r = X.Rankings[i];
+                    if (r.ExHardware) continue;
+                    if (r.Year == G.Year - 1 && G.M && G.M.finanzenJahrLast != null)
+                    {
+                        X.Rankings[i] = Recompute(r);
+                        changed = true;
+                        continue;
+                    }
+                    var ay = Reports.Archive?.Years.FirstOrDefault(v => v.Year == r.Year);
+                    if (ay == null || ay.Arr == null || ay.Arr.Length <= HardwareRow) continue;   // ohne Archiv nicht bereinigbar
+                    FixOld(r, ay.Arr[HardwareRow]);
+                    changed = true;
+                }
+                if (!changed) return;
+                // Veränderungen gegenüber dem Vorjahr und Kennzahlen der Jahresberichte neu verknüpfen
+                for (int i = 1; i < X.Rankings.Count; i++)
+                {
+                    var prev = X.Rankings[i - 1]; var cur = X.Rankings[i];
+                    foreach (var e in Entries(cur))
+                    {
+                        var pe = prev.Top.FirstOrDefault(x => x.Id == e.Id) ?? (prev.Player != null && prev.Player.Id == e.Id ? prev.Player : null);
+                        e.PrevRank = pe != null ? pe.Rank : -1;
+                    }
+                }
+                foreach (var ry in X.Rankings)
+                {
+                    var rep = X.Reports.LastOrDefault(r => r.Year == ry.Year);
+                    if (rep == null || ry.Player == null) continue;
+                    rep.Revenue = ry.Player.Revenue; rep.Rank = ry.Player.Rank;
+                    rep.MarketShare = ry.MarketTotal > 0 ? ry.Player.Revenue / ry.MarketTotal : 0;
+                    var pr = X.Rankings.LastOrDefault(r => r.Year == ry.Year - 1);
+                    if (pr?.Player != null && pr.ExHardware) rep.PrevRevenue = pr.Player.Revenue;
+                }
+                var l = X.Rankings[X.Rankings.Count - 1];
+                Plugin.Log.LogInfo($"Rankings ohne Hardware-Umsatz neu geordnet ({X.Rankings.Count(r => r.ExHardware)} Jahre); {l.Year}: Platz {l.Player?.Rank}.");
+            }
+            catch (Exception e) { Plugin.Err("Ranking.Migrate", e); }
+        }
+
+        static IEnumerable<RankEntry> Entries(RankYear r) => r.Top.Concat(new[] { r.Player }).Where(e => e != null).Distinct();
+
+        /// <summary>Vorjahr: mit den aktuellen Jahreszahlen neu berechnen, Gewinn und Wert aus dem alten Ranking übernehmen.</summary>
+        static RankYear Recompute(RankYear old)
+        {
+            var ry = Compute(old.Year, out _);
+            foreach (var e in Entries(ry))
+            {
+                var o = old.Top.FirstOrDefault(x => x.Id == e.Id) ?? (old.Player != null && old.Player.Id == e.Id ? old.Player : null);
                 if (o != null) { e.Profit = o.Profit; e.Value = o.Value; }
             }
-            X.Rankings[X.Rankings.Count - 1] = ry;
-            var rep = X.Reports.LastOrDefault(r => r.Year == ry.Year);
-            if (rep != null)
+            return ry;
+        }
+
+        /// <summary>Älteres Jahr: Hardware vom eigenen Umsatz abziehen und innerhalb der gespeicherten Top 25 neu ordnen.</summary>
+        static void FixOld(RankYear r, double hw)
+        {
+            var me = r.Player;
+            if (me != null && hw > 0)
             {
-                rep.Revenue = me.Revenue; rep.Rank = me.Rank;
-                rep.MarketShare = ry.MarketTotal > 0 ? me.Revenue / ry.MarketTotal : 0;
-                rep.PrevRevenue = PrevRankRevenue(ry.Year, X.PrevYearRevenue);
+                me.Revenue = Math.Max(0, me.Revenue - hw);
+                r.MarketTotal = Math.Max(0, r.MarketTotal - hw);
+                var others = r.Top.Where(e => !e.IsPlayer).OrderByDescending(e => e.Revenue).ToList();
+                int pos = others.Count(e => e.Revenue > me.Revenue);
+                var list = new List<RankEntry>(others);
+                list.Insert(pos, me);
+                for (int i = 0; i < list.Count; i++) list[i].Rank = i + 1;
+                r.Top = list.Take(25).ToList();
             }
-            Plugin.Log.LogInfo($"Ranking {ry.Year} ohne Hardware-Umsatz ({G.MoneyShort(hw)}) neu berechnet: Platz {me.Rank}.");
+            r.ExHardware = true;
         }
 
         static RankYear Compute(int year, out RankEntry me)
