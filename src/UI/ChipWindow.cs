@@ -287,7 +287,9 @@ namespace Realwirtschaft.UI
                 int cost = 0; try { cost = p.GetAktuellProductionsCosts(); } catch { }
                 Tbl.Cell(r, Loc.T("Stückkosten ", "Unit cost ") + G.Price(cost), 150);
                 var assigned = C.OwnConsoles.Where(o => o.PlatformId == p.myID).ToList();
-                Tbl.Cell(r, assigned.Count == 0 ? Tbl.Gray(Loc.T("Fremdchips", "third-party chips")) : string.Join(", ", assigned.Select(o => (C.Designs.FirstOrDefault(x => x.Id == o.DesignId)?.Name ?? "?") + " (" + G.Colored((o.SavingPerUnit >= 0 ? "−" : "+") + G.Price(Math.Abs(o.SavingPerUnit)), o.SavingPerUnit) + ")")), 330);
+                double sf = ConsoleChips.SalesFactor(p);
+                Tbl.Cell(r, (assigned.Count == 0 ? Tbl.Gray(Loc.T("Fremdchips", "third-party chips")) : string.Join(", ", assigned.Select(o => (C.Designs.FirstOrDefault(x => x.Id == o.DesignId)?.Name ?? "?") + " (" + G.Colored((o.SavingPerUnit >= 0 ? "−" : "+") + G.Price(Math.Abs(o.SavingPerUnit)), o.SavingPerUnit) + ")")))
+                    + (Math.Abs(sf - 1) > 0.004 ? "  " + G.Colored(Loc.T("Verkäufe ", "sales ") + G.Pct(sf - 1, 0, true), sf - 1) : ""), 330);
                 if (finished.Count > 0)
                 {
                     int pid = p.myID;

@@ -96,6 +96,8 @@ namespace Realwirtschaft
         public int Slot;                        // 0 CPU, 1 Grafik, 2 Sound, 3 SoC
         public int AssignedWeek;
         public int LastUnits = -1;
+        public bool BeforeLaunch;               // seit 1.17.1: vor dem Konsolenstart eingebaut → Leistungsvorsprung zählt
+        public int PerfDelta;                   // seit 1.17.1: Änderung der Konsolenleistung gegenüber der Trägerkomponente
         public double Units, Saving;
         public double SavingPerUnit;            // zuletzt berechnete Ersparnis je Konsole
     }

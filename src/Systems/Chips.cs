@@ -272,14 +272,35 @@ namespace Realwirtschaft
 
         public static IEnumerable<platformScript> OwnConsoles() => G.Platforms.Where(p => p.ownerID == G.PlayerId && !p.vomMarktGenommen && (p.typ == 1 || p.typ == 2));
 
-        public static string AssignOwnConsole(platformScript p, ChipDesign d)
+        /// <param name="perfDelta">Aus der Konsolenentwicklung: Leistungsänderung, die schon in der Konsole steckt.
+        /// Ohne Angabe (Chip-Fenster) wird sie bei Konsolen in Entwicklung hier eingerechnet.</param>
+        public static string AssignOwnConsole(platformScript p, ChipDesign d, int perfDelta = int.MinValue)
         {
             if (!Founded) return Loc.T("Zuerst die Halbleitersparte gründen.", "Found the semiconductor division first.");
             if (!p || p.ownerID != G.PlayerId) return Loc.T("Nur für eigene Konsolen.", "Only for your own consoles.");
             if (d == null || d.Status != 2) return Loc.T("Nur fertige Chips lassen sich verbauen.", "Only finished chips can be used.");
             int slot = SlotOf(d.Type);
-            C.OwnConsoles.RemoveAll(o => o.PlatformId == p.myID && (o.Slot == slot || (slot == 3 && o.Slot <= 1) || (slot <= 1 && o.Slot == 3)));
-            C.OwnConsoles.Add(new OwnConsoleChip { PlatformId = p.myID, DesignId = d.Id, Slot = slot, AssignedWeek = G.Now, LastUnits = p.units });
+            foreach (var old in C.OwnConsoles.Where(o => o.PlatformId == p.myID && (o.Slot == slot || (slot == 3 && o.Slot <= 1) || (slot <= 1 && o.Slot == 3))).ToList())
+            {
+                if (!p.isUnlocked && old.PerfDelta != 0) p.performancePoints = Math.Max(0, p.performancePoints - old.PerfDelta);
+                C.OwnConsoles.Remove(old);
+            }
+            int delta = 0;
+            if (!p.isUnlocked)
+            {
+                if (perfDelta != int.MinValue) delta = perfDelta;
+                else
+                {
+                    var hw = G.Main ? G.Main.GetComponent<hardware>() : null;
+                    foreach (int t in ConsoleChips.HwTypes(d.Type))
+                    {
+                        int comp = t == 0 ? p.component_cpu : t == 1 ? p.component_gfx : p.component_sfx;
+                        if (hw && comp >= 0) delta += ConsoleChips.OwnPerf(d, t, p.typ) - hw.GetPerformance(comp);
+                    }
+                    p.performancePoints = Math.Max(0, p.performancePoints + delta);
+                }
+            }
+            C.OwnConsoles.Add(new OwnConsoleChip { PlatformId = p.myID, DesignId = d.Id, Slot = slot, AssignedWeek = G.Now, LastUnits = p.units, BeforeLaunch = !p.isUnlocked, PerfDelta = delta });
             double rel = ChipTech.Rel(d, G.YearF);
             if (!p.isUnlocked) { float bonus = (float)G.Clamp((rel - 1) * 20, -5, 10); p.hype = Math.Max(0, Math.Min(100, p.hype + bonus)); }
             UpdateConsoleSavings();
@@ -287,7 +308,14 @@ namespace Realwirtschaft
             return null;
         }
 
-        public static void Unassign(OwnConsoleChip oc) { if (oc != null) { C.OwnConsoles.Remove(oc); UpdateConsoleSavings(); } }
+        public static void Unassign(OwnConsoleChip oc)
+        {
+            if (oc == null) return;
+            var p = G.Platforms.FirstOrDefault(x => x.myID == oc.PlatformId);
+            if (p && !p.isUnlocked && oc.PerfDelta != 0) p.performancePoints = Math.Max(0, p.performancePoints - oc.PerfDelta);
+            C.OwnConsoles.Remove(oc);
+            UpdateConsoleSavings();
+        }
 
         /// <summary>Ersparnis je Konsole: Anteil des Chips an den Stückkosten minus eigene Herstellkosten.</summary>
         static void UpdateConsoleSavings()
