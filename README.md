@@ -573,6 +573,12 @@ Nur 2–5 % der Spieler zahlen, und wenige große Zahler („Wale“) bringen of
 
 Fenster unter **Spiele & Vertrieb → Free-to-Play** mit fünf Reitern: Zentrale, Monetarisierung, Live-Betrieb & Banner, Spieler gewinnen & Regionen, Markt, Regeln & Ruf. Das Cockpit meldet Inhalts- und Zustandsprobleme, verärgerte Wale, unrentable Kampagnen, drohenden Melkkuh-Vorwurf und anstehende Abschaltungen.
 
+## 61. Gegenstände frei platzieren (seit 1.16.1)
+Gegenstände dürfen sich beim Platzieren überlappen, zum Beispiel Tische dicht an dicht oder ineinander. Das Spiel prüft dafür die Kollisionsboxen, die bei Tischen den Stuhl und Bewegungsraum mit einschließen; die Mod ignoriert diese Kollisionen zwischen zwei Gegenständen. Weiter gelten Wände, Raumgrenzen und die passende Raumart. Für zentimetergenaues Setzen im Bau-Menü das Einrasten am Raster ausschalten.
+- Während der automatischen Einrichtung eines Raums gilt die normale Prüfung, damit sie keine Teile übereinanderstapelt.
+- Bleiben Gegenstände überlappend stehen und wird die Option später ausgeschaltet, hebt das Spiel sie beim nächsten Kontakt wieder auf.
+- Mitarbeiter brauchen weiter Platz zum Hinsetzen; zu eng gestellte Arbeitsplätze können unbenutzbar werden.
+
 ## Version 1.10: Fehlerbehebungen
 - **Knopf „Details“ im Umsatzfenster**: Das Fenster hat nur Symbol-Knöpfe, deshalb fehlte der Knopf. Jetzt sitzt links neben dem Haken ein Info-Knopf, der die Spiel-Details öffnet.
 - **Laufzeit bei Eigenkapital** (Finanzierungsrunden → Investieren): Der Regler wird nicht mehr angezeigt, weil Anteile unbefristet gelten.
@@ -639,7 +645,7 @@ Im **Mehrspielermodus** ist der Mod inaktiv.
 - Neu in 1.13 (alle Vorgabe an): `Systeme/PublishingBoerse`, `Studio/ExterneFertigung` und `Studio/RemasterFrei`.
 - Neu in 1.14 (Vorgabe an): `Systeme/Spielemagazine`.
 - Neu in 1.15 (alle Vorgabe an): `Systeme/Sportlizenzen`, `Systeme/Lokalisierung`, `Systeme/MMOPflege`.
-- Neu in 1.16 (Vorgabe an): `Systeme/FreeToPlay`.
+- Neu in 1.16 (Vorgabe an): `Systeme/FreeToPlay`; in 1.16.1 `Studio/FreiPlatzieren`.
 
 ## Selbst bauen
 ```bash
