@@ -279,7 +279,8 @@ namespace Realwirtschaft.UI
             int idx = _year < 0 ? years.Count - 1 : Math.Max(0, years.IndexOf(_year));
             DropRow(body, Loc.T("Jahr", "Year"), years.Select(y => y.ToString()).ToList(), idx, v => { _year = years[v]; Rebuild(); }, 80, 120);
             var ry = X.Rankings[idx];
-            UiKit.Label(body, Loc.T($"Gesamtumsatz der erfassten Firmen: {G.MoneyShort(ry.MarketTotal)}", $"Total revenue of tracked companies: {G.MoneyShort(ry.MarketTotal)}"), 13);
+            UiKit.Label(body, Loc.T($"Gesamtumsatz der erfassten Firmen: {G.MoneyShort(ry.MarketTotal)}", $"Total revenue of tracked companies: {G.MoneyShort(ry.MarketTotal)}")
+                + (ry.ExHardware ? Tbl.Gray(Loc.T("  · dein Umsatz ohne Konsolen- und Controllerverkäufe (die Konkurrenz verbucht keinen Hardware-Umsatz)", "  · your revenue excludes console and controller sales (rivals book no hardware revenue)")) : ""), 13);
             Tbl.Head(body, "#", 40, "±", 50, Loc.T("Firma", "Company"), 300, Loc.T("Umsatz", "Revenue"), 120, Loc.T("Gewinn", "Profit"), 120, Loc.T("Wert", "Value"), 120, Loc.T("Anteil", "Share"), 80);
             UiKit.Scroll(body, out var c, 2);
             void Line(RankEntry e)
@@ -307,7 +308,8 @@ namespace Realwirtschaft.UI
             UiKit.Scroll(body, out var c, 3);
             UiKit.Header(c, Loc.T($"Jahresbericht {r.Year} – {G.CompanyName}", $"Annual report {r.Year} – {G.CompanyName}"), "iconFinanzJahr");
             double gr = r.PrevRevenue > 0 ? r.Revenue / r.PrevRevenue - 1 : 0;
-            UiKit.KV(c, Loc.T("Umsatz (Konzern)", "Group revenue"), G.MoneyShort(r.Revenue) + (r.PrevRevenue > 0 ? "  " + G.Colored(G.Pct(gr, 1, true), gr) : ""), 300);
+            bool exHw = State.S.X.Rankings.Any(y => y.Year == r.Year && y.ExHardware);
+            UiKit.KV(c, exHw ? Loc.T("Umsatz (Konzern, ohne Hardware)", "Group revenue (excl. hardware)") : Loc.T("Umsatz (Konzern)", "Group revenue"), G.MoneyShort(r.Revenue) + (r.PrevRevenue > 0 ? "  " + G.Colored(G.Pct(gr, 1, true), gr) : ""), 300);
             UiKit.KV(c, Loc.T("Gewinn", "Profit"), G.Colored(G.MoneyShort(r.Profit), r.Profit), 300);
             UiKit.KV(c, Loc.T("Umsatzrendite", "Margin"), r.Revenue > 0 ? G.Pct(r.Profit / r.Revenue, 1) : "–", 300);
             UiKit.KV(c, Loc.T("Branchenrang / Marktanteil", "Industry rank / share"), r.Rank + " / " + G.Pct(r.MarketShare, 1), 300);

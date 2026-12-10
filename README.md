@@ -172,7 +172,7 @@ Entscheidungen (Meilensteine, Shitstorms, Gewerkschaft, Betriebsprüfung …) er
 
 ## 21. Aktivere Rivalen, Branchenranking und Jahresbericht
 - Ab 2026 übernehmen NPC-Konzerne andere Firmen (abhängig von Börsenstimmung und Zinsen). Hältst du Anteile am Ziel, kannst du andienen, mit einem Gegenangebot kontern oder abwarten. Zweimal im Jahr kommen Kaufangebote für deine Töchter.
-- Zum Jahreswechsel erscheint das **Branchenranking** (Top 25 nach Umsatz, dein Konzern samt Töchtern) und dein **Jahresbericht**.
+- Zum Jahreswechsel erscheint das **Branchenranking** (Top 25 nach Umsatz, dein Konzern samt Töchtern) und dein **Jahresbericht**. Seit 1.16.2 zählt dein Umsatz dort ohne Konsolen- und Controllerverkäufe, weil die Konkurrenz keinen Hardware-Umsatz verbucht; das laufende Ranking wird nach dem Update einmal neu berechnet.
 
 ---
 

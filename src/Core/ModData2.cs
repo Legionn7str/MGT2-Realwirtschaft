@@ -335,6 +335,7 @@ namespace Realwirtschaft
         public double MarketTotal;
         public List<RankEntry> Top = new List<RankEntry>();
         public RankEntry Player;
+        public bool ExHardware;          // seit 1.16.2: eigener Umsatz ohne Konsolen- und Controllerverkäufe
     }
 
     public class RankEntry

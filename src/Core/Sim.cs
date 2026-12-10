@@ -215,6 +215,7 @@ namespace Realwirtschaft
             Step("Publishing", Publishing.Weekly);
             Step("Localization", Localization.Weekly);
             Step("F2P", F2p.Weekly);
+            Step("Ranking.Migrate", Ranking.Migrate);
             Step("SteamSales", SteamSales.Weekly);
             Step("Modding", Modding.Weekly);
             Step("Shorts", ShortSelling.Weekly);
