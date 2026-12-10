@@ -119,6 +119,7 @@ namespace Realwirtschaft
             Safe("Sport", SportLicenses.ContributeDemand);
             Safe("Localization", Localization.ContributeDemand);
             Safe("F2P", F2p.ContributeDemand);
+            Safe("CrossGen", CrossGen.ContributeDemand);
         }
 
         static void Safe(string n, Action a) { try { a(); } catch (Exception e) { Plugin.Err("Demand." + n, e); } }

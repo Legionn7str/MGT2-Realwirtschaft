@@ -139,7 +139,9 @@ namespace Realwirtschaft
             if (!p.inBesitz) return Loc.T("Devkit fehlt", "no devkit");
             if ((t.GameTyp == 1 || t.GameTyp == 2) && !p.internet) return Loc.T("kein Internet (MMO/F2P)", "no internet (MMO/F2P)");
             if (!p.internet && NeedsInternet(t)) return Loc.T("kein Internet für die Online-Features", "no internet for the online features");
-            if (t.MinTech > 0 && p.tech < t.MinTech) return Loc.T($"Technik {p.tech} – die Engine-Features brauchen {t.MinTech}", $"tech {p.tech} – the engine features need {t.MinTech}");
+            if (t.MinTech > 0 && p.tech < t.MinTech - (CrossGen.On ? CrossGen.Gap : 0))
+                return CrossGen.On ? Loc.T($"Technik {p.tech} – die Engine-Features brauchen {t.MinTech} (Last-Gen-Fassung ab {t.MinTech - CrossGen.Gap})", $"tech {p.tech} – the engine features need {t.MinTech} (last-gen version from {t.MinTech - CrossGen.Gap})")
+                                   : Loc.T($"Technik {p.tech} – die Engine-Features brauchen {t.MinTech}", $"tech {p.tech} – the engine features need {t.MinTech}");
             string f = MissingFeature(t, p);
             if (f != null) return Loc.T("braucht das Feature ", "needs the feature ") + f;
             if (t.Main.Contains(p.myID)) return Loc.T("schon auf Platz 1–4", "already in slot 1–4");

@@ -581,6 +581,14 @@ Gegenstände dürfen sich beim Platzieren überlappen, zum Beispiel Tische dicht
 - Hebt das Spiel trotzdem einen Gegenstand von selbst auf, steht im BepInEx-Log eine Zeile „Frei platzieren: … aufgehoben“ mit dem Auslöser.
 - Mitarbeiter brauchen weiter Platz zum Hinsetzen; zu eng gestellte Arbeitsplätze können unbenutzbar werden.
 
+## 62. Cross-Gen-Fassungen (seit 1.17)
+Das Spiel lässt nur Plattformen zu, deren Technikstufe die Engine-Features des Spiels erreicht. Wer mitten in der Entwicklung auf eine neue Engine-Stufe umstellt, verliert damit die Konsolen der Vorgängergeneration. Mit dieser Option darf ein Spiel zusätzlich auf Plattformen erscheinen, die **eine Technikstufe darunter** liegen – wie PS4-Fassungen von PS5-Spielen.
+- **Plattform ändern** (während der Entwicklung) und die Plätze 5–16 bieten Plattformen ab Engine-Stufe − 1 an. Beim Entwicklungsstart dürfen die Engine-Features eine Stufe über der schwächsten Plattform liegen; die Features wählst du dafür von Hand.
+- **Hauptfassung:** Mindestens eine Plattform muss die volle Stufe erreichen. Zwei Generationen zurück geht nicht.
+- **Portierung:** Jede Last-Gen-Fassung kostet einmalig 10 % des Richtwert-Budgets der Spielgröße. Die Kosten werden in der Woche nach dem Hinzufügen als Entwicklungskosten gebucht; eine Tickermeldung nennt Plattform und Betrag.
+- **Verkäufe:** Last-Gen-Plattformen bringen ihren großen Nutzerstamm mit, zählen aber nur mit 80 % ihres Marktanteils, weil die Fassung schwächer aussieht. Die Nachfrage-Übersicht nennt das als „Last-Gen-Fassung“.
+- Gilt nur für eigene Spiele; Arcade-Automaten sind ausgenommen.
+
 ## Version 1.10: Fehlerbehebungen
 - **Knopf „Details“ im Umsatzfenster**: Das Fenster hat nur Symbol-Knöpfe, deshalb fehlte der Knopf. Jetzt sitzt links neben dem Haken ein Info-Knopf, der die Spiel-Details öffnet.
 - **Laufzeit bei Eigenkapital** (Finanzierungsrunden → Investieren): Der Regler wird nicht mehr angezeigt, weil Anteile unbefristet gelten.
@@ -647,7 +655,7 @@ Im **Mehrspielermodus** ist der Mod inaktiv.
 - Neu in 1.13 (alle Vorgabe an): `Systeme/PublishingBoerse`, `Studio/ExterneFertigung` und `Studio/RemasterFrei`.
 - Neu in 1.14 (Vorgabe an): `Systeme/Spielemagazine`.
 - Neu in 1.15 (alle Vorgabe an): `Systeme/Sportlizenzen`, `Systeme/Lokalisierung`, `Systeme/MMOPflege`.
-- Neu in 1.16 (Vorgabe an): `Systeme/FreeToPlay`; in 1.16.1 `Studio/FreiPlatzieren`.
+- Neu in 1.16 (Vorgabe an): `Systeme/FreeToPlay`; in 1.16.1 `Studio/FreiPlatzieren`; in 1.17 `Studio/CrossGen`.
 
 ## Selbst bauen
 ```bash

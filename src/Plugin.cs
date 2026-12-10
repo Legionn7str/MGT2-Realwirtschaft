@@ -12,7 +12,7 @@ namespace Realwirtschaft
     {
         public const string GUID = "de.mgt2.realwirtschaft";
         public const string NAME = "Realwirtschaft";
-        public const string VERSION = "1.16.5";
+        public const string VERSION = "1.17.0";
 
         public static Plugin I;
         public static BepInEx.Logging.ManualLogSource Log;
@@ -97,7 +97,7 @@ namespace Realwirtschaft
         public static BOpt SandboxKnowledge, SandboxSkill100;
         public static BOpt FlexPlatforms;
         public static BOpt WeeklyBundle, SteamSalesOpt, ModSupportOpt, ShortSelling, SubIpo;
-        public static BOpt DevTeams, CopyProtectAuto, MultiDoor, EngineWarn, CtrlDev, FreePlace;
+        public static BOpt DevTeams, CopyProtectAuto, MultiDoor, EngineWarn, CtrlDev, FreePlace, CrossGen;
         public static BOpt PubExchange, ExtPress, RemasterFree;
         public static BOpt MagazinesOpt;
         public static BOpt SportOpt, LocalizationOpt, MmoOpt, F2pOpt;
@@ -210,6 +210,7 @@ namespace Realwirtschaft
             F2pOpt = B(c, "Systeme", "FreeToPlay", true, "Free-to-Play neu: Spielerkurve mit treuem Kern, sechs Geschäftsmodelle statt In-App-Häkchen, Wale, Spielerkauf, Banner, Gesetze, Regionen, Ruf, MMO-Umstellung, Abschalten, Creator-Codes");
             MmoOpt = B(c, "Systeme", "MMOPflege", true, "Eigene MMOs mit Inhalt und Zustand: Patches halten sie Jahrzehnte am Leben, Add-on an Add-on ohne Patches führt zu Add-on-Müdigkeit");
             CtrlDev = B(c, "Studio", "Controller", true, "Eigene Controller in der Hardwareabteilung entwickeln (Gamepad, Arcade-Stick, Lenkrad, Motion- und Pro-Controller) und an die Nutzer einer Plattform verkaufen");
+            CrossGen = B(c, "Studio", "CrossGen", true, "Cross-Gen-Fassungen: Ein Spiel darf zusätzlich auf Plattformen eine Technikstufe unter seinen Engine-Features erscheinen (z. B. PS4 neben PS5) – mit Portierungskosten und etwas schwächeren Verkäufen; eine Plattform muss die volle Stufe erreichen");
             FreePlace = B(c, "Studio", "FreiPlatzieren", true, "Gegenstände dürfen sich beim Platzieren überlappen (z. B. Tische dicht an dicht); Wände, Raumgrenzen und Raumart gelten weiter");
             MultiDoor = B(c, "Studio", "MehrereTueren", true, "Bis zu vier Türen pro Raum (im Tür-Modus des Raumbaus: Klick setzt weitere Tür, Klick auf eine Tür entfernt sie)");
             SubIpo = B(c, "Systeme", "TochterBoersengang", true, "Tochterfirmen an die Börse bringen: Anteile verkaufen, Mehrheit behalten, Minderheitsaktionäre bekommen ihren Gewinnanteil");

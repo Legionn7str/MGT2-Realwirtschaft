@@ -151,6 +151,7 @@ namespace Realwirtschaft
             { "Entwicklerteams", new[] { "Entwicklerteams mit Raum-Automatik", "Development teams with room automation" } },
             { "KopierschutzAutomatik", new[] { "Neuer Kopierschutz/Anti-Cheat: sofort kaufen & einbauen", "New copy protection/anti-cheat: buy & add right away" } },
             { "MehrereTueren", new[] { "Mehrere Türen pro Raum (bis 4)", "Several doors per room (up to 4)" } },
+            { "CrossGen", new[] { "Cross-Gen-Fassungen (eine Konsolengeneration zurück)", "Cross-gen versions (one console generation back)" } },
             { "FreiPlatzieren", new[] { "Gegenstände frei platzieren (Überlappen erlaubt)", "Place objects freely (overlap allowed)" } },
             { "EngineWarnung", new[] { "Warnung bei veralteten Engine-Features", "Warning for outdated engine features" } },
             { "Controller", new[] { "Eigene Controller (Hardwareabteilung)", "Own controllers (hardware department)" } },
@@ -185,7 +186,7 @@ namespace Realwirtschaft
             new[] { "Konzern & Personal", "Group & staff", "TochterfirmenSteuerung", "StudioStandorte", "Vorstand", "KonzernAbteilungen", "PersonalUndTarif", "Belegschaft", "Rechtsstreitigkeiten", "Jugendschutz", "Halbleiter", "Auslagerung", "TochterBoersengang" },
             new[] { "Spiele & Vertrieb", "Games & distribution", "Katalog", "KatalogAuchFuerNPC", "GamepassLizenzen", "PlattformUndAbodienste", "Seasons", "Releasekalender", "CrowdfundingUndPublishing", "Wertungsboni", "PCStores", "KonsolenUndMobileStores", "SteamGehoertZuValve", "PlattformenFlexibel", "SteamSales", "ModSupport", "PublishingBoerse", "Sportlizenzen", "Lokalisierung", "MMOPflege", "FreeToPlay" },
             new[] { "Branche & Medien", "Industry & media", "Messen", "GameAwards", "Streamer", "EchteStreamer", "StreamerImmer", "ESport", "Verfilmungen", "EchteFilmtalente", "ReviewsUndEarlyAccess", "Spielemagazine", "KIWerkzeuge", "FanConvention" },
-            new[] { "Studio", "Studio", "Entwicklerteams", "KopierschutzAutomatik", "MehrereTueren", "FreiPlatzieren", "EngineWarnung", "Controller", "ExterneFertigung", "RemasterFrei" },
+            new[] { "Studio", "Studio", "Entwicklerteams", "KopierschutzAutomatik", "MehrereTueren", "FreiPlatzieren", "CrossGen", "EngineWarnung", "Controller", "ExterneFertigung", "RemasterFrei" },
             new[] { "Sandbox", "Sandbox", "SandboxWissen", "MitarbeiterSkill100" },
             new[] { "Realismus", "Realism", "Marktgehaelter", "Lohnindex", "Kostendeckel", "KonjunkturStaerke", "LohnindexStaerke", "BudgetSkalierung", "EntwicklungszeitSkalierung", "Boersenvolatilitaet", "KatalogVerkaufsSkalierung" },
         };

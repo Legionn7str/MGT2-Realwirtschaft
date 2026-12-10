@@ -7,6 +7,7 @@ namespace Realwirtschaft
     /// Liegt in <see cref="ModState.X"/>, alte Spielstände erhalten automatisch leere Standardwerte.</summary>
     public class ExtState
     {
+        public Dictionary<int, List<int>> CrossGenPaid = new Dictionary<int, List<int>>();   // seit 1.17: bezahlte Last-Gen-Portierungen je Spiel in Entwicklung
         public double LastYearRevenue, PrevYearRevenue;
         /// <summary>Gehaltsmodell, mit dem die gespeicherten Grundgehälter berechnet sind: 0 = Spiel (Fähigkeiten), 1 = Marktgehalt (seit 1.12.7).</summary>
         public int WageModel;
