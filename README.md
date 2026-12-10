@@ -156,7 +156,7 @@ Entscheidungen (Meilensteine, Shitstorms, Gewerkschaft, Betriebsprüfung …) er
 ## 18. Releasekalender, Crowdfunding und Publishing-Vorschuss
 - **Releasekalender**: Eigene Projekte und große Konkurrenztitel der nächsten Monate. Releases im gleichen Genre kannibalisieren sich (eigene −8 %, großer Rivale −6 %). Verschieben um 4 oder 8 Wochen kostet Budget, bringt aber etwas Politur.
 - **Crowdfunding** ab 2009 mit Boom 2012/13: Potenzial nach Bekanntheit, Hype und Projektgröße, typische Kampagnenkurve, Alles-oder-nichts, Plattformgebühr, Kosten für Belohnungen beim Release und Ruf bei gebrochenen Versprechen.
-- **Publishing-Vorschuss**: Publisher zahlen 15–30 % des erwarteten Umsatzes vorab und behalten danach einen Anteil, bis der Vorschuss wieder eingespielt ist (Recoup). Dazu kommt ein Marketingschub.
+- **Publishing-Vorschuss**: Publisher zahlen 15–30 % des erwarteten Umsatzes vorab und behalten danach einen Anteil, bis der Vorschuss wieder eingespielt ist (Recoup). Dazu kommt ein Marketingschub. Den erwarteten Umsatz schätzen sie seit 1.16.5 wie echte Publisher anhand vergleichbarer Kaufspiele der letzten sechs Jahre: deine eigenen nach tatsächlichem Umsatz (bei Fortsetzungen die eigene Marke), die des Markts nach verkauften Einheiten, angeglichen an Größe, Plattformart, Marktwachstum, Hype und Studioruf. Das Angebot nennt, auf wie vielen Spielen die Schätzung beruht. Die gleiche Schätzung nutzen Abo-Dienst-, Plattform- und Store-Angebote sowie Wertungsboni.
 
 ## 19. Plattformen, Abodienste und Seasons
 - **Plattform-Deals**: Co-Marketing (ab 1985), Exklusivinhalte (ab 1995), PC-Store-Exklusivität (ab 2019, verkauft weniger, kostet Ansehen) und Day-One-Deals für fremde Abodienste.

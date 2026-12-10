@@ -57,8 +57,7 @@ namespace Realwirtschaft
             double unit = Econ.NetPerUnit(g, G.YearF);
             if (g.inDevelopment)
             {
-                var p = G.Pub(g.developerID);
-                double launch = Econ.RefBudget(g.gameSize) * (1.2 + g.hype / 100.0 * 2.5) * (0.6 + (p ? p.stars : 50) / 100.0);
+                double launch = ProjectFinance.ExpectedRevenue(g);
                 return launch * Math.Min(1, weeks / 48.0 + 0.4);
             }
             if (g.isOnMarket)

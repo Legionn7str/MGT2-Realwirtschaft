@@ -143,11 +143,84 @@ namespace Realwirtschaft
         }
 
         // ================================================================== Publishing-Vorschuss
-        public static double ExpectedRevenue(gameScript g)
+        /// <summary>
+        /// Umsatzschätzung wie bei einem Publisher (seit 1.16.5): vergleichbare Kaufspiele der letzten sechs Jahre – deine
+        /// eigenen nach ihrem tatsächlichen Umsatz, die des Markts nach verkauften Einheiten –, angeglichen an Größe,
+        /// Plattformart und Marktwachstum, dazu Hype und Studioruf. Fortsetzungen orientieren sich an der eigenen Marke.
+        /// Früher nur Richtwert-Budget × Hype; das lag bei erfolgreichen Studios um ein Vielfaches unter den echten Umsätzen.
+        /// </summary>
+        public static double ExpectedRevenue(gameScript g) => ExpectedRevenue(g, out _, out _);
+
+        public static double ExpectedRevenue(gameScript g, out int ownN, out int mktN)
         {
+            ownN = 0; mktN = 0;
+            if (!g) return 0;
             double q = 1;
             try { q = 0.7 + G.M.GetStudioLevel(G.M.studioPoints) * 0.06; } catch { }
-            return Econ.RefBudget(g.gameSize) * 2.0 * (0.6 + g.hype / 100.0) * q;
+            double hype = G.Clamp(g.hype, 0, 100);
+            double legacy = Econ.RefBudget(g.gameSize) * 2.0 * (0.6 + hype / 100.0) * q;
+            try
+            {
+                BuildComps();
+                double own = Median(_own, g, true, out ownN);
+                double mkt = Median(_mkt, g, false, out mktN) * q;
+                if (mktN < 3) mkt = mkt > 0 ? (mkt + legacy) / 2 : legacy / (0.6 + hype / 100.0);
+                double w = ownN >= 3 ? 0.75 : ownN == 2 ? 0.6 : ownN == 1 ? 0.45 : 0;
+                double est = own * w + mkt * (1 - w);
+                return Math.Max(legacy * 0.5, est * (0.8 + hype / 250.0));
+            }
+            catch (Exception e) { Plugin.Err("ProjectFinance.ExpectedRevenue", e); return legacy; }
+        }
+
+        class Comp { public int Size, Genre, Ip, Typ, Kind; public double Rev; }
+        static List<Comp> _own, _mkt; static int _compWeek = -999;
+
+        static int KindOf(gameScript g) => g.arcade ? 2 : g.handy ? 1 : 0;
+
+        static void BuildComps()
+        {
+            if (_own != null && _compWeek == G.Now) return;
+            _own = new List<Comp>(); _mkt = new List<Comp>(); _compWeek = G.Now;
+            int y0 = G.Year - 6;
+            double now = Econ.AaaBudget(G.YearF);
+            foreach (var h in G.AllGames)
+            {
+                if (!h || h.inDevelopment || h.schublade || h.date_year < y0 || h.date_year > G.Year) continue;
+                if (h.typ_addon || h.typ_mmoaddon || h.typ_addonStandalone || h.typ_bundle || h.typ_bundleAddon || h.typ_goty || h.typ_budget || h.typ_contractGame || h.auftragsspiel) continue;
+                if (h.isOnMarket && h.weeksOnMarket < 12) continue;                       // noch zu jung für ein Urteil
+                bool mine = Calendar.IsOwn(h);
+                double rev = mine ? h.umsatzTotal : h.sellsTotal * Econ.NetPerUnit(h, G.YearF);
+                if (rev <= 0) continue;
+                double grow = G.Clamp(Math.Sqrt(now / Math.Max(1, Econ.AaaBudget(h.date_year + 0.5))), 1, 2);
+                (mine ? _own : _mkt).Add(new Comp { Size = h.gameSize, Genre = h.maingenre, Ip = h.mainIP, Typ = h.gameTyp, Kind = KindOf(h), Rev = rev * grow });
+            }
+        }
+
+        static double SizeAdj(int to, int from)
+        {
+            var f = Econ.SizeFactor;
+            to = Math.Max(0, Math.Min(to, f.Length - 1)); from = Math.Max(0, Math.Min(from, f.Length - 1));
+            return G.Clamp(Math.Pow(f[to] / f[from], 0.6), 0.2, 5);
+        }
+
+        /// <summary>Median vergleichbarer Spiele, auf die Größe von <paramref name="g"/> umgerechnet.</summary>
+        static double Median(List<Comp> list, gameScript g, bool own, out int n)
+        {
+            int kind = KindOf(g);
+            var pool = list.Where(c => c.Typ == g.gameTyp && c.Kind == kind).ToList();
+            double ipBoost = 1;
+            if (own && g.mainIP >= 0)
+            {
+                var ip = pool.Where(c => c.Ip == g.mainIP).ToList();
+                if (ip.Count > 0) { pool = ip; ipBoost = 1.05; }                          // Fortsetzung: an der eigenen Marke messen
+            }
+            var near = pool.Where(c => Math.Abs(c.Size - g.gameSize) <= 1).ToList();
+            if (near.Count >= 3 || (own && near.Count > 0)) pool = near;
+            var vals = pool.Select(c => c.Rev * SizeAdj(g.gameSize, c.Size) * (c.Genre == g.maingenre ? 1.1 : 1.0)).OrderBy(v => v).ToList();
+            n = vals.Count;
+            if (n == 0) return 0;
+            double med = n % 2 == 1 ? vals[n / 2] : (vals[n / 2 - 1] + vals[n / 2]) / 2;
+            return med * ipBoost;
         }
 
         public static PubDeal DealFor(int gameId) => S?.X.PubDeals.FirstOrDefault(d => d.GameId == gameId && d.Active);
@@ -178,7 +251,9 @@ namespace Realwirtschaft
         {
             if (!CanRequest(g, out string why)) return why;
             X.PubOfferWeek[g.myID] = G.Now;
-            double exp = ExpectedRevenue(g);
+            double exp = ExpectedRevenue(g, out int ownN, out int mktN);
+            string basisDe = ownN + mktN > 0 ? $" (nach {ownN} eigenen und {mktN} vergleichbaren Spielen der letzten Jahre)" : "";
+            string basisEn = ownN + mktN > 0 ? $" (based on {ownN} of your games and {mktN} comparable market titles)" : "";
             var pubs = Publishers().OrderByDescending(p => p.stars + G.Rand(-15, 15) + (p.fanGenre == g.maingenre ? 15 : 0)).Take(6).ToList();
             int n = 0;
             foreach (var p in pubs)
@@ -195,8 +270,8 @@ namespace Realwirtschaft
                 if (ReviewBonus.On && G.Chance(0.6 + big * 0.3)) ReviewBonus.ForOffer(p, g, out bt, out bf);
                 string clause = bt > 0 ? Loc.T($"\n\nWertungsbonus: <b>{G.MoneyShort(advance * bf)}</b> ab {bt} % Wertung, doppelt ab {Math.Min(95, bt + 8)} %.", $"\n\nRating bonus: <b>{G.MoneyShort(advance * bf)}</b> from a {bt}% rating, double from {Math.Min(95, bt + 8)}%.") : "";
                 var d = Decisions.Push("pub_offer", Loc.T($"Publishing-Angebot: {p.GetName()}", $"Publishing offer: {p.GetName()}"),
-                    Loc.T($"{p.GetName()} bietet für „{g.GetNameSimple()}“ einen Vorschuss von <b>{G.MoneyShort(advance)}</b>.\n\nDafür behält {p.GetName()} fünf Jahre ab Release <b>{G.Pct(share, 0)}</b> aller Erlöse. Dein Anteil ({G.Pct(1 - share, 0)}) wird so lange einbehalten, bis der Vorschuss verrechnet ist (Recoup). Im Gegenzug übernimmt der Publisher Vertrieb und Marketing: etwa <b>+{G.Pct(boost, 0)}</b> Verkäufe.\n\nErwarteter Umsatz laut Publisher: {G.MoneyShort(exp)}.",
-                          $"{p.GetName()} offers an advance of <b>{G.MoneyShort(advance)}</b> for \"{g.GetNameSimple()}\".\n\nIn return {p.GetName()} keeps <b>{G.Pct(share, 0)}</b> of all revenue for five years after release. Your share ({G.Pct(1 - share, 0)}) is withheld until the advance is recouped. The publisher handles distribution and marketing: about <b>+{G.Pct(boost, 0)}</b> sales.\n\nPublisher's revenue estimate: {G.MoneyShort(exp)}.") + clause,
+                    Loc.T($"{p.GetName()} bietet für „{g.GetNameSimple()}“ einen Vorschuss von <b>{G.MoneyShort(advance)}</b>.\n\nDafür behält {p.GetName()} fünf Jahre ab Release <b>{G.Pct(share, 0)}</b> aller Erlöse. Dein Anteil ({G.Pct(1 - share, 0)}) wird so lange einbehalten, bis der Vorschuss verrechnet ist (Recoup). Im Gegenzug übernimmt der Publisher Vertrieb und Marketing: etwa <b>+{G.Pct(boost, 0)}</b> Verkäufe.\n\nErwarteter Umsatz laut Publisher: {G.MoneyShort(exp)}{basisDe}.",
+                          $"{p.GetName()} offers an advance of <b>{G.MoneyShort(advance)}</b> for \"{g.GetNameSimple()}\".\n\nIn return {p.GetName()} keeps <b>{G.Pct(share, 0)}</b> of all revenue for five years after release. Your share ({G.Pct(1 - share, 0)}) is withheld until the advance is recouped. The publisher handles distribution and marketing: about <b>+{G.Pct(boost, 0)}</b> sales.\n\nPublisher's revenue estimate: {G.MoneyShort(exp)}{basisEn}.") + clause,
                     Loc.T("Annehmen", "Accept"), Loc.T("Ablehnen", "Decline"));
                 if (d != null) { d.A = g.myID; d.B = p.myID; d.X = advance; d.Y = share; d.Z = boost; d.C = bt > 0 ? bt * 1000 + (int)Math.Round(bf * 1000) : -1; d.ExpireWeek = G.Now + 4; n++; }
             }
