@@ -6,13 +6,12 @@ using UnityEngine.UI;
 
 namespace Realwirtschaft.UI
 {
-    /// <summary>„Filmstudio“ (seit 1.18): Studio & Chef, neuer Film, Produktionen, Filmrechte, Drehbücher & Marken, Talente, Bibliothek, Spiele zum Film, Sender & Streaming, Rekorde.</summary>
+    /// <summary>„Filmstudio“ (seit 1.18): alles Eigene – Studio & Chef, neuer Film, Produktionen, Filmrechte, Drehbücher, Marken & Universen, Talente, Bibliothek, Sender & Streaming.</summary>
     public partial class CineWindow : FilmBase
     {
         protected override string Title => Film.HasStudio ? Loc.T("Filmstudio – ", "Film studio – ") + Film.StudioName : Loc.T("Filmstudio", "Film studio");
         protected override string IconName => "iconMoCap1";
         protected override Vector2 Size => new Vector2(1360, 840);
-        static CineState C => Cinema.C;
 
         FilmPackage _p = new FilmPackage();
         string _pick = "";          // offene Talentauswahl
@@ -23,18 +22,19 @@ namespace Realwirtschaft.UI
         protected override void Build(RectTransform body)
         {
             if (!Cfg.CineStudio.Value || !Cfg.Adaptations.Value) { UiKit.Label(body, Tbl.Red(Loc.T($"In diesem Spielstand ausgeschaltet (Feature „{Feat.Name("FilmstudioAusbau")}“).", $"Switched off in this save (feature \"{Feat.Name("FilmstudioAusbau")}\").")), 14); return; }
+            if (Tab < 0 || Tab > 7) Tab = 0;
             TabBar(body, new[]
             {
                 Loc.T("Studio & Chef", "Studio & head"), Loc.T("Neuer Film", "New film"), Loc.T("Produktionen", "Productions"), Loc.T("Filmrechte", "Film rights"), Loc.T("Stoffe & Marken", "Scripts & brands"),
-                Loc.T("Talente", "Talent"), Loc.T("Bibliothek", "Library"), Loc.T("Spiele zum Film", "Film games"), Loc.T("TV & Streaming", "TV & streaming"), Loc.T("Rekorde", "Records"),
+                Loc.T("Talente", "Talent"), Loc.T("Bibliothek", "Library"), Loc.T("TV & Streaming", "TV & streaming"),
             }, _ => _pick = "");
             if (M == null || F == null || C == null) { UiKit.NoEntry(body, Loc.T("Kein Spielstand geladen.", "No save loaded.")); return; }
             if (!ReferenceEquals(_forState, F)) { _forState = F; _p = new FilmPackage(); _pick = ""; }
             if (!Cinema.On) { UiKit.NoEntry(body, Loc.T("Filme gibt es ab den 1980ern.", "Films start in the 1980s.")); return; }
-            if (!Film.HasStudio && Tab != 7 && Tab != 9)
+            if (!Film.HasStudio && Tab != 0 && Tab != 5)
             {
                 UiKit.NoEntry(body, Loc.T("Dafür brauchst du ein eigenes Filmstudio.", "You need your own film studio for this."));
-                UiKit.Button(body, Loc.T("Filmstudio gründen oder kaufen", "Found or buy a film studio"), () => { Close(); Nav.Open("w:FilmWin:4"); }, 320, 34);
+                UiKit.Button(body, Loc.T("Filmstudio gründen oder kaufen", "Found or buy a film studio"), () => { Tab = 0; SetPref("tab", 0); Rebuild(); }, 320, 34);
                 return;
             }
             if (_pick != "") { PickView(body); return; }
@@ -47,9 +47,7 @@ namespace Realwirtschaft.UI
                 case 4: ScriptTab(body); break;
                 case 5: TalentTab(body); break;
                 case 6: LibTab(body); break;
-                case 7: LicTab(body); break;
-                case 8: OutletTab(body); break;
-                default: RecordTab(body); break;
+                default: OutletTab(body); break;
             }
         }
 
@@ -136,13 +134,21 @@ namespace Realwirtschaft.UI
         // ================================================================== Studio & Chef
         void StudioTab(RectTransform body)
         {
+            if (!Film.HasStudio)
+            {
+                UiKit.Scroll(body, out var f, 4);
+                UiKit.Header(f, Loc.T("Eigenes Filmstudio", "Own film studio"), "iconMoCap1");
+                FoundStudio(f);
+                return;
+            }
             var cols = UiKit.HBox(body, -1, 14); UiKit.LE(cols, -1, -1, 1, 1);
             var l = UiKit.ScrollCol(cols, 650, 0); var r = UiKit.ScrollCol(cols);
             var s = F.Studio;
-            UiKit.Header(l, s.Name, "iconMoCap1");
+            UiKit.Header(l, s.Name + (s.BoughtFrom != "" ? Loc.T(" (übernommen)", " (acquired)") : ""), "iconMoCap1");
             UiKit.KV(l, Loc.T("Ausbaustufe", "Level"), Loc.T($"{s.Level} von {Film.MaxLevel} – {Film.OwnRunning} von {Film.Capacity} Produktionen laufen", $"{s.Level} of {Film.MaxLevel} – {Film.OwnRunning} of {Film.Capacity} productions running"), 200);
             UiKit.KV(l, Loc.T("Ruf", "Reputation"), $"{s.Reputation:0} / 100", 200, 14, Loc.T("Hits und Preise heben ihn, Flops senken ihn. Bestimmt Qualität, Reichweite, Koproduktionen und wer Verträge unterschreibt.", "Hits and awards raise it, flops lower it. Drives quality, reach, co-productions and who signs contracts."));
             UiKit.KV(l, Loc.T($"Einnahmen / Kosten {G.Year}", $"Income / costs {G.Year}"), G.MoneyShort(F.YearIncome) + " / " + G.MoneyShort(F.YearCost) + "   " + G.Colored(G.MoneyShort(F.YearIncome - F.YearCost), F.YearIncome - F.YearCost), 200);
+            UiKit.KV(l, Loc.T("Investiert / Kinoeinnahmen gesamt", "Invested / box office total"), G.MoneyShort(s.Invested) + " / " + G.MoneyShort(F.BoxOfficeTotal), 200);
             UiKit.KV(l, Loc.T("Fixkosten im Monat", "Fixed costs a month"), G.MoneyShort(Film.Overhead() + Enumerable.Range(0, 3).Sum(Cinema.DeptMonthly) + Cinema.AnimHeadMonthly() + C.Boss.Salary / 12), 200);
             if (s.Level < Film.MaxLevel) UiKit.Button(l, Loc.T($"Ausbauen auf Stufe {s.Level + 1} ({G.MoneyShort(Film.UpgradeCost())})", $"Expand to level {s.Level + 1} ({G.MoneyShort(Film.UpgradeCost())})"), () => Result(Film.Upgrade(), Loc.T("Studio ausgebaut.", "Studio expanded.")), 340, 30,
                 Loc.T("Eine Produktion mehr gleichzeitig, mehr Reichweite, höhere Gemeinkosten.", "One more production at a time, more reach, higher overhead."));
@@ -271,8 +277,8 @@ namespace Realwirtschaft.UI
                 }
                 case 2:
                 {
-                    var l = Cinema.MyProps().Where(p => Cinema.CanFilm(p.Key, 1)).ToList();
-                    if (l.Count == 0) { UiKit.Para(c, Tbl.Gray(Loc.T("Noch keine Rechte – im Reiter „Filmrechte“ kaufen.", "No rights yet – buy some in the \"Film rights\" tab.")), 13); return false; }
+                    var l = Cinema.FreshProps().ToList();
+                    if (l.Count == 0) { UiKit.Para(c, Tbl.Gray(Loc.T("Keine unverfilmte Vorlage übrig. Neue gibt es im Reiter „Filmrechte“, Fortsetzungen unter „Eigene Filmmarke“.", "No unfilmed property left. Buy new ones in the \"Film rights\" tab; sequels are under \"Own film brand\".")), 13); return false; }
                     if (!l.Any(x => x.Key == _p.PropKey)) SetSource(2, -1, l[0].Key);
                     DropRow(c, Loc.T("Vorlage", "Property"), l.Select(p => p.Name + Tbl.Gray($"  {Loc.T("Stärke", "strength")} {p.Strength:0} · " + RightText(p))).ToList(), l.FindIndex(x => x.Key == _p.PropKey), v => { SetSource(2, -1, l[v].Key); Rebuild(); }, 170, 440);
                     break;

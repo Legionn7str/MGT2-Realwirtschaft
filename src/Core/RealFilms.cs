@@ -269,7 +269,7 @@ The Hunger Games: Catching Fire|2013|11|L|130|865|90|2|p|panem|Francis Lawrence|
 The Hobbit: The Desolation of Smaug|2013|12|W|225|959|74|3|p|hobbit|Peter Jackson|Martin Freeman
 The LEGO Movie|2014|2|W|60|468|96|11|ap|lego|Phil Lord & Christopher Miller|Chris Pratt
 Captain America: The Winter Soldier|2014|4|D|177|714|90|4|p|m_cap|Anthony & Joe Russo|Chris Evans
-Godzilla|2014|5|W|160|529|76|2|p|godzilla|Gareth Edwards|Bryan Cranston
+Godzilla (2014)|2014|5|W|160|529|76|2|p|godzilla|Gareth Edwards|Bryan Cranston
 The Amazing Spider-Man 2|2014|5|C|255|709|52|4|p|m_spider|Marc Webb|Andrew Garfield
 X-Men: Days of Future Past|2014|5|F|205|746|90|4|p|m_xmen|Bryan Singer|Hugh Jackman
 Edge of Tomorrow|2014|6|W|178|371|91|2|p||Doug Liman|Tom Cruise

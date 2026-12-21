@@ -168,31 +168,6 @@ namespace Realwirtschaft.UI
                 fans.Add(E("Vorschauen & Titelstorys", "Previews & cover stories", W(Windows.Mags, 3)));
             }
             if (Cfg.Conventions.Value) fans.Add(E("Fan-Convention", "Fan convention", W(Windows.Media, 3)));
-            if (Cfg.Adaptations.Value)
-            {
-                fans.Add(H("Film & Serien", "Film & TV"));
-                fans.Add(E("Verfilmungen & Serien", "Film & TV adaptations", W(Windows.FilmWin, 0)));
-                fans.Add(E("Neue Verfilmung", "New adaptation", W(Windows.FilmWin, 1)));
-                fans.Add(E("Kinocharts & Starttermine", "Box office & release dates", W(Windows.FilmWin, 2)));
-                fans.Add(E("Talente", "Talent", W(Windows.FilmWin, 3)));
-                fans.Add(E("Eigenes Filmstudio & Universen", "Own film studio & universes", W(Windows.FilmWin, 4)));
-                fans.Add(E("Filmrechte, Parks & Merch", "Film rights, parks & merch", W(Windows.FilmWin, 5)));
-                fans.Add(E("Filmpreise", "Film awards", W(Windows.FilmWin, 6)));
-                if (Cfg.CineStudio.Value)
-                {
-                    fans.Add(H("Filmstudio", "Film studio"));
-                    fans.Add(E("Studio, Chef & Abteilungen", "Studio, head & departments", W(Windows.CineWin, 0)));
-                    fans.Add(E("Neuer Film", "New film", W(Windows.CineWin, 1)));
-                    fans.Add(E("Eigene Produktionen", "Own productions", W(Windows.CineWin, 2)));
-                    fans.Add(E("Filmrechte kaufen (Marvel & Co.)", "Buy film rights (Marvel & more)", W(Windows.CineWin, 3)));
-                    fans.Add(E("Drehbücher, Marken & Universen", "Scripts, brands & universes", W(Windows.CineWin, 4)));
-                    fans.Add(E("Talente & Verträge", "Talent & contracts", W(Windows.CineWin, 5)));
-                    fans.Add(E("Filmbibliothek", "Film library", W(Windows.CineWin, 6)));
-                    fans.Add(E("Spiele zu fremden Filmen", "Games for others' films", W(Windows.CineWin, 7)));
-                    fans.Add(E("Eigener Sender & Streaming", "Own channel & streaming", W(Windows.CineWin, 8)));
-                    fans.Add(E("Kinorekorde", "Box office records", W(Windows.CineWin, 9)));
-                }
-            }
             if (Cfg.Esports.Value)
             {
                 fans.Add(H("E-Sport", "Esports"));
@@ -203,6 +178,42 @@ namespace Realwirtschaft.UI
                 fans.Add(E("Eigenes Team", "Own team", W(Windows.Esport, 4)));
             }
             l.Add(new BarDef { Key = "fans", Name = "RW_ButtonMedia", Icon = "iconFanEvent_Messe", Title = Loc.T("Fans & Medien", "Fans & media"), Items = fans });
+
+            // Eigener Reiter für alles rund um Film (seit 1.18.1): oben das eigene Studio, darunter die übrige Branche
+            if (Cfg.Adaptations.Value)
+            {
+                var film = new List<KeyValuePair<string, Action>>();
+                if (Cinema.Ext)
+                {
+                    film.Add(H("Eigenes Filmstudio", "Own film studio"));
+                    film.Add(E("Studio, Chef & Abteilungen", "Studio, head & departments", W(Windows.CineWin, 0)));
+                    film.Add(E("Neuer Film", "New film", W(Windows.CineWin, 1)));
+                    film.Add(E("Eigene Produktionen", "Own productions", W(Windows.CineWin, 2)));
+                    film.Add(E("Filmrechte kaufen (Marvel & Co.)", "Buy film rights (Marvel & more)", W(Windows.CineWin, 3)));
+                    film.Add(E("Drehbücher, Marken & Universen", "Scripts, brands & universes", W(Windows.CineWin, 4)));
+                    film.Add(E("Talente & Verträge", "Talent & contracts", W(Windows.CineWin, 5)));
+                    film.Add(E("Filmbibliothek", "Film library", W(Windows.CineWin, 6)));
+                    film.Add(E("Eigener Sender & Streaming", "Own channel & streaming", W(Windows.CineWin, 7)));
+                    film.Add(H("Filmbranche & Lizenzen", "Film industry & licences"));
+                    film.Add(E("Verfilmungen durch Partner", "Adaptations by partners", W(Windows.FilmWin, 0)));
+                    film.Add(E("Verfilmung in Lizenz vergeben", "Grant an adaptation licence", W(Windows.FilmWin, 1)));
+                    film.Add(E("Spiele zu fremden Filmen", "Games for others' films", W(Windows.FilmWin, 7)));
+                    film.Add(E("Kinocharts, Starttermine & Rekorde", "Box office, release dates & records", W(Windows.FilmWin, 2)));
+                    film.Add(E("Freizeitparks & Merch", "Theme parks & merch", W(Windows.FilmWin, 5)));
+                    film.Add(E("Filmpreise", "Film awards", W(Windows.FilmWin, 6)));
+                }
+                else
+                {
+                    film.Add(E("Verfilmungen & Serien", "Film & TV adaptations", W(Windows.FilmWin, 0)));
+                    film.Add(E("Neue Verfilmung", "New adaptation", W(Windows.FilmWin, 1)));
+                    film.Add(E("Kinocharts & Starttermine", "Box office & release dates", W(Windows.FilmWin, 2)));
+                    film.Add(E("Talente", "Talent", W(Windows.FilmWin, 3)));
+                    film.Add(E("Eigenes Filmstudio & Universen", "Own film studio & universes", W(Windows.FilmWin, 4)));
+                    film.Add(E("Filmrechte, Parks & Merch", "Film rights, parks & merch", W(Windows.FilmWin, 5)));
+                    film.Add(E("Filmpreise", "Film awards", W(Windows.FilmWin, 6)));
+                }
+                l.Add(new BarDef { Key = "film", Name = "RW_ButtonFilm", Icon = "iconMoCap1", Title = Loc.T("Film & Serien", "Film & TV"), Items = film });
+            }
 
             var prod = new List<KeyValuePair<string, Action>>();
             if (Cfg.DevTeams.Value || Cfg.CopyProtectAuto.Value)
@@ -261,7 +272,7 @@ namespace Realwirtschaft.UI
         public static void Reset() { _buttons.Clear(); _bar = null; _injected = false; }
 
         // Ursprüngliche Größe der Leiste (damit ein erneutes Einfügen sie nicht immer breiter macht)
-        static Transform _baseBar; static Vector2 _baseSize, _basePos;
+        static Transform _baseBar; static Vector2 _baseSize, _basePos; static Vector3 _baseScale = Vector3.one;
 
         /// <summary>Nach Laden/Neues Spiel: Reiter passend zu den Features des Spielstands neu aufbauen.</summary>
         public static void Rebuild() { _injected = false; }
@@ -281,7 +292,7 @@ namespace Realwirtschaft.UI
             foreach (Transform ch in _bar.Cast<Transform>().ToList()) if (ch.name.StartsWith("RW_")) UnityEngine.Object.Destroy(ch.gameObject);
             _buttons.Clear();
 
-            // Seit 1.8 nach Fragen geordnet: Was steht an? Geld? Konzern? Meine Spiele? Markt? Fans? Produktion?
+            // Seit 1.8 nach Fragen geordnet: Was steht an? Geld? Konzern? Meine Spiele? Markt? Fans? Film? Produktion?
             foreach (var def in Layout())
             {
                 var opts = Clean(def.Items);
@@ -293,19 +304,35 @@ namespace Realwirtschaft.UI
 
             // Leiste verbreitern, linke Kante bleibt stehen
             var rt = (RectTransform)_bar;
-            if (_baseBar != _bar) { _baseBar = _bar; _baseSize = rt.sizeDelta; _basePos = rt.anchoredPosition; }
-            else { rt.sizeDelta = _baseSize; rt.anchoredPosition = _basePos; }
+            if (_baseBar != _bar) { _baseBar = _bar; _baseSize = rt.sizeDelta; _basePos = rt.anchoredPosition; _baseScale = rt.localScale; }
+            else { rt.sizeDelta = _baseSize; rt.anchoredPosition = _basePos; rt.localScale = _baseScale; }
             float spacing = 0;
             var hl = _bar.GetComponent<HorizontalLayoutGroup>(); if (hl) spacing = hl.spacing;
             float add = _buttons.Count * (((RectTransform)stat).sizeDelta.x + spacing);
             rt.sizeDelta = new Vector2(rt.sizeDelta.x + add, rt.sizeDelta.y);
             rt.anchoredPosition = new Vector2(rt.anchoredPosition.x + add * rt.pivot.x, rt.anchoredPosition.y);
+            try { ShrinkToScreen(rt); } catch (Exception e) { Plugin.Err("Leistenbreite", e); }
             // Trennlinie rechts nur am letzten Knopf
             var lineR = stat.Find("LineR");
             foreach (var b in _buttons) { var lr = b.Go.transform.Find("LineR"); if (lr) lr.gameObject.SetActive(false); }
             if (lineR) { lineR.gameObject.SetActive(false); var last = _buttons.Last().Go.transform.Find("LineR"); if (last) last.gameObject.SetActive(true); }
             _injected = true;
             Plugin.Log.LogInfo("Neue Reiter in der unteren Leiste eingefügt.");
+        }
+
+        /// <summary>Reicht die Leiste mit allen Reitern über den rechten Bildschirmrand, wird sie etwas kleiner. Die linke untere Ecke bleibt stehen.</summary>
+        static void ShrinkToScreen(RectTransform rt)
+        {
+            var canvas = UiKit.Canvas as RectTransform; if (!canvas) return;
+            var a = new Vector3[4]; var s = new Vector3[4];
+            rt.GetWorldCorners(a); canvas.GetWorldCorners(s);
+            float width = a[2].x - a[0].x, over = a[2].x - s[2].x;
+            if (over <= 0 || width <= 0) return;
+            float k = Mathf.Clamp((width - over) / width * 0.99f, 0.6f, 1f);
+            rt.localScale = _baseScale * k;
+            var n = new Vector3[4]; rt.GetWorldCorners(n);
+            rt.position += a[0] - n[0];
+            Plugin.Log.LogInfo($"Untere Leiste auf {k * 100:0} % verkleinert, damit alle Reiter passen.");
         }
 
         static BarButton Create(Transform stat, string name, string icon, string tip, List<KeyValuePair<string, Action>> options)

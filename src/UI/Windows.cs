@@ -158,9 +158,10 @@ namespace Realwirtschaft.UI
         protected void TabBar(Transform parent, string[] names, Action<int> onSelect = null)
         {
             var row = UiKit.HBox(parent, 36, 4);
-            float w = Math.Min(190, (Main.sizeDelta.x - 40) / names.Length - 4);
+            float w = Math.Min(190, (Main.sizeDelta.x - 40) / Math.Max(1, names.Count(n => n != null)) - 4);
             for (int i = 0; i < names.Length; i++)
             {
+                if (names[i] == null) continue;      // Reiter in diesem Spielstand nicht vorhanden (seit 1.18.1)
                 int idx = i;
                 GameObject go;
                 if (UiKit.TplTab) go = UnityEngine.Object.Instantiate(UiKit.TplTab, row, false);

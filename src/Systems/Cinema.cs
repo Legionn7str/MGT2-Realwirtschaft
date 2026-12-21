@@ -44,6 +44,34 @@ namespace Realwirtschaft
             if (C.Log.Count > 80) C.Log.RemoveAt(0);
         }
 
+        /// <summary>Gehört das große Filmstudio zu diesem Spielstand? Dann stehen Studio, Talente und Rechte nur dort (seit 1.18.1).</summary>
+        public static bool Ext => Cfg.CineStudio.Value;
+
+        /// <summary>
+        /// Ist eine Spielmarke in Wahrheit eine Vorlage vom Rechtemarkt („Dune“, „Star Wars: X-Wing“)? Dann gibt es sie nur dort:
+        /// nicht noch einmal als Spielmarke einer anderen Firma und nicht als zweiter Film neben den echten.
+        /// </summary>
+        public static RealFilms.Prop PropOfGame(string name)
+        {
+            if (string.IsNullOrWhiteSpace(name)) return null;
+            name = name.Trim();
+            RealFilms.Prop best = null; int len = 0;
+            foreach (var p in RealFilms.Props)
+                foreach (var n in new[] { p.De, p.En })
+                    if (n.Length > len && SameBrand(name, n)) { best = p; len = n.Length; }
+            return best;
+        }
+        static bool SameBrand(string game, string prop)
+        {
+            if (!game.StartsWith(prop, StringComparison.OrdinalIgnoreCase)) return false;
+            if (game.Length == prop.Length) return true;
+            string rest = game.Substring(prop.Length);
+            if (rest[0] == ':' || rest.StartsWith(" -") || rest.StartsWith(" –") || rest.StartsWith(" vs", StringComparison.OrdinalIgnoreCase)) return true;
+            if (rest[0] != ' ' || rest.Length < 2) return false;
+            string next = rest.Substring(1).Split(' ', ':')[0];
+            return prop.Contains(" ") || char.IsDigit(rest[1]) || next.Length > 0 && next.All(ch => ch == 'I' || ch == 'V' || ch == 'X');      // Einwortnamen nur mit Nummer: „Alien 3“ ja, „Alien Breed“ nein
+        }
+
         static double Lerp(double[] v, double y)
         {
             // Stützjahre 1985, 1995, 2005, 2015, 2025
@@ -362,6 +390,8 @@ namespace Realwirtschaft
         }
 
         public static IEnumerable<RealFilms.Prop> PropMarket() => RealFilms.Props.Where(p => !PublicDomain(p) && G.Year >= p.From && !HasProp(p.Key)).OrderByDescending(p => p.Strength);
+        /// <summary>Vorlagen ohne eigenen Film. Danach laufen sie als Filmmarke weiter und stehen nur noch dort.</summary>
+        public static IEnumerable<RealFilms.Prop> FreshProps() => MyProps().Where(p => (BrandByProp(p.Key)?.Entries ?? 0) == 0 && CanFilm(p.Key, 1));
         public static IEnumerable<RealFilms.Prop> MyProps() => RealFilms.Props.Where(p => HasProp(p.Key)).OrderByDescending(p => PublicDomain(p) ? p.Strength - 100 : p.Strength);
 
         static FilmBrand Acquire(RealFilms.Prop p, double paid, bool forever)
@@ -619,6 +649,7 @@ namespace Realwirtschaft
                 if (p.Ip2 >= 0 && (p.Ip2 == p.IpId || !u.Ips.Contains(p.Ip2) || !Adaptations.All.Any(a => a.Status == 2 && a.UniverseId == u.Id && a.IpGameId == p.Ip2))) return Loc.T("Die zweite Marke braucht erst eine eigene Verfilmung im Universum.", "The second brand needs its own released adaptation in the universe first.");
             }
             if (p.Src == 1) { var s = Script(p.ScriptId); if (s == null || s.Used) return Loc.T("Wähle ein Drehbuch.", "Pick a script."); if (s.DueWeek > G.Now) return Loc.T($"Das Drehbuch ist erst {G.DateOf(s.DueWeek)} fertig.", $"The script is only finished {G.DateOf(s.DueWeek)}."); }
+            if (p.Src == 2 && (BrandByProp(p.PropKey)?.Entries ?? 0) == 0 && Adaptations.All.Any(a => a.Own && a.Status == 1 && a.PropKey == p.PropKey)) return Loc.T("Der erste Film dazu entsteht gerade – danach geht es mit Fortsetzungen weiter.", "The first film for it is being made – sequels come after that.");
             if (p.Src == 2 && !HasProp(p.PropKey)) return Loc.T("Du brauchst erst die Filmrechte an der Vorlage.", "You need the film rights to the source first.");
             string pk = p.Src == 2 ? p.PropKey : p.Src == 3 ? Brand(p.BrandId)?.PropKey ?? "" : "";
             if (pk != "" && !CanFilm(pk, p.TwoParts ? 2 : 1)) return Loc.T("Dein Vertrag erlaubt keinen weiteren Film – kaufe die Rechte neu oder für immer.", "Your deal doesn't allow another film – buy the rights again or outright.");

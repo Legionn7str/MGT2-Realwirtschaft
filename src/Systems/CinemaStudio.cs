@@ -401,6 +401,9 @@ namespace Realwirtschaft
             }
             a.BrandId = b.Id; a.IpName = b.Name;
             foreach (var x in Adaptations.All) if (x.PartOf == a.Id) { x.Src = 3; x.BrandId = b.Id; }
+            // Das Spiel zum ersten Film gehört ab jetzt zur neuen Marke
+            var tg = a.TieInGameId >= 0 ? G.Game(a.TieInGameId) : null;
+            if (tg && (tg.mainIP == tg.myID || tg.mainIP < 0) && FilmTie(tg) == null) { b.Games.Add(tg.myID); if (a.IpGameId < 0) a.IpGameId = tg.myID; }
             double hit = 0.55 * a.Audience + 0.25 * a.Quality + 0.2 * Math.Min(100, Math.Log10(1 + Math.Max(a.Target, a.Viewers) / Math.Max(0.01, CpiIdx) / 1e5) * 25);
             b.Strength = G.Clamp(b.Entries == 0 && pr == null ? hit * 0.95 - 8 : b.Strength * 0.55 + hit * 0.42, 5, 100);
             b.Peak = Math.Max(b.Peak, b.Strength);
@@ -434,7 +437,40 @@ namespace Realwirtschaft
         // ------------------------------------------------------------ Aus Filmmarken und gekauften Rechten werden Spiele
         public static bool GameRights(FilmBrand b) => b != null && (b.PropKey == "" || HasProp(b.PropKey));
         public static FilmBrand BrandOfGame(gameScript g) => !g || C == null ? null : C.Brands.FirstOrDefault(b => b.Games.Contains(g.myID) || g.mainIP >= 0 && b.Games.Contains(g.mainIP));
-        public static IEnumerable<gameScript> LinkCandidates() => G.AllGames.Where(g => g && g.inDevelopment && g.developerID == G.PlayerId && (g.mainIP == g.myID || g.mainIP < 0) && BrandOfGame(g) == null);
+        /// <summary>Ein Spiel trägt höchstens eine Filmlizenz: Filmmarke, Lizenz eines fremden Films oder Filmlizenz aus dem Spielmenü (null = noch frei).</summary>
+        public static string FilmTie(gameScript g)
+        {
+            if (!g || C == null) return null;
+            var b = BrandOfGame(g); if (b != null) return Loc.T($"Das Spiel gehört schon zur Filmmarke „{b.Name}“.", $"The game already belongs to the film brand \"{b.Name}\".");
+            var l = C.Lics.FirstOrDefault(x => x.Status == 1 && x.GameId == g.myID); if (l != null) return Loc.T($"Das Spiel trägt schon die Lizenz zu „{l.Title}“.", $"The game already carries the licence for \"{l.Title}\".");
+            string n = MenuLicence(g); if (n != null) return Loc.T($"Das Spiel nutzt schon die Filmlizenz „{n}“ aus dem Spielmenü.", $"The game already uses the film licence \"{n}\" from the game menu.");
+            return null;
+        }
+
+        /// <summary>Filmlizenz, die beim Entwicklungsstart im normalen Spielmenü gewählt wurde.</summary>
+        static string MenuLicence(gameScript g)
+        {
+            try
+            {
+                if (g.gameLicence < 0) return null;
+                var li = G.M ? G.M.GetComponent<licences>() : null;
+                if (!li || li.licence_TYP == null || g.gameLicence >= li.licence_TYP.Length || li.licence_TYP[g.gameLicence] != 0) return null;
+                return li.licence_EN[g.gameLicence];
+            }
+            catch { return null; }
+        }
+
+        public static IEnumerable<gameScript> LinkCandidates() => Adaptations.DevGames().Where(g => (g.mainIP == g.myID || g.mainIP < 0) && FilmTie(g) == null);
+        /// <summary>Spiele für die Lizenz eines fremden Films.</summary>
+        public static IEnumerable<gameScript> LicCandidates() => Adaptations.DevGames().Where(g => FilmTie(g) == null && Adaptations.TieInOf(g) == null);
+
+        /// <summary>Spiel zum Film und Spiel zur Marke sind dasselbe: Wer eins davon wählt, bekommt beides.</summary>
+        public static void OnTieIn(Adaptation a, gameScript g)
+        {
+            if (!On || a == null || !a.Own || !a.Original || !g) return;
+            var b = Brand(a.BrandId) ?? BrandByProp(a.PropKey);
+            if (b != null && GameRights(b) && LinkCandidates().Contains(g)) LinkGame(b, g);
+        }
 
         /// <summary>
         /// Ein neues Spiel übernimmt die Filmmarke oder gekaufte Lizenz: Es startet mit Hype und Markenpunkten, verkauft sich besser,
@@ -444,10 +480,12 @@ namespace Realwirtschaft
         {
             if (b == null || !g || !g.inDevelopment) return Loc.T("Wähle ein eigenes Spiel in Entwicklung.", "Pick an own game in development.");
             if (!GameRights(b)) return Loc.T("Dafür fehlen dir die Rechte.", "You don't hold the rights for this.");
-            if (BrandOfGame(g) != null) return Loc.T("Das Spiel gehört schon zu einer Filmmarke.", "The game already belongs to a film brand.");
+            string tie = FilmTie(g); if (tie != null) return tie;
             b.Games.Add(g.myID);
             try { g.AddHype((float)(b.Strength * 0.35)); if (g.hype > 100) g.hype = 100; g.AddIpPoints((float)(b.Strength * 3)); } catch { }
             if (b.Games.Count == 1) foreach (var a in Adaptations.All.Where(x => x.Original && x.BrandId == b.Id)) a.IpGameId = g.myID;
+            var film = Adaptations.TieInOf(g) != null ? null : Adaptations.All.Where(x => x.Own && x.Original && x.Status == 1 && x.TieInGameId < 0 && x.BrandId == b.Id).OrderBy(x => x.ReleaseWeek).FirstOrDefault();
+            if (film != null) { film.TieInGameId = g.myID; film.Log.Add(G.MonthYear(G.Now) + ": " + Loc.T($"Spiel zum Film: „{g.GetNameSimple()}“", $"tie-in game: \"{g.GetNameSimple()}\"")); }
             News.Add(Loc.T($"„{g.GetNameSimple()}“ wird ein {b.Name}-Spiel.", $"\"{g.GetNameSimple()}\" becomes a {b.Name} game."), News.Own, G.PlayerId, true);
             return null;
         }

@@ -497,6 +497,7 @@ namespace Realwirtschaft
                 if (F.Rights.Any(r => r.IpId == ip.myID && r.UntilWeek >= G.Now)) continue;
                 double sc = Adaptations.IpScore(ip);
                 if (sc < 60 || !G.Chance(ch * sc / 70.0)) continue;
+                if (Cinema.On && Cinema.PropOfGame(ip.GetIpName()) != null) continue;      // „Dune“ & Co. kommen als echte Filme oder von dir, nicht doppelt
                 bool anim = G.Chance(0.25);
                 F.NpcAdapted[ip.myID] = G.Now;
                 F.Upcoming.Add(new ChartFilm
@@ -512,7 +513,7 @@ namespace Realwirtschaft
         public static IEnumerable<gameScript> RightsMarket()
         {
             if (F == null) return Enumerable.Empty<gameScript>();
-            return NpcIps(60).Where(ip => !HasRights(ip.myID) && !(F.NpcAdapted.TryGetValue(ip.myID, out int w) && G.Now - w < 4 * 48) && Adaptations.IpScore(ip) >= 50)
+            return NpcIps(60).Where(ip => !HasRights(ip.myID) && !(F.NpcAdapted.TryGetValue(ip.myID, out int w) && G.Now - w < 4 * 48) && Adaptations.IpScore(ip) >= 50 && (!Cinema.On || Cinema.PropOfGame(ip.GetIpName()) == null))
                              .OrderByDescending(Adaptations.IpScore).Take(25);
         }
 
@@ -808,10 +809,10 @@ namespace Realwirtschaft
                 double comp = CompetitionAt(a.ReleaseWeek, a.Id);
                 double mine = a.Budget * 2.5 * 0.45;
                 if (comp > mine * 1.2)
-                    yield return new Reports.Alert { Level = 1, Bar = "fans", Link = "w:FilmWin:0", Entry = "w:FilmWin", Text = Loc.T($"„{a.Title}“: starke Konkurrenz am Starttermin ({G.MonthYear(a.ReleaseWeek)}) – Termin verschieben?", $"\"{a.Title}\": strong competition on the release date ({G.MonthYear(a.ReleaseWeek)}) – move the date?") };
+                    yield return new Reports.Alert { Level = 1, Bar = "film", Link = a.Own && Cinema.Ext ? "w:CineWin:2" : "w:FilmWin:0", Entry = a.Own && Cinema.Ext ? "w:CineWin:2" : "w:FilmWin:0", Text = Loc.T($"„{a.Title}“: starke Konkurrenz am Starttermin ({G.MonthYear(a.ReleaseWeek)}) – Termin verschieben?", $"\"{a.Title}\": strong competition on the release date ({G.MonthYear(a.ReleaseWeek)}) – move the date?") };
             }
             if (HasStudio && OwnRunning == 0 && !Adaptations.All.Any(a => a.Own && a.InRun))
-                yield return new Reports.Alert { Level = 0, Bar = "fans", Link = Cinema.On ? "w:CineWin:1" : "w:FilmWin:1", Entry = Cinema.On ? "w:CineWin" : "w:FilmWin", Text = Loc.T($"Filmstudio {StudioName} ohne Projekt – die Gemeinkosten laufen weiter ({G.MoneyShort(Overhead())} im Monat)", $"Film studio {StudioName} has no project – overhead keeps running ({G.MoneyShort(Overhead())} a month)") };
+                yield return new Reports.Alert { Level = 0, Bar = "film", Link = Cinema.Ext ? "w:CineWin:1" : "w:FilmWin:1", Entry = Cinema.Ext ? "w:CineWin:1" : "w:FilmWin:1", Text = Loc.T($"Filmstudio {StudioName} ohne Projekt – die Gemeinkosten laufen weiter ({G.MoneyShort(Overhead())} im Monat)", $"Film studio {StudioName} has no project – overhead keeps running ({G.MoneyShort(Overhead())} a month)") };
         }
     }
 }

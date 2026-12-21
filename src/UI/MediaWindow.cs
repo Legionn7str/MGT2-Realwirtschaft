@@ -25,10 +25,10 @@ namespace Realwirtschaft.UI
         protected override void Build(RectTransform body)
         {
             if (M == null) { UiKit.Label(body, Loc.T("Noch keine Daten.", "No data yet."), 14); return; }
-            TabBar(body, new[] { Loc.T("Verfilmungen", "Adaptations"), Loc.T("Reviews & Early Access", "Reviews & early access"), Loc.T("KI-Werkzeuge", "AI tools"), Loc.T("Fan-Convention", "Fan convention") });
+            if (Tab == 0) Tab = 1;      // 0 war bis 1.18 der Wegweiser zu „Film & Serien“
+            TabBar(body, new[] { null, Loc.T("Reviews & Early Access", "Reviews & early access"), Loc.T("KI-Werkzeuge", "AI tools"), Loc.T("Fan-Convention", "Fan convention") });
             switch (Tab)
             {
-                case 0: AdaptTab(body); break;
                 case 1: ReviewTab(body); break;
                 case 2: AiTab(body); break;
                 default: ConTab(body); break;
@@ -40,15 +40,6 @@ namespace Realwirtschaft.UI
             if (enabled) return false;
             UiKit.Label(body, Tbl.Red(Loc.T($"In diesem Spielstand ausgeschaltet (Feature „{feature}“).", $"Switched off in this save (feature \"{feature}\").")), 14);
             return true;
-        }
-
-        // ================================================================== Verfilmungen
-        void AdaptTab(RectTransform body)
-        {
-            if (Off(body, Cfg.Adaptations.Value, Feat.Name("Verfilmungen"))) return;
-            UiKit.Para(body, Loc.T("Verfilmungen und Serien haben seit 1.12 ein eigenes Fenster „Film & Serien“: Projekte, Kreativteam, Kinocharts, Talente, eigenes Filmstudio, Universen, Filmrechte, Freizeitparks und Filmpreise.",
-                                   "Adaptations have their own window \"Film & TV\" since 1.12: projects, creative team, box office, talent, own film studio, universes, film rights, theme parks and film awards."), 14);
-            UiKit.Button(body, Loc.T("Film & Serien öffnen", "Open Film & TV"), () => { Close(); Nav.Open("w:FilmWin:0"); }, 260, 34);
         }
 
         // ================================================================== Reviews & Early Access

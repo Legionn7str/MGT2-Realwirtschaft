@@ -430,11 +430,11 @@ namespace Realwirtschaft
 
         public static IEnumerable<Reports.Alert> Alerts()
         {
-            if (!On || !Film.HasStudio) yield break;
+            if (!On) yield break;
             foreach (var r in C.PropRights.Where(r => !r.Forever && r.Films > 0 && r.UntilWeek - G.Now < 48 && r.UntilWeek >= G.Now && !Adaptations.All.Any(a => a.PropKey == r.Key && a.Status == 1)))
-                yield return new Reports.Alert { Level = 1, Bar = "fans", Link = "w:CineWin:3", Entry = "w:CineWin:3", Text = Loc.T($"Filmrechte an „{RealFilms.FindProp(r.Key)?.Name}“ laufen {G.MonthYear(r.UntilWeek)} aus – ein Drehstart verlängert sie", $"Film rights to \"{RealFilms.FindProp(r.Key)?.Name}\" expire {G.MonthYear(r.UntilWeek)} – starting a film extends them") };
+                yield return new Reports.Alert { Level = 1, Bar = "film", Link = "w:CineWin:3", Entry = "w:CineWin:3", Text = Loc.T($"Filmrechte an „{RealFilms.FindProp(r.Key)?.Name}“ laufen {G.MonthYear(r.UntilWeek)} aus – ein Drehstart verlängert sie", $"Film rights to \"{RealFilms.FindProp(r.Key)?.Name}\" expire {G.MonthYear(r.UntilWeek)} – starting a film extends them") };
             foreach (var l in C.Lics.Where(l => l.Status == 1 && l.GameId < 0 && l.FilmWeek - G.Now < 60 && l.FilmWeek > G.Now))
-                yield return new Reports.Alert { Level = 1, Bar = "fans", Link = "w:CineWin:7", Entry = "w:CineWin:7", Text = Loc.T($"Lizenz „{l.Title}“: noch kein Spiel zugeordnet, Filmstart {G.MonthYear(l.FilmWeek)}", $"Licence \"{l.Title}\": no game assigned yet, film opens {G.MonthYear(l.FilmWeek)}") };
+                yield return new Reports.Alert { Level = 1, Bar = "film", Link = "w:FilmWin:7", Entry = "w:FilmWin:7", Text = Loc.T($"Lizenz „{l.Title}“: noch kein Spiel zugeordnet, Filmstart {G.MonthYear(l.FilmWeek)}", $"Licence \"{l.Title}\": no game assigned yet, film opens {G.MonthYear(l.FilmWeek)}") };
         }
     }
 }

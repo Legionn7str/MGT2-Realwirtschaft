@@ -188,7 +188,8 @@ namespace Realwirtschaft
         {
             if (l == null || l.Status != 1 || !g || !g.inDevelopment) return Loc.T("Wähle ein eigenes Spiel in Entwicklung.", "Pick an own game in development.");
             if (l.GameId >= 0) return Loc.T("Zu dieser Lizenz gibt es schon ein Spiel.", "This licence already has a game.");
-            if (C.Lics.Any(x => x.GameId == g.myID)) return Loc.T("Das Spiel gehört schon zu einer anderen Lizenz.", "The game already belongs to another licence.");
+            string tie = FilmTie(g); if (tie != null) return tie;
+            var film = Adaptations.TieInOf(g); if (film != null) return Loc.T($"Das ist schon das Spiel zu „{film.Title}“.", $"That is already the game for \"{film.Title}\".");
             l.GameId = g.myID; l.LastRev = g.umsatzTotal;
             try { g.AddHype(18); if (g.hype > 100) g.hype = 100; } catch { }
             return null;

@@ -463,6 +463,7 @@ Netflix Animation|3|2017|0|0.65|1.0
         {
             if (a == null || a.Status != 1) return Loc.T("Nur vor dem Start.", "Only before release.");
             if (a.Campaign) return Loc.T("Die Kampagne läuft schon.", "The campaign is already running.");
+            if (!CampaignFits(a)) return Loc.T("Dafür braucht der Film ein eigenes Spiel.", "The film needs a game of yours for this.");
             double c = CampaignCost(a);
             if (!Film.Afford(c)) return Loc.T($"Nicht genug Geld ({G.MoneyShort(c)}).", $"Not enough money ({G.MoneyShort(c)}).");
             G.PayGame(c, 12, "adapt.campaign");
@@ -471,7 +472,19 @@ Netflix Animation|3|2017|0|0.65|1.0
             return null;
         }
 
-        public static IEnumerable<gameScript> TieInCandidates() => G.AllGames.Where(g => g && g.inDevelopment && g.developerID == G.PlayerId);
+        /// <summary>Die Begleitkampagne läuft über deine Spiele. Für Filme ohne Spiel gibt es die Kinowerbung.</summary>
+        public static bool CampaignFits(Adaptation a) => !a.Original || a.TieInGameId >= 0 || (Cinema.Brand(a.BrandId)?.Games.Count ?? 0) > 0;
+
+        public static IEnumerable<gameScript> DevGames() => G.AllGames.Where(g => g && g.inDevelopment && g.developerID == G.PlayerId);
+        /// <summary>Film, zu dem das Spiel gerade als „Spiel zum Film“ gehört.</summary>
+        public static Adaptation TieInOf(gameScript g) => g ? All.FirstOrDefault(x => x.TieInGameId == g.myID && !x.TieInDone) : null;
+        /// <summary>Spiele in Entwicklung, die zu diesem Film passen: bei Filmmarken Spiele der Marke oder neue Reihen, sonst jedes ohne andere Filmlizenz.</summary>
+        public static IEnumerable<gameScript> TieInCandidates(Adaptation a)
+        {
+            var b = a.Original ? Cinema.Brand(a.BrandId) ?? Cinema.BrandByProp(a.PropKey) : null;
+            var link = a.Original ? Cinema.LinkCandidates().ToList() : null;
+            return DevGames().Where(g => TieInOf(g) == null && (a.Original ? link.Contains(g) || b != null && Cinema.BrandOfGame(g) == b : Cinema.FilmTie(g) == null));
+        }
 
         public static double StarCost(Adaptation a) => Film.Fee(Film.Tal(a.Star)) * 0.25;
 
@@ -482,8 +495,13 @@ Netflix Animation|3|2017|0|0.65|1.0
             if (a.Foreign) return Loc.T("Für fremde Marken darfst du kein Spiel machen.", "You may not make a game for another company's brand.");
             if (!g || !g.inDevelopment) return Loc.T("Wähle ein Spiel in Entwicklung.", "Pick a game in development.");
             if (All.Any(x => x != a && x.TieInGameId == g.myID && !x.TieInDone)) return Loc.T("Das Spiel gehört schon zu einer anderen Verfilmung.", "That game already belongs to another adaptation.");
-            a.TieInGameId = g.myID;
-            a.Log.Add(G.MonthYear(G.Now) + ": " + Loc.T($"Spiel zum Film: „{g.GetNameSimple()}“", $"tie-in game: \"{g.GetNameSimple()}\""));
+            if (a.TieInGameId != g.myID)
+            {
+                if (!TieInCandidates(a).Contains(g)) return Cinema.FilmTie(g) ?? Loc.T("Dieses Spiel gehört zu einer anderen Reihe.", "This game belongs to another series.");
+                a.TieInGameId = g.myID;
+                a.Log.Add(G.MonthYear(G.Now) + ": " + Loc.T($"Spiel zum Film: „{g.GetNameSimple()}“", $"tie-in game: \"{g.GetNameSimple()}\""));
+                Cinema.OnTieIn(a, g);
+            }
             if (star && a.Star >= 0 && !a.TieInStar)
             {
                 double c = StarCost(a);

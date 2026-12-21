@@ -5,27 +5,35 @@ using UnityEngine;
 
 namespace Realwirtschaft.UI
 {
-    /// <summary>Film & Serien (seit 1.12): Projekte, neue Verfilmung, Kinocharts, Talente, Filmstudio & Universen, Rechte & Parks, Filmpreise.</summary>
-    public class FilmWindow : FilmBase
+    /// <summary>
+    /// „Filmbranche & Lizenzen“: alles, was andere drehen – Verfilmungen durch Partner, Kinocharts, Spiele zu fremden Filmen, Parks, Preise.
+    /// Eigene Filme, Talente, Universen und Rechte stehen nur im Fenster „Filmstudio“. Ist der Ausbau des Filmstudios in einem Spielstand
+    /// ausgeschaltet, zeigt dieses Fenster wie bis 1.17 alles selbst („Film & Serien“).
+    /// </summary>
+    public partial class FilmWindow : FilmBase
     {
-        protected override string Title => Loc.T("Film & Serien", "Film & TV");
+        protected override string Title => Cinema.Ext ? Loc.T("Filmbranche & Lizenzen", "Film industry & licences") : Loc.T("Film & Serien", "Film & TV");
+        protected override string HelpText => Help.For(Cinema.Ext ? "FilmWindowExt" : "FilmWindow");
         protected override string IconName => "iconMoCap1";
         protected override Vector2 Size => new Vector2(1320, 820);
 
         // Formular
         int _mode, _ip = -1, _format, _partner, _control = 1, _co, _level = 1, _uni = -1, _ip2 = -1, _role;
         readonly Adaptations.TeamPick _pick = new Adaptations.TeamPick();
-        string _studioName = "", _uniName = "";
-        int _uniIp = -1;
+        int _chart;      // 0 = diese Woche, danach Rekorde
         static readonly double[] CoOpts = { 0, 0.1, 0.25, 0.5 };
 
         protected override void Build(RectTransform body)
         {
             if (!Cfg.Adaptations.Value) { UiKit.Label(body, Tbl.Red(Loc.T($"In diesem Spielstand ausgeschaltet (Feature „{Feat.Name("Verfilmungen")}“).", $"Switched off in this save (feature \"{Feat.Name("Verfilmungen")}\").")), 14); return; }
+            bool ext = Cinema.Ext;
+            if (Tab < 0 || Tab > 7 || (ext ? Tab == 3 || Tab == 4 : Tab == 7)) Tab = 0;
             TabBar(body, new[]
             {
-                Loc.T("Projekte", "Projects"), Loc.T("Neue Verfilmung", "New adaptation"), Loc.T("Kinocharts", "Box office"), Loc.T("Talente", "Talent"),
-                Loc.T("Filmstudio", "Film studio"), Loc.T("Rechte & Parks", "Rights & parks"), Loc.T("Filmpreise", "Awards"),
+                ext ? Loc.T("Verfilmungen", "Adaptations") : Loc.T("Projekte", "Projects"), ext ? Loc.T("Lizenz vergeben", "Grant a licence") : Loc.T("Neue Verfilmung", "New adaptation"),
+                ext ? Loc.T("Kinocharts & Rekorde", "Box office & records") : Loc.T("Kinocharts", "Box office"), ext ? null : Loc.T("Talente", "Talent"),
+                ext ? null : Loc.T("Filmstudio", "Film studio"), ext ? Loc.T("Parks & Merch", "Parks & merch") : Loc.T("Rechte & Parks", "Rights & parks"), Loc.T("Filmpreise", "Awards"),
+                ext ? Loc.T("Spiele zu fremden Filmen", "Games for others' films") : null,
             });
             if (M == null || F == null) { UiKit.NoEntry(body, Loc.T("Kein Spielstand geladen.", "No save loaded.")); return; }
             if (!Adaptations.On) { UiKit.NoEntry(body, Loc.T("Verfilmungen von Spielmarken gibt es ab den 1980ern.", "Game brand adaptations start in the 1980s.")); return; }
@@ -38,6 +46,7 @@ namespace Realwirtschaft.UI
                 case 3: Talents(body); break;
                 case 4: Studio(body); break;
                 case 5: Rights(body); break;
+                case 7: LicTab(body); break;
                 default: Awards(body); break;
             }
         }
@@ -48,15 +57,18 @@ namespace Realwirtschaft.UI
         void Projects(RectTransform body)
         {
             var kpi = UiKit.HBox(body, 28, 16);
-            double inc = M.AdaptIncomeYear + F.YearIncome;
+            bool ext = Cinema.Ext;
+            var all = M.Adaptations.Where(a => !ext || !a.Own).ToList();
+            double inc = M.AdaptIncomeYear + (ext ? 0 : F.YearIncome);
             UiKit.Label(kpi, Loc.T($"Einnahmen {G.Year}: <b>{G.MoneyShort(inc)}</b>", $"Income {G.Year}: <b>{G.MoneyShort(inc)}</b>"), 14, 240);
-            UiKit.Label(kpi, Loc.T($"Kosten {G.Year}: <b>{G.MoneyShort(F.YearCost)}</b>", $"Costs {G.Year}: <b>{G.MoneyShort(F.YearCost)}</b>"), 14, 210);
+            if (!ext) UiKit.Label(kpi, Loc.T($"Kosten {G.Year}: <b>{G.MoneyShort(F.YearCost)}</b>", $"Costs {G.Year}: <b>{G.MoneyShort(F.YearCost)}</b>"), 14, 210);
             string clim = F.Climate >= 5 ? Tbl.Green(Loc.T("gut", "good")) : F.Climate <= -5 ? Tbl.Red(Loc.T("schlecht", "poor")) : Loc.T("neutral", "neutral");
             UiKit.Label(kpi, Loc.T("Ruf der Spieleverfilmungen: ", "Reputation of game adaptations: ") + clim, 14, 330);
-            UiKit.Label(kpi, Film.HasStudio ? Loc.T($"Studio: <b>{Film.StudioName}</b> ({Film.OwnRunning}/{Film.Capacity})", $"Studio: <b>{Film.StudioName}</b> ({Film.OwnRunning}/{Film.Capacity})") : Tbl.Gray(Loc.T("kein eigenes Filmstudio", "no own film studio")), 14, -1);
+            if (ext) UiKit.Label(kpi, Tbl.Gray(Loc.T($"Eigene Filme ({M.Adaptations.Count(a => a.Own && (a.Status == 1 || a.Status == 2))}) stehen unter „Filmstudio“.", $"Own films ({M.Adaptations.Count(a => a.Own && (a.Status == 1 || a.Status == 2))}) are under \"Film studio\".")), 14, -1);
+            else UiKit.Label(kpi, Film.HasStudio ? Loc.T($"Studio: <b>{Film.StudioName}</b> ({Film.OwnRunning}/{Film.Capacity})", $"Studio: <b>{Film.StudioName}</b> ({Film.OwnRunning}/{Film.Capacity})") : Tbl.Gray(Loc.T("kein eigenes Filmstudio", "no own film studio")), 14, -1);
 
             UiKit.Scroll(body, out var c, 3);
-            var open = M.Adaptations.Where(a => a.Status == 0).ToList();
+            var open = all.Where(a => a.Status == 0).ToList();
             if (open.Count > 0)
             {
                 UiKit.Header(c, Loc.T($"Vorschläge und Angebote ({open.Count})", $"Pitches and offers ({open.Count})"), "iconIP");
@@ -68,12 +80,12 @@ namespace Realwirtschaft.UI
                 }
             }
 
-            var prod = M.Adaptations.Where(a => a.Status == 1).OrderBy(a => a.ReleaseWeek).ToList();
+            var prod = all.Where(a => a.Status == 1).OrderBy(a => a.ReleaseWeek).ToList();
             UiKit.Header(c, Loc.T($"In Produktion ({prod.Count})", $"In production ({prod.Count})"), "iconMoCap1");
-            if (prod.Count == 0) UiKit.NoEntry(c, Loc.T("Nichts in Produktion. Neue Verfilmung im zweiten Reiter.", "Nothing in production. Start one in the second tab."));
+            if (prod.Count == 0) UiKit.NoEntry(c, ext ? Loc.T("Gerade dreht kein Partner. Im zweiten Reiter vergibst du eine Lizenz.", "No partner is filming. Grant a licence in the second tab.") : Loc.T("Nichts in Produktion. Neue Verfilmung im zweiten Reiter.", "Nothing in production. Start one in the second tab."));
             foreach (var a in prod) ProdRow(c, a);
 
-            var run = M.Adaptations.Where(a => a.Status == 2 && a.InRun).ToList();
+            var run = all.Where(a => a.Status == 2 && a.InRun).ToList();
             UiKit.Header(c, Loc.T($"Läuft gerade ({run.Count})", $"Running now ({run.Count})"), "iconCharts");
             if (run.Count == 0) UiKit.NoEntry(c, Loc.T("Gerade läuft nichts im Kino oder Stream.", "Nothing in cinemas or streaming right now."));
             foreach (var a in run)
@@ -96,8 +108,8 @@ namespace Realwirtschaft.UI
                 UiKit.Label(r, (boost > 1.001 ? Tbl.Green(Loc.T($"Spiele der Marke ×{boost:0.00}", $"brand games ×{boost:0.00}")) : "") + "\n" + Tbl.Gray(Loc.T("Einnahmen ", "income ") + G.MoneyShort(a.Income)), 13, -1);
             }
 
-            var done = M.Adaptations.Where(a => a.Status == 2 && !a.InRun).OrderByDescending(a => a.ReleaseWeek).Take(30).ToList();
-            UiKit.Header(c, Loc.T($"Erschienen ({M.Adaptations.Count(a => a.Status == 2 && !a.InRun)})", $"Released ({M.Adaptations.Count(a => a.Status == 2 && !a.InRun)})"), "iconMadGamesAwards");
+            var done = all.Where(a => a.Status == 2 && !a.InRun).OrderByDescending(a => a.ReleaseWeek).Take(30).ToList();
+            UiKit.Header(c, Loc.T($"Erschienen ({all.Count(a => a.Status == 2 && !a.InRun)})", $"Released ({all.Count(a => a.Status == 2 && !a.InRun)})"), "iconMadGamesAwards");
             if (done.Count > 0) Tbl.Head(c, Loc.T("Titel", "Title"), 300, Loc.T("Partner", "Partner"), 150, Loc.T("Kritik/Publikum", "Critics/audience"), 120, Loc.T("Ergebnis", "Result"), 170, Loc.T("Verwertung", "Windows"), 150, Loc.T("Einnahmen", "Income"), 100);
             foreach (var a in done)
             {
@@ -160,17 +172,17 @@ namespace Realwirtschaft.UI
         void New(RectTransform body)
         {
             UiKit.Scroll(body, out var c, 5);
+            if (Cinema.Ext)
+            {
+                UiKit.Para(c, Loc.T("Du gibst eine deiner Spielmarken an ein Filmstudio, einen Sender oder einen Streamingdienst: wenig Risiko, dafür nur Gebühr und Beteiligung. Selbst drehst du im Fenster „Filmstudio“.", "You hand one of your game brands to a studio, network or streamer: little risk, but only a fee and a share. You shoot your own films in the \"Film studio\" window."), 13);
+                Licensed(c);
+                return;
+            }
             var modes = new List<string> { Loc.T("Lizenz an einen Partner (Filmstudio, Sender, Streamingdienst)", "Licence to a partner (studio, network, streamer)") };
             if (Film.HasStudio) modes.Add(Loc.T($"Eigenproduktion bei {Film.StudioName}", $"Own production at {Film.StudioName}"));
             if (_mode >= modes.Count) _mode = 0;
             DropRow(c, Loc.T("Weg", "Route"), modes, _mode, v => { _mode = v; _ip = -1; Rebuild(); }, 220, 560);
             if (!Film.HasStudio) UiKit.Para(c, Tbl.Gray(Loc.T($"Mit einem eigenen Filmstudio (Reiter „Filmstudio“, ab {Film.StudioFrom}) produzierst du selbst: volles Risiko, volle Einnahmen, auch fremde Marken und Filmuniversen.", $"With your own film studio (tab \"Film studio\", from {Film.StudioFrom}) you produce yourself: full risk, full income, also other brands and film universes.")), 12);
-            if (_mode == 1 && Cinema.On)
-            {
-                UiKit.Para(c, Loc.T("Eigene Filme planst du im Fenster „Filmstudio“: Spielmarken, Drehbücher, gekaufte Filmrechte und Fortsetzungen, mit ganzem Ensemble, Drehort, Werbung und Prognose.", "You plan your own films in the \"Film studio\" window: game brands, scripts, bought film rights and sequels, with a full ensemble, location, marketing and forecast."), 13);
-                UiKit.BigButton(c, Loc.T("Zum Filmstudio", "Open film studio"), "iconMoCap1", () => { _mode = 0; Close(); Nav.Open("w:CineWin:1"); }, 300, 40);
-                return;
-            }
             if (_mode == 0) Licensed(c); else Own(c);
         }
 
@@ -284,6 +296,12 @@ namespace Realwirtschaft.UI
         // ================================================================== Kinocharts
         void Charts(RectTransform body)
         {
+            if (Cinema.On)
+            {
+                var bar = UiKit.HBox(body, 30, 8);
+                UiKit.Dropdown(bar, new[] { Loc.T("Diese Woche & Starttermine", "This week & release dates"), Loc.T("Rekorde: alle Zeiten", "Records: all time"), Loc.T("Rekorde: inflationsbereinigt", "Records: inflation-adjusted"), Loc.T("Rekorde: dieses Jahr", "Records: this year"), Loc.T("Rekorde: nur deine Filme", "Records: your films only") }, _chart, v => { _chart = v; Rebuild(); }, 300);
+                if (_chart > 0) { Records(body); return; }
+            }
             UiKit.Scroll(body, out var c, 3);
             UiKit.Header(c, Loc.T($"Kinocharts – {Reports.MonthName(G.Month)} {G.Year}, Woche {G.Week}", $"Box office – {Reports.MonthName(G.Month)} {G.Year}, week {G.Week}"), "iconCharts");
             var top = Film.ThisWeek().Take(15).ToList();
@@ -317,8 +335,8 @@ namespace Realwirtschaft.UI
                 double real = x.Budget / Math.Max(0.05, CpiIdx);
                 Tbl.Cell(r, real >= 150e6 ? Tbl.Red("Blockbuster") : real >= 60e6 ? Loc.T("groß", "big") : Loc.T("mittel", "mid-size"), 120);
             }
-            UiKit.Para(c, Tbl.Gray(Loc.T("Sommer (Juni/Juli) und Weihnachten bringen die meisten Zuschauer, Januar, Februar und September die wenigsten. Ein Blockbuster in derselben Woche kostet Zuschauer – bei eigenen Projekten und mit Mitsprache kannst du den Starttermin im Reiter „Projekte“ verschieben.",
-                "Summer (June/July) and the holidays bring the most viewers, January, February and September the fewest. A blockbuster in the same week costs viewers – for own projects and with a say you can move the date in the \"Projects\" tab.")), 12);
+            UiKit.Para(c, Tbl.Gray(Loc.T("Sommer (Juni/Juli) und Weihnachten bringen die meisten Zuschauer, Januar, Februar und September die wenigsten. Ein Blockbuster in derselben Woche kostet Zuschauer – bei eigenen Projekten und mit Mitsprache kannst du den Starttermin beim Projekt verschieben.",
+                "Summer (June/July) and the holidays bring the most viewers, January, February and September the fewest. A blockbuster in the same week costs viewers – for own projects and with a say you can move the date at the project.")), 12);
         }
 
         // ================================================================== Talente
@@ -340,32 +358,7 @@ namespace Realwirtschaft.UI
         {
             UiKit.Scroll(body, out var c, 4);
             UiKit.Header(c, Loc.T("Eigenes Filmstudio", "Own film studio"), "iconMoCap1");
-            if (!Film.HasStudio)
-            {
-                if (G.Year < Film.StudioFrom) { UiKit.Para(c, Tbl.Gray(Loc.T($"Ein eigenes Filmstudio geht ab {Film.StudioFrom}.", $"An own film studio is possible from {Film.StudioFrom}.")), 13); }
-                else
-                {
-                    UiKit.Para(c, Loc.T("Mit eigenem Studio produzierst du selbst: Du trägst Budget und Risiko, bekommst dafür die Kinoeinnahmen, die ganze Verwertung und kannst Filmuniversen aufbauen und fremde Marken verfilmen.", "With your own studio you produce yourself: you carry budget and risk, and in return get the box office, all later windows, and can build film universes and adapt other brands."), 13);
-                    var row = UiKit.HBox(c, 32, 8);
-                    UiKit.Label(row, Loc.T("Gründen", "Found"), 14, 120);
-                    UiKit.Input(row, _studioName, v => _studioName = v, 300, 30, G.CompanyName + " Pictures");
-                    UiKit.Button(row, Loc.T($"Gründen ({G.MoneyShort(Film.FoundCost())})", $"Found ({G.MoneyShort(Film.FoundCost())})"), () => Result(Film.Found(_studioName), Loc.T("Filmstudio gegründet.", "Film studio founded.")), 240, 30,
-                        Loc.T("Startet klein (eine Produktion gleichzeitig) mit wenig Ruf.", "Starts small (one production at a time) with little reputation."));
-                    var offers = Film.Offers().ToList();
-                    if (offers.Count > 0)
-                    {
-                        UiKit.Label(c, "<b>" + Loc.T("Oder ein bestehendes Studio kaufen", "Or buy an existing studio") + "</b>", 14);
-                        foreach (var o in offers)
-                        {
-                            var r = UiKit.Row(c, 32);
-                            UiKit.Label(r, "<b>" + o.Name + "</b>", 14, 260);
-                            UiKit.Label(r, Loc.T($"Stufe {o.Level} · Ruf {o.Rep:0}", $"level {o.Level} · reputation {o.Rep:0}"), 13, 220);
-                            var oo = o;
-                            UiKit.Button(r, Loc.T($"Kaufen ({G.MoneyShort(Film.OfferPrice(o))})", $"Buy ({G.MoneyShort(Film.OfferPrice(o))})"), () => Result(Film.Buy(oo), Loc.T("Studio übernommen.", "Studio acquired.")), 240, 28);
-                        }
-                    }
-                }
-            }
+            if (!Film.HasStudio) FoundStudio(c);
             else
             {
                 var s = F.Studio;
@@ -374,40 +367,11 @@ namespace Realwirtschaft.UI
                 UiKit.KV(c, Loc.T("Ruf", "Reputation"), $"{s.Reputation:0} / 100" + Tbl.Gray(Loc.T("  (Hits und Preise heben ihn, Flops senken ihn; bestimmt Qualität und Reichweite)", "  (hits and awards raise it, flops lower it; drives quality and reach)")), 260);
                 UiKit.KV(c, Loc.T("Gemeinkosten", "Overhead"), G.MoneyShort(Film.Overhead()) + Loc.T(" pro Monat", " per month"), 260);
                 UiKit.KV(c, Loc.T("Investiert / Kinoeinnahmen gesamt", "Invested / box office total"), G.MoneyShort(s.Invested) + " / " + G.MoneyShort(F.BoxOfficeTotal), 260);
-                if (Cinema.On) UiKit.BigButton(c, Loc.T("Filmstudio öffnen (Chef, Abteilungen, Filmrechte, neue Filme)", "Open film studio (head, departments, film rights, new films)"), "iconMoCap1", () => { Close(); Nav.Open("w:CineWin:0"); }, 560, 40);
                 if (s.Level < Film.MaxLevel) UiKit.Button(c, Loc.T($"Ausbauen auf Stufe {s.Level + 1} ({G.MoneyShort(Film.UpgradeCost())})", $"Expand to level {s.Level + 1} ({G.MoneyShort(Film.UpgradeCost())})"), () => Result(Film.Upgrade(), Loc.T("Studio ausgebaut.", "Studio expanded.")), 340, 30,
                     Loc.T("Eine Produktion mehr gleichzeitig, mehr Reichweite, höhere Gemeinkosten.", "One more production at a time, more reach, higher overhead."));
             }
 
-            UiKit.Header(c, Loc.T("Filmuniversen", "Film universes"), "iconIP");
-            UiKit.Para(c, Tbl.Gray(Loc.T("Ein Universum verbindet mehrere deiner Marken. Erfolge bauen Vorfreude auf (mehr Zuschauer für den nächsten Teil), zu viele Teile in kurzer Zeit führen zu Ermüdung. Hat eine zweite Marke eine eigene Verfilmung im Universum, sind Crossover möglich (+25 % Zuschauer, beide Marken profitieren).",
-                "A universe links several of your brands. Successes build anticipation (more viewers for the next entry), too many entries in a short time cause fatigue. Once a second brand had its own adaptation in the universe, crossovers become possible (+25% viewers, both brands benefit).")), 12);
-            if (!Film.HasStudio) { UiKit.Para(c, Tbl.Gray(Loc.T("Universen brauchen ein eigenes Filmstudio.", "Universes need your own film studio.")), 12); return; }
-            var mine = Adaptations.MyIps().OrderByDescending(Adaptations.IpScore).ToList();
-            var free = mine.Where(g => Film.UniverseOf(g.myID) == null).ToList();
-            foreach (var u in F.Universes)
-            {
-                var r = UiKit.Row(c, 40);
-                UiKit.Label(r, "<b>" + u.Name + "</b>\n" + Tbl.Gray(string.Join(", ", u.Ips.Select(i => { var g = G.Game(i); return g ? g.GetIpName() : "?"; }).Concat((u.Brands ?? new List<int>()).Select(i => Cinema.Brand(i)?.Name ?? "?")))), 13, 460);
-                UiKit.Label(r, Loc.T($"Vorfreude {u.Hype:0}\nErmüdung {u.Fatigue:0}", $"Hype {u.Hype:0}\nFatigue {u.Fatigue:0}"), 13, 130);
-                UiKit.Label(r, Loc.T($"{u.Entries} Teil(e)", $"{u.Entries} entr(ies)"), 13, 100);
-                if (free.Count > 0)
-                {
-                    var uu = u;
-                    var opts = new List<string> { Loc.T("Marke hinzufügen …", "Add brand …") };
-                    opts.AddRange(free.Select(g => g.GetIpName()));
-                    UiKit.Dropdown(r, opts, 0, v => { if (v > 0) Result(Film.AddToUniverse(uu, free[v - 1]), Loc.T("Marke hinzugefügt.", "Brand added.")); }, 300);
-                }
-            }
-            if (free.Count > 0)
-            {
-                if (!free.Any(g => g.myID == _uniIp)) _uniIp = free[0].myID;
-                var row = UiKit.HBox(c, 32, 8);
-                UiKit.Label(row, Loc.T("Neues Universum", "New universe"), 14, 160);
-                UiKit.Input(row, _uniName, v => _uniName = v, 260, 30, Loc.T("Name", "Name"));
-                UiKit.Dropdown(row, free.Select(g => g.GetIpName()).ToList(), free.FindIndex(g => g.myID == _uniIp), v => _uniIp = free[v].myID, 260);
-                UiKit.Button(row, Loc.T("Anlegen", "Create"), () => { var g = G.Game(_uniIp); Result(Film.CreateUniverse(_uniName, g), Loc.T("Universum angelegt.", "Universe created.")); _uniName = ""; }, 140, 30);
-            }
+            Universes(c);
         }
 
         // ================================================================== Rechte & Parks
@@ -433,31 +397,7 @@ namespace Realwirtschaft.UI
                 Tbl.Cell(r, Loc.T("bisher ", "so far ") + G.MoneyShort(p.Paid), 150, true);
             }
 
-            UiKit.Header(c, Loc.T("Filmrechte an fremden Marken", "Film rights to other brands"), "iconIP");
-            var own = F.Rights.Where(r => r.UntilWeek >= G.Now).ToList();
-            foreach (var x in own)
-            {
-                var r = Tbl.Row(c, true);
-                Tbl.Cell(r, "<b>" + x.IpName + "</b>", 300);
-                Tbl.Cell(r, G.PubName(x.OwnerId), 240);
-                Tbl.Cell(r, Loc.T($"Rechte bis {G.MonthYear(x.UntilWeek)}", $"rights until {G.MonthYear(x.UntilWeek)}"), 220);
-                Tbl.Cell(r, Loc.T("bezahlt ", "paid ") + G.MoneyShort(x.Paid), 160, true);
-            }
-            if (!Film.HasStudio) { UiKit.Para(c, Tbl.Gray(Loc.T("Fremde Marken verfilmt nur ein eigenes Filmstudio (Reiter „Filmstudio“).", "Only your own film studio can adapt other brands (tab \"Film studio\").")), 12); return; }
-            var market = Film.RightsMarket().ToList();
-            if (market.Count == 0) UiKit.NoEntry(c, Loc.T("Gerade sind keine interessanten Filmrechte frei.", "No interesting film rights are available right now."));
-            else Tbl.Head(c, Loc.T("Marke", "Brand"), 300, Loc.T("Besitzer", "Owner"), 240, Loc.T("Stärke", "Strength"), 80, Loc.T("Preis (8 Jahre)", "Price (8 years)"), 140);
-            foreach (var ip in market)
-            {
-                var r = Tbl.Row(c, false);
-                Tbl.Cell(r, ip.GetIpName(), 300);
-                Tbl.Cell(r, G.PubName(ip.ownerID), 240);
-                Tbl.Cell(r, $"{Adaptations.IpScore(ip):0}", 80, true);
-                Tbl.Cell(r, G.MoneyShort(Film.RightsPrice(ip)), 140, true);
-                var g = ip;
-                UiKit.Button(r, Loc.T("Rechte kaufen", "Buy rights"), () => Result(Film.BuyRights(g), Loc.T("Filmrechte gesichert.", "Film rights secured.")), 160, 24);
-            }
-            UiKit.Para(c, Tbl.Gray(Loc.T("Mit den Rechten darfst du die Marke acht Jahre lang im eigenen Studio verfilmen. 3 % der Kinoeinnahmen gehen an den Besitzer, Merch und der Verkaufsschub der Spiele gehören ihm.", "The rights let you adapt the brand in your own studio for eight years. 3% of the box office goes to the owner; merch and the game sales boost are theirs.")), 12);
+            if (!Cinema.Ext) GameRights(c);
         }
 
         // ================================================================== Filmpreise
