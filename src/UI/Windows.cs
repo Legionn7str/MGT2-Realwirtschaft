@@ -256,6 +256,7 @@ namespace Realwirtschaft.UI
         public static readonly BankWindow BankWin = new BankWindow();
         public static readonly ControllerWindow CtrlWin = new ControllerWindow();
         public static readonly FilmWindow FilmWin = new FilmWindow();
+        public static readonly CineWindow CineWin = new CineWindow();
         public static readonly PublishingWindow Publishing = new PublishingWindow();
         public static readonly MagazineWindow Mags = new MagazineWindow();
         public static readonly SportWindow Sport = new SportWindow();

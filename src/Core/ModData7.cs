@@ -65,6 +65,33 @@ namespace Realwirtschaft
         public double WeekViews, PeakViews;
         public int ParentId = -1;                         // Spin-off von
         public string SoldTo = "";                        // Eigenproduktion Serie: verkauft an
+
+        // seit 1.18: Originalfilme, Ensemble, Drehtagebuch, Regionen, Koproduktion
+        public bool Original;                             // keine Spielmarke: Drehbuch, Vorlage oder Filmmarke
+        public int Src;                                   // 0 Spielmarke, 1 Drehbuch, 2 Vorlage, 3 Filmmarke
+        public int Genre = -1, BrandId = -1, ScriptId = -1;
+        public string PropKey = "";
+        public List<int> TeamUp = new List<int>();        // weitere Filmmarken im Teamfilm
+        public double Strength, Script = 50, Royalty;     // Stoffstärke, Drehbuchqualität, Abgabe an Rechteinhaber
+        public List<CastSlot> Cast = new List<CastSlot>();
+        public int Composer = -1, Producer = -1;
+        public bool Rolled;
+        public double NoiseQ, NoiseA, QAdj, AAdj, BoxAdj; // Tagesform und Entscheidungen beim Dreh
+        public int Mkt = 1, Loc, Style, China;            // Werbung 0–4, Drehort, Animationsstil, China 0 nein 1 Import 2 Partner
+        public bool Premium, Dub = true, Dept;  // Dept: läuft in der Animationsabteilung
+        public double Rent = -1;                          // Anteil an den Kinoeinnahmen (nach Regionen gewichtet)
+        public double[] Region;                           // Einspielergebnis je Region
+        public string CoName = "";
+        public double CoShare, CoReach;                   // Koproduktion: Anteil an Kosten und Einnahmen
+        public List<int> EventWeeks = new List<int>();
+        public List<int> EventsDone = new List<int>();
+        public int StrikeHit;
+        public string Fest = "";                          // eingereicht bei
+        public List<string> FestDone = new List<string>();
+        public double AwardPush;
+        public bool FestWin, Campaigned;
+        public int PartOf = -1, LastReissue = -1;
+        public double LibIncome;
     }
 
     public class GameReview

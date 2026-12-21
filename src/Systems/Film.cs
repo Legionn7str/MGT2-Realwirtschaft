@@ -35,6 +35,9 @@ namespace Realwirtschaft
             if (f.Awards == null) f.Awards = new List<FilmAward>();
             if (f.ShowDone == null) f.ShowDone = new Dictionary<string, int>();
             if (f.NpcAdapted == null) f.NpcAdapted = new Dictionary<int, int>();
+            if (f.Cine == null) f.Cine = new CineState();
+            Cinema.EnsureState(f.Cine);
+            _idx = null;
         }
 
         public static bool Afford(double x) => G.UnlimitedMoney || (G.M && !G.M.NotEnoughMoney(Math.Max(1, (long)x)));
@@ -45,25 +48,47 @@ namespace Realwirtschaft
         {
             if (r == 0) return series ? "Showrunner" : Loc.T("Regie", "Director");
             if (r == 1) return Loc.T("Drehbuch", "Writer");
+            if (r == 3) return Loc.T("Filmmusik", "Composer");
+            if (r == 4) return Loc.T("Produktion", "Producer");
             return Loc.T("Hauptrolle", "Lead");
         }
 
-        public static Talent Tal(int id) => id < 0 || F == null ? null : F.Talents.FirstOrDefault(t => t.Id == id);
+        static Dictionary<int, Talent> _idx; static List<Talent> _idxOf; static int _idxCount;
+        public static Talent Tal(int id)
+        {
+            if (id < 0 || F == null) return null;
+            if (_idx == null || !ReferenceEquals(_idxOf, F.Talents) || _idxCount != F.Talents.Count)
+            {
+                _idx = new Dictionary<int, Talent>();
+                foreach (var t in F.Talents) _idx[t.Id] = t;
+                _idxOf = F.Talents; _idxCount = F.Talents.Count;
+            }
+            return _idx.TryGetValue(id, out var r) ? r : null;
+        }
+
+        /// <summary>Genre-Stärken und Alter (seit 1.18). Ab 2026 altert niemand mehr.</summary>
+        public static string TagsOf(Talent t) => t == null ? "" : IsReal(t) ? RealTalents.Find(t.Key)?.Tags ?? "" : t.Tags ?? "";
+        public static int BornOf(Talent t) => t == null ? 0 : IsReal(t) ? RealTalents.Find(t.Key)?.Born ?? 0 : t.Born;
+        public static int AgeOf(Talent t) { int b = BornOf(t); return b <= 0 ? -1 : Math.Max(0, Math.Min(G.Year, RealTalents.AgeStop) - b); }
+        static double AgeYearF => Math.Min(G.YearF, RealTalents.AgeStop);
         public static string TalName(int id) { var t = Tal(id); return t != null ? t.Name : "–"; }
         public static bool Free(Talent t) => t != null && t.BusyUntil <= G.Now;
 
-        static readonly double[] FeeBase = { 10e6, 4e6, 20e6 };
+        static readonly double[] FeeBase = { 10e6, 4e6, 20e6, 3e6, 5e6 };
         /// <summary>Gage: Bekanntheit treibt den Preis, Können etwas weniger.</summary>
         public static double Fee(Talent t)
         {
             if (t == null) return 0;
             double era = G.YearF < 1995 ? 0.6 : G.YearF < 2005 ? 0.8 : 1;
-            return Math.Round(FeeBase[G.Clamp(t.Role, 0, 2)] * (0.04 + 0.6 * Math.Pow(t.Fame / 100, 2) + 0.36 * Math.Pow(t.Skill / 100, 3)) * CpiIdx * era / 1e4) * 1e4;
+            return Math.Round(FeeBase[G.Clamp(t.Role, 0, 4)] * (0.04 + 0.6 * Math.Pow(t.Fame / 100, 2) + 0.36 * Math.Pow(t.Skill / 100, 3)) * CpiIdx * era / 1e4) * 1e4;
         }
 
         static Talent NewTalent(int role, bool star)
         {
+            _idx = null;
             bool fem = G.Chance(role == 2 ? 0.5 : 0.3);
+            const string kinds = "ASCDTHRMFWV";
+            string tags = kinds[UnityEngine.Random.Range(0, kinds.Length)].ToString() + kinds[UnityEngine.Random.Range(0, kinds.Length)];
             var first = fem ? RealData.FirstF : RealData.FirstM;
             string name = "";
             for (int i = 0; i < 25; i++)
@@ -77,6 +102,7 @@ namespace Realwirtschaft
                 Skill = G.Clamp(48 + G.Gauss() * 13 + (star ? 14 : 0), 20, 97),
                 Fame = star ? G.Rand(55, 95) : G.Rand(3, 40),
                 FanLove = G.Clamp(50 + G.Gauss() * 22, 0, 100),
+                Born = G.Year - UnityEngine.Random.Range(22, 36) - (star ? 10 : 0), Tags = tags,
             };
         }
 
@@ -93,9 +119,10 @@ namespace Realwirtschaft
             {
                 if (!IsReal(t)) continue;
                 var e = RealTalents.Find(t.Key); if (e == null) continue;
-                t.Fame = G.Clamp(t.Fame + (RealTalents.FameAt(e, G.YearF) - t.Fame) * 0.35, 0, 100);
-                t.Skill = G.Clamp(t.Skill + (RealTalents.SkillAt(e, G.YearF) - t.Skill) * 0.35 + G.Rand(-1, 1), 15, 99);
+                t.Fame = G.Clamp(t.Fame + (RealTalents.FameAt(e, AgeYearF) - t.Fame) * 0.35, 0, 100);
+                t.Skill = G.Clamp(t.Skill + (RealTalents.SkillAt(e, AgeYearF) - t.Skill) * 0.35 + G.Rand(-1, 1), 15, 99);
             }
+            _idx = null;
             var have = new HashSet<string>(F.Talents.Where(IsReal).Select(t => t.Key));
             foreach (var e in RealTalents.All)
             {
@@ -103,16 +130,20 @@ namespace Realwirtschaft
                 F.Talents.Add(new Talent
                 {
                     Id = F.TalentNext++, Key = e.Name, Name = e.Name, Role = e.Role, Female = e.Female, Since = e.Debut,
-                    Skill = RealTalents.SkillAt(e, G.YearF), Fame = RealTalents.FameAt(e, G.YearF), FanLove = 25 + Hash(e.Name) % 70,
+                    Skill = RealTalents.SkillAt(e, AgeYearF), Fame = RealTalents.FameAt(e, AgeYearF), FanLove = 25 + Hash(e.Name) % 70,
                 });
             }
             var used = new HashSet<int>();
-            foreach (var a in Adaptations.All) { used.Add(a.Director); used.Add(a.Writer); used.Add(a.Star); }
-            for (int r = 0; r < 3; r++)
+            foreach (var a in Adaptations.All) foreach (int id in PeopleOf(a)) used.Add(id);
+            foreach (var d in F.Cine.Deals) used.Add(d.TalentId);
+            used.Add(F.Cine.Boss.TalentId); used.Add(F.Cine.AnimHead);
+            for (int r = 0; r < 5; r++)
             {
                 int real = F.Talents.Count(t => t.Role == r && IsReal(t));
                 if (real >= 10)
-                    F.Talents.RemoveAll(t => t.Role == r && !IsReal(t) && Free(t) && !used.Contains(t.Id) && t.Hits + t.Flops + t.Wins == 0);
+                    F.Talents.RemoveAll(t => t.Role == r && !IsReal(t) && Free(t) && !used.Contains(t.Id) && t.Hits + t.Flops + t.Wins == 0 && t.Since < RealTalents.AgeStop);
+                // Nach 2026 kommen keine echten Neulinge mehr dazu: jedes Jahr ein paar erfundene Entdeckungen
+                if (G.Year > RealTalents.AgeStop) for (int k = 0; k < (r == 2 ? 4 : 1); k++) { var nt = NewTalent(r, false); nt.Since = G.Year; nt.Skill = G.Clamp(nt.Skill + 12, 20, 95); F.Talents.Add(nt); }
                 int stars = F.Talents.Count(t => t.Role == r && t.Fame >= 55);
                 while (F.Talents.Count(t => t.Role == r) < 10) { bool st = stars < 3; F.Talents.Add(NewTalent(r, st)); if (st) stars++; }
             }
@@ -122,9 +153,10 @@ namespace Realwirtschaft
         public static void EnsurePool()
         {
             if (F == null || (F.TalentYear == G.Year && F.Talents.Count > 0 && (!RealOn || F.Talents.Any(IsReal)))) return;
-            if (RealOn) { RealPool(); F.TalentYear = G.Year; return; }
+            if (RealOn) { RealPool(); F.TalentYear = G.Year; _idx = null; return; }
             bool first = F.Talents.Count == 0;
-            if (!first)
+            _idx = null;
+            if (!first && G.Year <= RealTalents.AgeStop)   // ab 2026 altert niemand mehr
             {
                 foreach (var t in F.Talents.ToList())
                 {
@@ -134,13 +166,13 @@ namespace Realwirtschaft
                     if (t.BusyUntil <= G.Now && ((age > 30 && G.Chance(0.25)) || (t.Fame < 4 && G.Chance(0.2)))) F.Talents.Remove(t);
                 }
             }
-            for (int r = 0; r < 3; r++)
+            for (int r = 0; r < 5; r++)
             {
                 int stars = F.Talents.Count(t => t.Role == r && t.Fame >= 55);
-                while (F.Talents.Count(t => t.Role == r) < 14) { bool st = stars < 4; F.Talents.Add(NewTalent(r, st)); if (st) stars++; }
+                while (F.Talents.Count(t => t.Role == r) < (r == 2 ? 60 : 14)) { bool st = stars < 4; F.Talents.Add(NewTalent(r, st)); if (st) stars++; }
                 if (!first) for (int k = 0; k < 2; k++) F.Talents.Add(NewTalent(r, G.Chance(0.1)));
                 var extra = F.Talents.Where(t => t.Role == r && t.BusyUntil <= G.Now).OrderBy(t => t.Fame + t.Skill).ToList();
-                int over = F.Talents.Count(t => t.Role == r) - 20;
+                int over = F.Talents.Count(t => t.Role == r) - (r == 2 ? 80 : 20);
                 for (int k = 0; k < over && k < extra.Count; k++) F.Talents.Remove(extra[k]);
             }
             F.TalentYear = G.Year;
@@ -158,13 +190,24 @@ namespace Realwirtschaft
             return free[UnityEngine.Random.Range(0, k)].Id;
         }
 
+        /// <summary>Alle Beteiligten ohne Doppelte: Regie, Drehbuch, Ensemble, Musik, Produktion.</summary>
+        public static IEnumerable<int> PeopleOf(Adaptation a)
+        {
+            var seen = new HashSet<int>();
+            foreach (int id in new[] { a.Director, a.Writer, a.Star, a.Composer, a.Producer }) if (id >= 0 && seen.Add(id)) yield return id;
+            if (a.Cast != null) foreach (var c in a.Cast) if (c.Id >= 0 && seen.Add(c.Id)) yield return c.Id;
+        }
+
+        /// <summary>
+        /// Wer wie lange gebunden ist: Regie bis zum Start, Hauptrollen und Drehbuch bis etwa zum Drehschluss, Nebenrollen,
+        /// Gastauftritte, Musik und Produktion blockieren niemanden (seit 1.18, vorher waren alle bis zum Start belegt).
+        /// </summary>
         public static void Bind(Adaptation a)
         {
-            foreach (int id in new[] { a.Director, a.Writer, a.Star })
-            {
-                var t = Tal(id);
-                if (t != null) t.BusyUntil = Math.Max(t.BusyUntil, a.ReleaseWeek);
-            }
+            int len = Math.Max(0, a.ReleaseWeek - a.StartWeek);
+            void B(int id, double f) { var t = Tal(id); if (t != null) t.BusyUntil = Math.Max(t.BusyUntil, a.StartWeek + (int)(len * f)); }
+            B(a.Director, 1); B(a.Writer, 0.5); B(a.Star, 0.7);
+            if (a.Cast != null) foreach (var c in a.Cast) if (c.Kind == 0) B(c.Id, 0.7);
         }
 
         public static void Rebind(Adaptation a) => Bind(a);
@@ -177,12 +220,27 @@ namespace Realwirtschaft
         }
 
         /// <summary>Zugkraft des Stars an der Kasse.</summary>
-        public static double StarPull(Adaptation a) => 0.85 + (Tal(a.Star)?.Fame ?? 30) / 100.0 * 0.5;
+        public static double StarPull(Adaptation a)
+        {
+            if (a.Cast == null || a.Cast.Count == 0) return 0.85 + (Tal(a.Star)?.Fame ?? 30) / 100.0 * 0.5;
+            double p = EnsemblePower(a.Cast);
+            return 0.85 + 0.42 * Math.Min(1, p) + 0.2 * Math.Max(0, p - 1);   // der erste Star zählt am meisten, ein großes Ensemble legt noch etwas drauf
+        }
+
+        static readonly double[] EnsW = { 1, 0.22, 0.17, 0.13, 0.10, 0.08, 0.06, 0.05, 0.04, 0.03 };
+        /// <summary>Zugkraft des ganzen Ensembles: Der größte Name zählt voll, jeder weitere etwas weniger (0–1,8).</summary>
+        public static double EnsemblePower(List<CastSlot> cast)
+        {
+            var l = cast.Select(c => (Tal(c.Id)?.Fame ?? 0) / 100.0 * (c.Kind == 0 ? 1 : c.Kind == 1 ? 0.6 : 0.35)).OrderByDescending(x => x).ToList();
+            double s = 0;
+            for (int i = 0; i < l.Count; i++) s += l[i] * (i < EnsW.Length ? EnsW[i] : 0.02);
+            return Math.Max(0.2, s);
+        }
 
         public static void AfterRelease(Adaptation a)
         {
             bool hit = a.Quality >= 70 || a.Audience >= 75, flop = a.Quality < 40;
-            foreach (int id in new[] { a.Director, a.Writer, a.Star })
+            foreach (int id in PeopleOf(a).ToList())
             {
                 var t = Tal(id); if (t == null) continue;
                 if (hit) { t.Hits++; t.Fame = Math.Min(100, t.Fame + 8); t.Skill = Math.Min(99, t.Skill + 1); }
@@ -206,17 +264,19 @@ namespace Realwirtschaft
 
         public static bool HasStudio => F?.Studio != null && F.Studio.Owned;
         public static string StudioName => HasStudio ? F.Studio.Name : "";
-        public static int Capacity => HasStudio ? G.Clamp(F.Studio.Level, 1, 3) : 0;
-        public static int OwnRunning => Adaptations.All.Count(a => a.Own && a.Status == 1);
+        public const int MaxLevel = 6;
+        public static int Capacity => HasStudio ? G.Clamp(F.Studio.Level, 1, MaxLevel) : 0;
+        /// <summary>Laufende Eigenproduktionen im Studio; Filme der Animationsabteilung zählen dort.</summary>
+        public static int OwnRunning => Adaptations.All.Count(a => a.Own && a.Status == 1 && !a.Dept);
         public static bool OwnedStudio(string name) => HasStudio && F.Studio.BoughtFrom == name;
         public static IEnumerable<StudioOffer> Offers() => ForSale.Where(o => G.Year >= o.From && G.Year <= o.To);
         public static double OfferPrice(StudioOffer o) => o.Price * CpiIdx;
         public static double FoundCost() => 25e6 * CpiIdx;
-        public static double UpgradeCost() => HasStudio && F.Studio.Level < 3 ? (F.Studio.Level == 1 ? 50e6 : 120e6) * CpiIdx : 0;
-        public static double Overhead() => HasStudio ? 0.35e6 * F.Studio.Level * CpiIdx * (G.YearF < 1995 ? 0.6 : 1) : 0;
+        public static double UpgradeCost() => HasStudio && F.Studio.Level < MaxLevel ? new[] { 0, 50e6, 120e6, 260e6, 480e6, 850e6 }[F.Studio.Level] * CpiIdx : 0;
+        public static double Overhead() => HasStudio ? 0.35e6 * (F.Studio.Level <= 3 ? F.Studio.Level : F.Studio.Level * 2.2 - 3.6) * CpiIdx * (G.YearF < 1995 ? 0.6 : 1) : 0;
         /// <summary>Qualität und Reichweite des eigenen Studios wie bei einem Partner.</summary>
         public static double StudioQ() => HasStudio ? 0.35 + F.Studio.Reputation / 100.0 * 0.4 : 0.45;
-        public static double StudioReach() => HasStudio ? 0.55 + F.Studio.Level * 0.12 + F.Studio.Reputation / 100.0 * 0.1 : 0.6;
+        public static double StudioReach() => HasStudio ? 0.55 + Math.Min(3, F.Studio.Level) * 0.12 + Math.Max(0, F.Studio.Level - 3) * 0.05 + F.Studio.Reputation / 100.0 * 0.1 : 0.6;
 
         public static string Found(string name)
         {
@@ -248,7 +308,7 @@ namespace Realwirtschaft
         public static string Upgrade()
         {
             if (!HasStudio) return Loc.T("Kein Filmstudio.", "No film studio.");
-            if (F.Studio.Level >= 3) return Loc.T("Das Studio ist voll ausgebaut.", "The studio is fully expanded.");
+            if (F.Studio.Level >= MaxLevel) return Loc.T("Das Studio ist voll ausgebaut.", "The studio is fully expanded.");
             double c = UpgradeCost();
             if (!Afford(c)) return NoMoney(c);
             G.Pay(c, Book.MiscExpense, "film.studio.buy");
@@ -352,14 +412,17 @@ namespace Realwirtschaft
         {
             int n = G.Chance(0.35) ? 2 : G.Chance(0.6) ? 1 : 0;
             double era = G.YearF < 1990 ? 0.35 : G.YearF < 2000 ? 0.7 : 1;
+            Cinema.AnnounceReal();
+            bool withReal = RealOn && G.Year >= 1985 && G.Year <= 2025;   // die großen Starts sind dann echte Filme
             for (int i = 0; i < n; i++)
             {
                 bool anim = G.Chance(0.15);
-                double budget = Math.Min(380e6, 40e6 * Math.Exp(G.Gauss() * 0.8)) * CpiIdx * era;
+                double budget = Math.Min(withReal ? 70e6 : 380e6, (withReal ? 28e6 : 40e6) * Math.Exp(G.Gauss() * 0.8)) * CpiIdx * era;
                 F.Upcoming.Add(new ChartFilm
                 {
                     Title = FilmTitle(), Studio = RandomStudio(anim), Animated = anim, Adapted = G.Chance(0.4),
-                    Budget = budget, Quality = G.Clamp(55 + G.Gauss() * 15, 8, 96), ReleaseWeek = G.Now + UnityEngine.Random.Range(6, 24),
+                    Budget = budget, Quality = G.Clamp(55 + G.Gauss() * 15, 8, 96), Genre = anim ? 11 : UnityEngine.Random.Range(0, 15),
+                    ReleaseWeek = G.Now + (budget >= 60e6 * CpiIdx * era ? UnityEngine.Random.Range(30, 80) : UnityEngine.Random.Range(6, 24)),
                     Director = PersonFor(0), Star = anim ? "" : PersonFor(2), Writer = PersonFor(1),
                 });
             }
@@ -367,7 +430,7 @@ namespace Realwirtschaft
 
         static void StartFilm(ChartFilm c)
         {
-            double total = c.Budget * BoxMultiple(c.Quality) * (0.8 + G.Rand(0, 0.4));
+            double total = c.Fix > 0 ? c.Fix * G.Rand(0.92, 1.08) : c.Budget * BoxMultiple(c.Quality) * (0.8 + G.Rand(0, 0.4));
             c.Legs = LegsFor(c.Quality + G.Gauss() * 6);
             c.Opening = total * c.Legs;
             c.WeekGross = c.Opening; c.Total = c.Opening; c.Week = 0;
@@ -395,7 +458,7 @@ namespace Realwirtschaft
             c.Week++;
             c.WeekGross = c.Opening * Math.Pow(1 - c.Legs, c.Week);
             c.Total += c.WeekGross;
-            if (c.WeekGross < c.Opening * 0.02 || c.Week >= 20) c.Done = true;
+            if (c.WeekGross < c.Opening * 0.02 || c.Week >= 20) { c.Done = true; Cinema.Record(c); }
         }
 
         /// <summary>Konkurrenz am Starttermin: Startwochen anderer Filme eine Woche davor bis eine danach.</summary>
@@ -407,7 +470,7 @@ namespace Realwirtschaft
             {
                 if (c.AdaptId == exceptAdapt && exceptAdapt >= 0) continue;
                 if (Math.Abs(c.ReleaseWeek - week) > 1) continue;
-                s += c.Opening > 0 ? c.Opening : c.Budget * 2.5 * LegsFor(c.Quality);
+                s += c.Opening > 0 ? c.Opening : (c.Fix > 0 ? c.Fix : c.Budget * 2.5) * LegsFor(c.Quality);
             }
             return s;
         }
@@ -479,24 +542,32 @@ namespace Realwirtschaft
             return o[UnityEngine.Random.Range(0, o.Length)];
         }
 
+        // Filmmarken ohne Spiel (seit 1.18) stehen mit negativem Schlüssel in der Parkliste
+        static int ParkKey(Adaptation a) => a.Original ? -1000 - a.BrandId : a.IpGameId;
+        static double ParkScore(int key)
+        {
+            if (key <= -1000) return Cinema.Brand(-1000 - key)?.Strength ?? 45;
+            var ip = G.Game(key); return ip ? Adaptations.IpScore(ip) : 50;
+        }
+
         static void ParkOffers()
         {
             if (G.Year < 2010 || State.S.Decisions.Any(d => d.Type == "film_park")) return;
             foreach (var a in Adaptations.All.Where(x => x.Status == 2 && !x.Foreign && x.Ver >= 112).ToList())
             {
                 bool hit = (a.Format <= 1 ? a.Gross >= a.Budget * 3 : a.Viewers >= 2e8) && a.Audience >= 68;
-                if (!hit || F.Parks.Any(p => p.IpId == a.IpGameId) || G.Now - a.ReleaseWeek > 96) continue;
+                if (!hit || F.Parks.Any(p => p.IpId == ParkKey(a)) || G.Now - a.ReleaseWeek > 96) continue;
                 if (!G.Chance(0.08)) continue;
-                var ip = G.Game(a.IpGameId); if (!ip) continue;
-                double sc = Adaptations.IpScore(ip);
+                if (a.Original ? Cinema.Brand(a.BrandId) == null : !G.Game(a.IpGameId)) continue;
+                double sc = ParkScore(ParkKey(a));
                 double up = 20e6 * CpiIdx * sc / 70.0, yearly = 6e6 * CpiIdx * sc / 70.0;
                 string park = ParkName(a);
                 var d = Decisions.Push("film_park", Loc.T("Freizeitpark: ", "Theme park: ") + a.IpName,
                     Loc.T($"{park} möchte einen eigenen Bereich zu „{a.IpName}“ bauen. Angebot: {G.MoneyShort(up)} bei Vertragsschluss und ab Eröffnung (in drei Jahren) etwa {G.MoneyShort(yearly)} pro Jahr, zehn Jahre lang – je nachdem, wie stark die Marke dann ist.",
                           $"{park} wants to build a land themed on \"{a.IpName}\". Offer: {G.MoneyShort(up)} on signing and from the opening (in three years) about {G.MoneyShort(yearly)} per year for ten years – depending on how strong the brand is then."),
                     Loc.T("Annehmen", "Accept"), Loc.T("Mehr verlangen (+35 %, Risiko)", "Ask for more (+35%, risky)"), Loc.T("Ablehnen", "Decline"));
-                if (d != null) { d.A = a.IpGameId; d.X = up; d.Y = yearly; d.ExpireWeek = G.Now + 8; d.B = a.Id; }
-                F.Parks.Add(new ParkDeal { IpId = a.IpGameId, IpName = a.IpName, Park = park, SignWeek = -1 });   // vorgemerkt, damit nicht doppelt
+                if (d != null) { d.A = ParkKey(a); d.X = up; d.Y = yearly; d.ExpireWeek = G.Now + 8; d.B = a.Id; }
+                F.Parks.Add(new ParkDeal { IpId = ParkKey(a), IpName = a.IpName, Park = park, SignWeek = -1 });   // vorgemerkt, damit nicht doppelt
                 break;
             }
         }
@@ -524,8 +595,7 @@ namespace Realwirtschaft
                 if (pd.SignWeek < 0 && !State.S.Decisions.Any(d => d.Type == "film_park" && d.A == pd.IpId)) { F.Parks.Remove(pd); continue; }
                 if (pd.SignWeek < 0 || G.Now < pd.OpenWeek || G.Now > pd.EndWeek) continue;
                 if (Math.Abs(G.Now - pd.OpenWeek) < 4 && pd.Paid <= pd.Upfront + 1) News.Add(Loc.T($"Eröffnet: der „{pd.IpName}“-Bereich bei {pd.Park}.", $"Now open: the \"{pd.IpName}\" land at {pd.Park}."), News.Own, G.PlayerId, true);
-                var ip = G.Game(pd.IpId);
-                double sc = ip ? Adaptations.IpScore(ip) : 50;
+                double sc = ParkScore(pd.IpId);
                 double m = pd.Yearly / 12.0 * G.Clamp(sc / 70.0, 0.4, 1.5);
                 G.Earn(m, Book.IpIncome, "film.park"); pd.Paid += m; F.ParkTotal += m; F.YearIncome += m;
             }
@@ -539,6 +609,13 @@ namespace Realwirtschaft
         }
 
         static double Noise() => G.Gauss() * 6;
+        /// <summary>Zuschlag bei Preisen: Kampagne, Festivalerfolge und preisverdächtige Genres (seit 1.18).</summary>
+        static double Push(ChartFilm c, Cat cat)
+        {
+            var a = MineOf(c);
+            double g = cat.Worst ? 0 : c.Genre == 6 || c.Genre == 13 ? 3 : c.Genre == 5 || c.Genre == 8 || c.Genre == 4 ? -3 : 0;
+            return cat.Worst ? 0 : g + (a?.AwardPush ?? 0);
+        }
         static Adaptation MineOf(ChartFilm c) => c.AdaptId >= 0 ? Adaptations.All.FirstOrDefault(a => a.Id == c.AdaptId) : null;
         static double TalentScore(ChartFilm c, Func<Adaptation, int> role, double npc)
         {
@@ -558,6 +635,9 @@ namespace Realwirtschaft
             new Cat { Show = "Oscars", Key = "osc_dir", De = "Beste Regie", En = "Best Director", Pool = c => true, Score = c => TalentScore(c, a => a.Director, G.Rand(55, 92)) + Noise(), Who = c => Who(c, 0) },
             new Cat { Show = "Oscars", Key = "osc_script", De = "Bestes adaptiertes Drehbuch", En = "Best Adapted Screenplay", Pool = c => c.Adapted, Score = c => TalentScore(c, a => a.Writer, G.Rand(55, 92)) + Noise(), Who = c => Who(c, 1) },
             new Cat { Show = "Oscars", Key = "osc_actor", De = "Beste Hauptrolle", En = "Best Actor", Pool = c => !c.Animated, Score = c => TalentScore(c, a => a.Star, G.Rand(55, 92)) + Noise(), Who = c => Who(c, 2) },
+            new Cat { Show = "Oscars", Key = "osc_supp", De = "Beste Nebenrolle", En = "Best Supporting Actor", Pool = c => !c.Animated, Score = c => TalentScore(c, a => SupportId(a), G.Rand(55, 92)) + Noise(), Who = c => Who(c, 5) },
+            new Cat { Show = "Oscars", Key = "osc_music", De = "Beste Filmmusik", En = "Best Original Score", Pool = c => true, Score = c => TalentScore(c, a => a.Composer, G.Rand(55, 92)) + Noise(), Who = c => Who(c, 3) },
+            new Cat { Show = "Golden Globes", Key = "gg_comedy", De = "Beste Komödie / Musical", En = "Best Comedy or Musical", Pool = c => c.Genre == 5 || c.Genre == 12, Score = c => c.Quality + 3 + Noise() },
             new Cat { Show = "Oscars", Key = "osc_anim", De = "Bester Animationsfilm", En = "Best Animated Feature", Pool = c => c.Animated && G.Year >= 2002, Score = c => c.Quality + Noise() },
             new Cat { Show = "Oscars", Key = "osc_vfx", De = "Beste visuelle Effekte", En = "Best Visual Effects", Pool = c => !c.Animated, Score = c => c.Quality * 0.5 + Math.Log10(1 + c.Budget / Math.Max(0.1, CpiIdx) / 1e6) * 20 + Noise() },
             new Cat { Show = "Goldene Himbeere", Key = "razzie_film", De = "Schlechtester Film", En = "Worst Picture", Pool = c => c.Quality < 42, Score = c => 100 - c.Quality + Noise(), Worst = true },
@@ -568,10 +648,15 @@ namespace Realwirtschaft
             new Cat { Show = "Emmys", Key = "emmy_anim", De = "Beste Animationsserie", En = "Outstanding Animated Program", Kind = 1, Pool = c => c.Animated, Score = c => c.Quality + Noise() },
         };
 
+        static int SupportId(Adaptation a) { var s = a.Cast?.Where(x => x.Kind == 1).OrderByDescending(x => Tal(x.Id)?.Skill ?? 0).FirstOrDefault(); return s != null ? s.Id : -1; }
+        static int RoleId(Adaptation a, int role) => role == 0 ? a.Director : role == 1 ? a.Writer : role == 3 ? a.Composer : role == 5 ? SupportId(a) : a.Star;
+
         static string Who(ChartFilm c, int role)
         {
             var a = MineOf(c);
-            if (a != null) { int id = role == 0 ? a.Director : role == 1 ? a.Writer : a.Star; var t = Tal(id); if (t != null) return t.Name; }
+            if (a != null) { var t = Tal(RoleId(a, role)); if (t != null) return t.Name; }
+            if (role == 3) { if (string.IsNullOrEmpty(c.Composer)) c.Composer = PersonFor(3); return c.Composer; }
+            if (role == 5) { if (string.IsNullOrEmpty(c.Support)) c.Support = PersonFor(2); return c.Support; }
             if (role == 0) { if (string.IsNullOrEmpty(c.Director)) c.Director = PersonFor(0); return c.Director; }
             if (role == 2) { if (string.IsNullOrEmpty(c.Star)) c.Star = PersonFor(2); return c.Star; }
             if (string.IsNullOrEmpty(c.Writer)) c.Writer = PersonFor(1);
@@ -631,7 +716,7 @@ namespace Realwirtschaft
             foreach (var cat in Cats().Where(c => c.Show == show))
             {
                 var pool = cat.Kind == 0 ? films : (series ?? (series = SeriesPool()));
-                var cands = pool.Where(cat.Pool).Select(c => new { c, s = cat.Score(c) }).OrderByDescending(x => x.s).Take(5).ToList();
+                var cands = pool.Where(cat.Pool).Select(c => new { c, s = cat.Score(c) + Push(c, cat) }).OrderByDescending(x => x.s).Take(5).ToList();
                 if (cands.Count < 2) continue;
                 var win = cands.OrderByDescending(x => x.s + G.Gauss() * 4).First();
                 foreach (var x in cands)
@@ -669,10 +754,11 @@ namespace Realwirtschaft
             if (ip && !a.Foreign) { try { ip.AddIpPoints((float)pts); } catch { } }
             if (!cat.Worst && won) { try { Reputation.Change(1, c.Title); } catch { } }
             if (HasStudio && a.Own) F.Studio.Reputation = G.Clamp(F.Studio.Reputation + (cat.Worst ? (won ? -3 : -1) : won ? 4 : 1), 0, 100);
-            int role = cat.Key.Contains("dir") ? 0 : cat.Key.Contains("script") || cat.Key.Contains("writing") ? 1 : cat.Key.Contains("actor") ? 2 : -1;
+            Cinema.OnAward(a, cat.Worst, won, cat.Key == "osc_film");
+            int role = cat.Key.Contains("dir") ? 0 : cat.Key.Contains("script") || cat.Key.Contains("writing") ? 1 : cat.Key.Contains("actor") ? 2 : cat.Key.Contains("music") ? 3 : cat.Key.Contains("supp") ? 5 : -1;
             if (role >= 0)
             {
-                var t = Tal(role == 0 ? a.Director : role == 1 ? a.Writer : a.Star);
+                var t = Tal(RoleId(a, role));
                 if (t != null) { if (cat.Worst) t.Fame = Math.Max(0, t.Fame - (won ? 6 : 2)); else { t.Fame = Math.Min(100, t.Fame + (won ? 8 : 3)); if (won) { t.Wins++; t.Skill = Math.Min(99, t.Skill + 1); } } }
             }
         }
@@ -680,7 +766,7 @@ namespace Realwirtschaft
         public static IEnumerable<FilmAward> MyAwards() => F == null ? Enumerable.Empty<FilmAward>() : F.Awards.Where(x => x.Mine);
 
         // ===================================================================== Takt
-        public static void RegisterHandlers() { Decisions.Register("film_park", OnPark); }
+        public static void RegisterHandlers() { Decisions.Register("film_park", OnPark); Cinema.RegisterHandlers(); }
 
         public static void Weekly()
         {
@@ -691,6 +777,7 @@ namespace Realwirtschaft
             foreach (var c in F.Charts.Where(c => !c.Done && c.AdaptId < 0 && c.ReleaseWeek < G.Now)) Advance(c);
             F.Charts.RemoveAll(c => c.Done && c.ReleaseWeek < G.Now - 2 * 48 && c.AdaptId < 0);
             if (F.Charts.Count > 500) F.Charts.RemoveRange(0, F.Charts.Count - 500);
+            Cinema.Weekly();
         }
 
         public static void Monthly()
@@ -707,9 +794,10 @@ namespace Realwirtschaft
             foreach (var u in F.Universes) u.Fatigue = Math.Max(0, u.Fatigue * 0.97 - 0.3);
             F.Climate *= 0.985;
             Awards();
+            Cinema.Monthly();
         }
 
-        public static void YearStart() { if (F != null) { F.YearIncome = 0; F.YearCost = 0; } }
+        public static void YearStart() { if (F != null) { F.YearIncome = 0; F.YearCost = 0; Cinema.YearStart(); } }
 
         // ===================================================================== Hinweise
         public static IEnumerable<Reports.Alert> Alerts()
@@ -723,7 +811,7 @@ namespace Realwirtschaft
                     yield return new Reports.Alert { Level = 1, Bar = "fans", Link = "w:FilmWin:0", Entry = "w:FilmWin", Text = Loc.T($"„{a.Title}“: starke Konkurrenz am Starttermin ({G.MonthYear(a.ReleaseWeek)}) – Termin verschieben?", $"\"{a.Title}\": strong competition on the release date ({G.MonthYear(a.ReleaseWeek)}) – move the date?") };
             }
             if (HasStudio && OwnRunning == 0 && !Adaptations.All.Any(a => a.Own && a.InRun))
-                yield return new Reports.Alert { Level = 0, Bar = "fans", Link = "w:FilmWin:1", Entry = "w:FilmWin", Text = Loc.T($"Filmstudio {StudioName} ohne Projekt – die Gemeinkosten laufen weiter ({G.MoneyShort(Overhead())} im Monat)", $"Film studio {StudioName} has no project – overhead keeps running ({G.MoneyShort(Overhead())} a month)") };
+                yield return new Reports.Alert { Level = 0, Bar = "fans", Link = Cinema.On ? "w:CineWin:1" : "w:FilmWin:1", Entry = Cinema.On ? "w:CineWin" : "w:FilmWin", Text = Loc.T($"Filmstudio {StudioName} ohne Projekt – die Gemeinkosten laufen weiter ({G.MoneyShort(Overhead())} im Monat)", $"Film studio {StudioName} has no project – overhead keeps running ({G.MoneyShort(Overhead())} a month)") };
         }
     }
 }

@@ -112,6 +112,7 @@ namespace Realwirtschaft
             Safe("Streamers", Streamers.ContributeDemand);
             Safe("Esports", Esports.ContributeDemand);
             Safe("Adaptations", Adaptations.ContributeDemand);
+            Safe("Cinema", Cinema.ContributeDemand);
             Safe("Reviews", Reviews.ContributeDemand);
             Safe("ExtraPlatforms", ExtraPlatforms.ContributeDemand);
             Safe("SteamSales", SteamSales.ContributeDemand);

@@ -178,6 +178,20 @@ namespace Realwirtschaft.UI
                 fans.Add(E("Eigenes Filmstudio & Universen", "Own film studio & universes", W(Windows.FilmWin, 4)));
                 fans.Add(E("Filmrechte, Parks & Merch", "Film rights, parks & merch", W(Windows.FilmWin, 5)));
                 fans.Add(E("Filmpreise", "Film awards", W(Windows.FilmWin, 6)));
+                if (Cfg.CineStudio.Value)
+                {
+                    fans.Add(H("Filmstudio", "Film studio"));
+                    fans.Add(E("Studio, Chef & Abteilungen", "Studio, head & departments", W(Windows.CineWin, 0)));
+                    fans.Add(E("Neuer Film", "New film", W(Windows.CineWin, 1)));
+                    fans.Add(E("Eigene Produktionen", "Own productions", W(Windows.CineWin, 2)));
+                    fans.Add(E("Filmrechte kaufen (Marvel & Co.)", "Buy film rights (Marvel & more)", W(Windows.CineWin, 3)));
+                    fans.Add(E("Drehbücher, Marken & Universen", "Scripts, brands & universes", W(Windows.CineWin, 4)));
+                    fans.Add(E("Talente & Verträge", "Talent & contracts", W(Windows.CineWin, 5)));
+                    fans.Add(E("Filmbibliothek", "Film library", W(Windows.CineWin, 6)));
+                    fans.Add(E("Spiele zu fremden Filmen", "Games for others' films", W(Windows.CineWin, 7)));
+                    fans.Add(E("Eigener Sender & Streaming", "Own channel & streaming", W(Windows.CineWin, 8)));
+                    fans.Add(E("Kinorekorde", "Box office records", W(Windows.CineWin, 9)));
+                }
             }
             if (Cfg.Esports.Value)
             {

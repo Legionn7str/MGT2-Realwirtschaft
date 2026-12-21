@@ -127,6 +127,7 @@ Netflix Animation|3|2017|0|0.65|1.0
 
         static double ScoreOf(Adaptation a)
         {
+            if (a.Original) return Cinema.StrengthOf(a);
             double s = IpScore(G.Game(a.IpGameId));
             if (a.IpGameId2 >= 0) s = Math.Min(100, Math.Max(s, IpScore(G.Game(a.IpGameId2))) + 8);
             return s;
@@ -139,6 +140,8 @@ Netflix Animation|3|2017|0|0.65|1.0
         }
 
         static double CpiIdx => Econ.Cpi() / Econ.Cpi(2020);
+        /// <summary>Eigener Anteil an Heimkino, Pay-TV und Free-TV nach Herstellung, Vertrieb und Beteiligungen.</summary>
+        public static double AncShare => G.Year < 2009 ? 0.4 : 0.55;   // Kassetten und DVDs kosten Herstellung und Handelsspanne
 
         /// <summary>Streamingkriege: 2019–2022 zahlen die Dienste Rekordsummen für Serien, danach wird gespart.</summary>
         public static double StreamingWar(int format) => format < 2 ? 1 : G.Year >= 2019 && G.Year <= 2022 ? 1.5 : G.Year >= 2023 ? 1.1 : 1;
@@ -282,7 +285,7 @@ Netflix Animation|3|2017|0|0.65|1.0
             if (a.Star < 0 && a.Format != 3) a.Star = Film.PartnerPick(2, q, q >= 0.6);
         }
 
-        static int ProductionWeeks(int format) => format == 0 ? UnityEngine.Random.Range(120, 200) : format == 1 ? UnityEngine.Random.Range(130, 190) : format == 2 ? UnityEngine.Random.Range(80, 130) : UnityEngine.Random.Range(60, 100);
+        public static int ProductionWeeks(int format) => format == 0 ? UnityEngine.Random.Range(120, 200) : format == 1 ? UnityEngine.Random.Range(130, 190) : format == 2 ? UnityEngine.Random.Range(80, 130) : UnityEngine.Random.Range(60, 100);
 
         static void Sign(Adaptation a)
         {
@@ -313,10 +316,10 @@ Netflix Animation|3|2017|0|0.65|1.0
         }
 
         // ===================================================================== Eigenproduktion
-        public static readonly double[] LevelMul = { 0.45, 0.8, 1.3, 2.1 };
-        public static string LevelName(int l) => l == 0 ? Loc.T("Klein", "Small") : l == 1 ? Loc.T("Mittel", "Medium") : l == 2 ? Loc.T("Groß", "Large") : "Blockbuster";
+        public static readonly double[] LevelMul = { 0.45, 0.8, 1.3, 2.0, 2.75 };
+        public static string LevelName(int l) => l == 0 ? Loc.T("Klein", "Small") : l == 1 ? Loc.T("Mittel", "Medium") : l == 2 ? Loc.T("Groß", "Large") : l == 3 ? "Blockbuster" : Loc.T("Event-Film", "Event film");
 
-        public static double OwnBudget(int format, double sc, int level) => BudgetFor(format, sc, null) * LevelMul[G.Clamp(level, 0, 3)];
+        public static double OwnBudget(int format, double sc, int level) => BudgetFor(format, sc, null) * LevelMul[G.Clamp(level, 0, 4)];
         public static double TeamFees(TeamPick t) => t == null ? 0 : Film.Fee(Film.Tal(t.Director)) + Film.Fee(Film.Tal(t.Writer)) + Film.Fee(Film.Tal(t.Star));
 
         /// <summary>Kosten zum Start einer Eigenproduktion: Gagen plus 30 % des Budgets (40 % zur Halbzeit, 30 % zum Start, Kinofilme dazu 40 % Werbung).</summary>
@@ -392,10 +395,10 @@ Netflix Animation|3|2017|0|0.65|1.0
                 Fidelity = prev.Fidelity, Tone = prev.Tone, UniverseId = prev.UniverseId, Season = prev.Season + 1, Title = prev.Title, Quality = prev.Quality, Hype = prev.Cliff ? 15 : 5,
             };
             a.ReleaseWeek = G.Now + ProductionWeeks(a.Format);
-            double fees = Film.Fee(Film.Tal(a.Director)) + Film.Fee(Film.Tal(a.Writer)) + Film.Fee(Film.Tal(a.Star));
-            G.Pay(fees, Book.MiscExpense, "film.talent");
-            G.Pay(a.Budget * 0.3, Book.MiscExpense, "film.budget");
-            a.Spent += fees + a.Budget * 0.3; FS.YearCost += fees + a.Budget * 0.3;
+            Cinema.CopySeason(prev, a);
+            double fees = Film.Fee(Film.Tal(a.Director)) + Film.Fee(Film.Tal(a.Writer)) + (a.Cast.Count > 0 ? a.Cast.Sum(c => c.Fee) : Film.Fee(Film.Tal(a.Star))) + Film.Fee(Film.Tal(a.Composer)) + Film.Fee(Film.Tal(a.Producer));
+            OwnCost(a, fees, "film.talent");
+            OwnCost(a, a.Budget * 0.3, "film.budget");
             M.Adaptations.Add(a);
             Film.Bind(a);
             a.Log.Add(G.MonthYear(G.Now) + ": " + Loc.T($"Staffel {a.Season} in Produktion", $"season {a.Season} in production"));
@@ -410,6 +413,15 @@ Netflix Animation|3|2017|0|0.65|1.0
                 OwnNextSeason(a);
             }
             else EndSeries(a);
+        }
+
+        /// <summary>Kosten einer Eigenproduktion; bei Koproduktionen zahlt der Partner seinen Anteil (seit 1.18).</summary>
+        public static void OwnCost(Adaptation a, double x, string key)
+        {
+            double mine = x * (1 - a.CoShare);
+            if (mine <= 0) return;
+            G.Pay(mine, Book.MiscExpense, key);
+            a.Spent += mine; FS.YearCost += mine;
         }
 
         // ===================================================================== Aktionen während der Produktion
@@ -437,7 +449,7 @@ Netflix Animation|3|2017|0|0.65|1.0
             if (!CanReschedule(a)) return Loc.T("Den Starttermin kannst du nur mit Mitsprache oder bei Eigenproduktionen ändern, und nicht mehr in den letzten vier Wochen.", "You can only move the date with a say or for own productions, and not in the last four weeks.");
             int w = ShiftTarget(a, mode);
             double c = ShiftCost(a, w);
-            if (c > 0) { if (!Film.Afford(c)) return Loc.T($"Nicht genug Geld ({G.MoneyShort(c)}).", $"Not enough money ({G.MoneyShort(c)})."); G.Pay(c, Book.MiscExpense, "film.budget"); a.Spent += c; FS.YearCost += c; }
+            if (c > 0) { if (!Film.Afford(c)) return Loc.T($"Nicht genug Geld ({G.MoneyShort(c)}).", $"Not enough money ({G.MoneyShort(c)})."); OwnCost(a, c, "film.budget"); }
             a.ReleaseWeek = w;
             Film.Bind(a);
             a.Log.Add(G.MonthYear(G.Now) + ": " + Loc.T($"Start verschoben auf {G.MonthYear(w)}", $"release moved to {G.MonthYear(w)}"));
@@ -493,7 +505,7 @@ Netflix Animation|3|2017|0|0.65|1.0
                 a.Halfway = true;
                 double co = a.Budget * a.CoFinance * 0.5;
                 if (co > 0) { if (G.CanPay(co)) { G.Pay(co, Book.MiscExpense, "adapt.cofinance"); a.Paid += co; a.Spent += co; M.AdaptCostTotal += co; } else { a.CoFinance *= 0.5; } }
-                if (a.Own) { double b = a.Budget * 0.4; G.Pay(b, Book.MiscExpense, "film.budget"); a.Spent += b; FS.YearCost += b; }
+                if (a.Own) OwnCost(a, a.Budget * 0.4, "film.budget");
                 string what = a.Format <= 1 ? Loc.T("Erster Trailer", "First trailer") : Loc.T("Besetzung bekannt", "Cast announced");
                 News.Add(Loc.T($"{what}: „{a.Title}“ von {a.Partner} sorgt für Gesprächsstoff.", $"{what}: \"{a.Title}\" by {a.Partner} gets people talking."), News.Own, G.PlayerId, true);
                 BoostIp(a, 0.4, 8, 5);
@@ -507,11 +519,12 @@ Netflix Animation|3|2017|0|0.65|1.0
                     News.Add(Loc.T($"Produktionsprobleme: „{a.Title}“ verschiebt sich auf {G.MonthYear(a.ReleaseWeek)}.", $"Production trouble: \"{a.Title}\" slips to {G.MonthYear(a.ReleaseWeek)}."), News.Own, G.PlayerId);
                 }
             }
+            if (a.Own) Cinema.ShootWeek(a);
             if (G.Now >= a.ReleaseWeek) Premiere(a);
         }
 
         // ===================================================================== Start
-        static double ReleaseSeason(int week)
+        public static double ReleaseSeason(int week)
         {
             int m = (week % 48) / 4 + 1;
             return m == 6 || m == 7 ? 1.25 : m == 11 || m == 12 ? 1.2 : m == 5 ? 1.1 : m == 1 || m == 2 ? 0.85 : m == 9 ? 0.9 : 1.0;
@@ -528,68 +541,104 @@ Netflix Animation|3|2017|0|0.65|1.0
         static void Income(Adaptation a, double x, string key, Book own = Book.MiscIncome)
         {
             if (x <= 0) return;
+            if (a.Own) x *= 1 - a.CoShare;
             if (a.Own) { G.Earn(x, own, key); FS.YearIncome += x; }
             else { G.Earn(x, Book.IpIncome, key); M.AdaptIncomeYear += x; M.AdaptIncomeTotal += x; }
             a.Income += x;
         }
 
+        /// <summary>Alles, was Kritik, Publikum und Reichweite eines Projekts bestimmt (seit 1.18 auch für die Prognose).</summary>
+        public class Eval { public double Q, Aud, Sc, Reach, Mul, Sd; public bool Mism; }
+
+        public static Eval Evaluate(Adaptation a, double noiseQ, double noiseA)
+        {
+            var e = new Eval();
+            var ip = G.Game(a.IpGameId);
+            if (a.Original) ip = null;
+            var p = a.Own ? null : PartnerByName(a.Partner);
+            double sc = e.Sc = ScoreOf(a);
+            double pq = a.Own ? Film.StudioQ() : (p?.Q ?? 0.5);
+            e.Reach = a.Own ? Math.Max(Film.StudioReach(), a.CoReach) : (p?.Reach ?? 0.7);
+            double ctrl = new[] { 0.0, 3, 6, 8 }[G.Clamp(a.Control, 0, 3)];
+            e.Sd = a.Own ? Cinema.Spread(a) : a.Control == 3 ? 15 : 13;
+            double fb = 48 + pq * 20;   // Können eines nicht besetzten Platzes
+            int fid = a.Original && a.Src != 2 ? 1 : a.Fidelity < 0 ? 1 : a.Fidelity, tone = a.Tone < 0 ? 1 : a.Tone;
+
+            // --- Kritik
+            double q = (a.Original ? Cinema.BaseQuality(a) : EraQuality() + (FS?.Climate ?? 0) * 0.3 + (sc - 50) * 0.2) + pq * 18 - 9 + ctrl + (a.CoFinance > 0 ? 2 : 0) + Film.TeamQ(a, fb)
+                     + (fid == 0 ? -2 : fid == 2 ? 2 : 0) + (a.Own ? a.BudgetLevel * 1.5 - 1.5 + Cinema.ExtraQ(a) : 0) + a.QAdj;
+            if (a.Own && a.Genre >= 0 && q > 64) q = 64 + (q - 64) * 0.5;   // von gut zu herausragend ist es ein weiter Weg
+            q += noiseQ * e.Sd;
+            e.Mism = ToneMismatch(a, ip, out _);
+            if (e.Mism) q -= 3;
+            if (tone == 2 && ip && ip.usk >= 4) q += 2;
+            if (a.Season > 1 && a.Quality >= 0) q += (a.Quality - 60) * 0.3;
+            e.Q = G.Clamp(q, 5, 98);
+
+            // --- Publikum
+            var w = Film.Tal(a.Writer); var st = Film.Tal(a.Star);
+            double aud = e.Q + (fid == 0 ? -6 : fid == 2 ? 8 : 0) + (a.Original ? 0 : ((w?.FanLove ?? 50) - 50) * 0.1) + ((st?.Fame ?? 40) - 50) * 0.05 + (e.Mism ? -8 : 0)
+                       + (a.Own ? Cinema.ExtraA(a) : 0) + a.AAdj;
+            if (a.Own && a.Genre >= 0 && aud > 74) aud = 74 + (aud - 74) * 0.55;
+            aud += noiseA * 6;
+            e.Aud = G.Clamp(aud, 5, 98);
+
+            // --- Reichweite
+            var u = Film.Uni(a.UniverseId);
+            e.Mul = Film.StarPull(a) * (fid == 0 ? 1.1 : fid == 2 ? 0.92 : 1.0)
+                       * (tone == 0 ? (!ip || ip.usk <= 2 ? 1.12 : 0.95) : tone == 2 ? (ip && ip.usk >= 4 ? 0.85 : 0.75) : 1.0)
+                       * Film.UniverseFactor(u) * (a.TieInGameId >= 0 ? 1.05 : 1) * (a.Campaign ? 1.1 : 1) * (a.IpGameId2 >= 0 ? 1.25 : 1) * (1 + a.Hype / 100.0)
+                       * (a.Own ? Cinema.ReachMul(a) : 1);
+            return e;
+        }
+
+        /// <summary>Was ein Sender oder Dienst für eine eigene Staffel zahlt.</summary>
+        public static double SeriesLicence(Adaptation a, double audience, double reach) => a.Budget * (0.75 + audience / 100.0 * 0.85) * (0.8 + reach * 0.3) * StreamingWar(a.Format);
+
+        /// <summary>Voraussichtliches Einspielergebnis (ohne Konkurrenz am Starttermin).</summary>
+        public static double GrossFor(Adaptation a, Eval e, double multiple, int week)
+        {
+            double t = a.Budget * multiple * (0.7 + e.Sc / 100.0) * (0.8 + e.Reach * 0.2) * e.Mul * ReleaseSeason(week);
+            return Cinema.SoftCap(t, a.Budget, 1 + Math.Max(0, e.Sc - 60) / 100.0 * 0.8 + (a.Own ? Cinema.TeamBonus(a) * 0.5 : 0));
+        }
+
         static void Premiere(Adaptation a)
         {
-            var ip = G.Game(a.IpGameId);
+            var ip = a.Original ? null : G.Game(a.IpGameId);
             var p = a.Own ? null : PartnerByName(a.Partner);
             a.Ver = 112;
             Film.EnsurePool();
             if (!a.Own) PartnerChoices(a, p);
             if (a.Fidelity < 0) a.Fidelity = 1; if (a.Tone < 0) a.Tone = 1;
-            double sc = ScoreOf(a);
-            double pq = a.Own ? Film.StudioQ() : (p?.Q ?? 0.5);
-            double reach = a.Own ? Film.StudioReach() : (p?.Reach ?? 0.7);
-            double ctrl = new[] { 0.0, 3, 6, 8 }[G.Clamp(a.Control, 0, 3)];
-            double sd = a.Control == 3 ? 15 : 13;
-            double fb = 48 + pq * 20;   // Können eines nicht besetzten Platzes
-
-            // --- Kritik
-            double q = EraQuality() + (FS?.Climate ?? 0) * 0.3 + pq * 18 - 9 + (sc - 50) * 0.2 + ctrl + (a.CoFinance > 0 ? 2 : 0) + Film.TeamQ(a, fb)
-                     + (a.Fidelity == 0 ? -2 : a.Fidelity == 2 ? 2 : 0) + (a.Own ? a.BudgetLevel * 1.5 - 1.5 : 0) + G.Gauss() * sd;
-            bool mism = ToneMismatch(a, ip, out int dir);
-            if (mism) q -= 3;
-            if (a.Tone == 2 && ip && ip.usk >= 4) q += 2;
-            if (a.Season > 1 && a.Quality >= 0) q += (a.Quality - 60) * 0.3;
-            a.Quality = G.Clamp(q, 5, 98);
-
-            // --- Publikum
-            var w = Film.Tal(a.Writer); var st = Film.Tal(a.Star);
-            double aud = a.Quality + (a.Fidelity == 0 ? -6 : a.Fidelity == 2 ? 8 : 0) + ((w?.FanLove ?? 50) - 50) * 0.1 + ((st?.Fame ?? 40) - 50) * 0.05 + (mism ? -8 : 0) + G.Gauss() * 6;
-            if (a.Fidelity == 0 && sc >= 60 && G.Chance(0.35))
+            Cinema.Roll(a);
+            var ev = Evaluate(a, a.NoiseQ, a.NoiseA);
+            double sc = ev.Sc, reach = ev.Reach, mul = ev.Mul, aud = ev.Aud;
+            a.Quality = ev.Q;
+            if (!a.Original && a.Fidelity == 0 && sc >= 60 && G.Chance(0.35))
             {
                 a.Backlash = true; aud -= 14;
                 if (ip && !a.Foreign) { try { ip.AddIpPoints(-30); } catch { } }
                 News.Add(Loc.T($"Fans gehen auf die Barrikaden: „{a.Title}“ hat mit der Vorlage kaum noch etwas zu tun.", $"Fans revolt: \"{a.Title}\" barely resembles the source material."), News.Own, G.PlayerId, true);
             }
             a.Audience = G.Clamp(aud, 5, 98);
-
-            // --- Reichweite
-            var u = Film.Uni(a.UniverseId);
-            double mul = Film.StarPull(a) * (a.Fidelity == 0 ? 1.1 : a.Fidelity == 2 ? 0.92 : 1.0)
-                       * (a.Tone == 0 ? (ip && ip.usk <= 2 ? 1.12 : 0.95) : a.Tone == 2 ? (ip && ip.usk >= 4 ? 0.85 : 0.75) : 1.0)
-                       * Film.UniverseFactor(u) * (a.TieInGameId >= 0 ? 1.05 : 1) * (a.Campaign ? 1.1 : 1) * (a.IpGameId2 >= 0 ? 1.25 : 1) * (1 + a.Hype / 100.0);
             string res;
             a.Status = 2; a.ReleaseWeek = G.Now; a.RunWeek = 0; a.InRun = true;
             if (IsFilm(a))
             {
-                if (a.Own) { double b = a.Budget * 0.3 + a.Budget * 0.4; G.Pay(a.Budget * 0.3, Book.MiscExpense, "film.budget"); G.Pay(a.Budget * 0.4, Book.MiscExpense, "film.marketing"); a.Spent += b; FS.YearCost += b; }
+                if (a.Own) { OwnCost(a, a.Budget * 0.3, "film.budget"); OwnCost(a, a.Budget * Cinema.MktPct(a.Mkt), "film.marketing"); }
                 double comp = Film.CompetitionAt(G.Now, a.Id);
                 double score = 0.55 * a.Quality + 0.45 * a.Audience;
-                a.Target = a.Budget * Film.BoxMultiple(score) * (0.7 + sc / 100.0) * (0.8 + reach * 0.2) * mul * ReleaseSeason(G.Now);
+                a.Target = GrossFor(a, ev, Film.BoxMultiple(score) * (1 + a.BoxAdj) * (a.Own && a.Genre >= 0 ? G.Clamp(Math.Exp(G.Gauss() * 0.27 - 0.03), 0.45, 1.9) : 1), G.Now);   // Publikumslaune: auch gute Filme können untergehen
                 double estOpen = a.Target * Film.LegsFor(a.Audience);
                 a.Target *= 1 - 0.35 * comp / (comp + estOpen + 1);
                 a.Legs = Film.LegsFor(a.Audience);
                 a.Opening = a.Target * a.Legs; a.WeekGross = a.Opening; a.Gross = a.Opening;
+                if (a.Own) Cinema.SplitRegions(a);
                 FS.Charts.Add(new ChartFilm
                 {
-                    Title = a.Title, Studio = a.Partner, GameAdapt = true, Adapted = true, Animated = a.Format == 1, IpId = a.IpGameId, OwnerId = a.Foreign ? a.OwnerId : G.PlayerId, AdaptId = a.Id,
+                    Title = a.Title, Studio = a.Partner, GameAdapt = !a.Original, Adapted = a.Src != 1, Animated = a.Format == 1, Genre = a.Genre, IpId = a.IpGameId, OwnerId = a.Foreign ? a.OwnerId : G.PlayerId, AdaptId = a.Id,
                     ReleaseWeek = G.Now, Week = 0, Budget = a.Budget, Quality = a.Quality, Opening = a.Opening, WeekGross = a.Opening, Total = a.Opening, Legs = a.Legs,
-                    Director = Film.TalName(a.Director), Star = Film.TalName(a.Star),
+                    Director = Film.TalName(a.Director), Star = Film.TalName(a.Star), Writer = Film.TalName(a.Writer), Composer = Film.TalName(a.Composer),
                 });
                 FilmWeekIncome(a, a.WeekGross);
                 int rank = Film.Rank(a.Id);
@@ -598,16 +647,19 @@ Netflix Animation|3|2017|0|0.65|1.0
             }
             else
             {
-                if (a.Own) { G.Pay(a.Budget * 0.3, Book.MiscExpense, "film.budget"); a.Spent += a.Budget * 0.3; FS.YearCost += a.Budget * 0.3; }
+                if (a.Own) OwnCost(a, a.Budget * 0.3, "film.budget");
                 var seller = a.Own ? PartnersFor(a.Format).OrderByDescending(x => x.Reach + x.Q).FirstOrDefault() : p;
-                if (a.Own) { a.SoldTo = seller?.Name ?? "HBO"; reach = Math.Max(reach, seller?.Reach ?? 0.6); }
-                a.Binge = (seller?.Name ?? a.Partner).Contains("Netflix") || (seller?.Name ?? a.Partner).Contains("Amazon");
+                var outlet = a.Own ? Cinema.OutletFor(a) : null;
+                if (outlet != null) { a.SoldTo = outlet.Name; reach = Math.Max(reach, Cinema.OutletReach(outlet)); seller = null; }
+                else if (a.Own) { a.SoldTo = seller?.Name ?? "HBO"; reach = Math.Max(reach, seller?.Reach ?? 0.6); }
+                a.Binge = outlet != null ? outlet.Kind == 1 : (seller?.Name ?? a.Partner).Contains("Netflix") || (seller?.Name ?? a.Partner).Contains("Amazon");
                 a.Episodes = a.Format == 3 ? UnityEngine.Random.Range(10, 14) : UnityEngine.Random.Range(8, 11);
                 a.Target = reach * (0.4 + a.Audience / 60.0) * (0.6 + sc / 100.0) * 1e8 * (G.YearF < 2013 ? 0.4 : 1) * mul;
                 a.Legs = a.Binge ? G.Clamp(0.5 - (a.Audience - 50) / 100.0 * 0.4, 0.2, 0.7) : 0;
-                if (a.Own)
+                if (outlet != null) Cinema.OutletAdd(outlet, a, a.Budget * 1.7);
+                else if (a.Own)
                 {
-                    double lic = a.Budget * (0.6 + a.Audience / 100.0 * 0.8) * (0.8 + reach * 0.3) * StreamingWar(a.Format);
+                    double lic = SeriesLicence(a, a.Audience, reach);
                     Income(a, lic, "film.license");
                 }
                 SeriesWeek(a);
@@ -617,6 +669,7 @@ Netflix Animation|3|2017|0|0.65|1.0
             string verdict = a.Quality >= 85 ? Loc.T(" Ein Triumph – Fans und Kritik feiern die Umsetzung.", " A triumph – fans and critics love it.")
                            : a.Quality >= 65 ? Loc.T(" Gelungen.", " Well done.")
                            : a.Quality >= 45 ? Loc.T(" Durchwachsen.", " Mixed.")
+                           : a.Original ? Loc.T(" Ein Reinfall bei der Kritik.", " A critical failure.")
                            : Loc.T(" Ein Flop – der „Fluch der Spieleverfilmungen“ schlägt wieder zu.", " A flop – the \"video game movie curse\" strikes again.");
             if (a.Quality < 50 && a.Audience >= 70) verdict = Loc.T(" Die Kritik verreißt es, das Publikum liebt es.", " Critics pan it, audiences love it.");
             News.Add(res + verdict, News.Own, G.PlayerId, true);
@@ -627,13 +680,14 @@ Netflix Animation|3|2017|0|0.65|1.0
             BoostIp(a, f * Synergy(a), IsFilm(a) ? 20 : 30, IsFilm(a) ? 1 : 0.8);
             if (ip && !a.Foreign) { try { ip.AddIpPoints((float)G.Clamp((a.Quality - 50) * 4 * (IsFilm(a) ? 1 : 0.8), -150, 220)); } catch { } }
             if (a.Quality >= 80) Reputation.Change(1, a.Title);
-            if (FS != null) FS.Climate = G.Clamp(FS.Climate + (a.Quality - 50) * 0.06, -20, 20);
+            if (FS != null && !a.Original) FS.Climate = G.Clamp(FS.Climate + (a.Quality - 50) * 0.06, -20, 20);
             Film.AfterRelease(a);
             Film.StudioReputation(a);
             Film.UniverseRelease(a);
-            a.SoundHit = a.Audience >= 60 && G.Chance((a.Audience - 50) / 60.0);
+            a.SoundHit = a.SoundHit || a.Audience >= 60 && G.Chance((a.Audience - 50) / 60.0 + Cinema.SoundBonus(a));
             if (a.SoundHit) a.Log.Add(G.MonthYear(G.Now) + ": " + Loc.T("Der Soundtrack steigt in die Charts ein", "the soundtrack enters the charts"));
             TieInPremiere(a);
+            if (a.Own) Cinema.OnPremiere(a);
         }
 
         /// <summary>Fallout-Effekt: Serien schieben die Spiele stärker an als Filme, seit 2019 noch mehr; die Begleitkampagne verstärkt.</summary>
@@ -644,9 +698,10 @@ Netflix Animation|3|2017|0|0.65|1.0
         {
             if (a.Own)
             {
-                double rent = gross * 0.5 - (a.Foreign ? gross * 0.03 : 0);
+                double part = a.Rent > 0 ? a.Rent : 0.5;
+                double rent = gross * part - gross * (a.Foreign ? 0.03 : a.Royalty);
                 Income(a, rent, "film.boxoffice");
-                FS.BoxOfficeTotal += gross * 0.5;
+                FS.BoxOfficeTotal += gross * part * (1 - a.CoShare);
             }
             else if (a.Backend > 0) Income(a, gross * a.Backend, "adapt.backend");
         }
@@ -675,6 +730,8 @@ Netflix Animation|3|2017|0|0.65|1.0
                     a.Log.Add(G.MonthYear(G.Now) + ": " + Loc.T("Im Kino gefloppt – aber auf dem Weg zum Kultfilm", "flopped in cinemas – but on its way to cult status"));
                 }
                 a.Window = 0; a.NextWindowWeek = G.Now + 12;
+                if (a.Own) Cinema.OnRunEnd(a);
+                if (c != null) Cinema.Record(c);
                 string sum = Loc.T($"„{a.Title}“ verlässt die Kinos: {G.MoneyShort(a.Gross)} eingespielt (Budget {G.MoneyShort(a.Budget)}).", $"\"{a.Title}\" leaves cinemas: {G.MoneyShort(a.Gross)} grossed (budget {G.MoneyShort(a.Budget)}).");
                 News.Add(sum, News.Own, G.PlayerId);
                 a.Log.Add(G.MonthYear(G.Now) + ": " + sum);
@@ -702,7 +759,13 @@ Netflix Animation|3|2017|0|0.65|1.0
             double rev = a.Window == 1 ? a.Gross * HomeVideoFactor(G.Year) * (a.Cult ? 2.5 : 1)
                        : a.Window == 2 ? a.Gross * (G.Year >= 2019 ? 0.2 : G.Year >= 2012 ? 0.12 : 0.1)
                        : a.Gross * 0.07;
-            double mine = a.Own ? rev * 0.8 * (a.Foreign ? 0.97 : 1) : rev * a.Backend + rev * 0.5 * a.CoFinance;
+            double mine = a.Own ? rev * AncShare * (a.Foreign ? 0.97 : 1 - a.Royalty) : rev * a.Backend + rev * 0.5 * a.CoFinance;
+            if (a.Own && a.Window == 2)
+            {
+                // Eigener Sender oder Streamingdienst: Der Film läuft dort statt bei anderen – weniger Geld sofort, dafür Zuschauer
+                var o = Cinema.OutletFor(a);
+                if (o != null) { Cinema.OutletAdd(o, a, rev * 1.4); mine *= 0.25; }
+            }
             Income(a, mine, a.Own ? "film.ancillary" : "adapt.backend");
             a.Ancillary += rev; FS.AncillaryTotal += mine;
             if (a.Window == 1 && a.Cult)
@@ -828,13 +891,14 @@ Netflix Animation|3|2017|0|0.65|1.0
             double tf = a.Tone == 0 ? 1.5 : a.Tone == 2 ? 0.6 : 1.0;
             if (!a.Foreign && qf > 0)
             {
-                double m = MerchScale(a) * qf * tf / 30.0;
+                double m = MerchScale(a) * qf * tf / 30.0 * (a.Own ? Cinema.MerchFactor(a) : 1);
                 if (m > 0) { G.EarnGame(m, 11, "adapt.merch"); a.Merch += m; a.Income += m; FS.MerchTotal += m; if (a.Own) FS.YearIncome += m; else { M.AdaptIncomeYear += m; M.AdaptIncomeTotal += m; } }
             }
             if (since < 20)
             {
                 double share = a.Own ? 1 : a.Control >= 1 ? 0.5 : 0.25;
-                double s = MerchScale(a) * (a.SoundHit ? 0.5 : 0.15) / 20.0 * share;
+                double s = MerchScale(a) * (a.SoundHit ? 0.5 : 0.15) / 20.0 * share * (1 + Cinema.SoundBonus(a) * 2);
+                if (a.Own) s *= 1 - a.CoShare;
                 if (s > 0) { G.Earn(s, Book.IpIncome, "adapt.soundtrack"); a.Soundtrack += s; a.Income += s; FS.SoundtrackTotal += s; if (a.Own) FS.YearIncome += s; else { M.AdaptIncomeYear += s; M.AdaptIncomeTotal += s; } }
             }
         }
@@ -986,6 +1050,6 @@ Netflix Animation|3|2017|0|0.65|1.0
         public static void YearStart() { if (M != null) M.AdaptIncomeYear = 0; Film.YearStart(); }
 
         // ===================================================================== Hinweise
-        public static IEnumerable<Reports.Alert> Alerts() => Film.Alerts();
+        public static IEnumerable<Reports.Alert> Alerts() => Film.Alerts().Concat(Cinema.Alerts());
     }
 }

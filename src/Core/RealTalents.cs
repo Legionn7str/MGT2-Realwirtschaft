@@ -10,7 +10,7 @@ namespace Realwirtschaft
     /// am bekanntesten waren. Können und Bekanntheit sind grobe Spielwerte, keine Urteile; Hits, Flops und Preise im Spiel
     /// verschieben sie. Niemand verschwindet: Nach dem Höhepunkt sinkt die Bekanntheit nur langsam und bleibt bei mindestens 60 %.
     /// </summary>
-    public static class RealTalents
+    public static partial class RealTalents
     {
         public class Entry
         {
@@ -18,6 +18,8 @@ namespace Realwirtschaft
             public int Role, Debut, PeakYear;
             public bool Female;
             public double Skill, Fame;
+            public int Born;            // Jahrgang, 0 = Duo
+            public string Tags = "";    // Genre-Stärken
         }
 
         // Name | Rolle (0 Regie/Showrunner, 1 Drehbuch/Autor, 2 Hauptrolle) | m/f | Start | Spitzenjahr | Können | Bekanntheit
@@ -572,6 +574,10 @@ Gen Urobuchi|1|m|2004|2011|84|60
 ";
 
         static List<Entry> _all;
+        static Dictionary<string, Entry> _byName;
+
+        /// <summary>Ab hier altert niemand mehr: Alter, Können und Bekanntheit bleiben auf dem Stand von 2026 (seit 1.18).</summary>
+        public const int AgeStop = 2026;
         public static List<Entry> All
         {
             get
@@ -589,15 +595,36 @@ Gen Urobuchi|1|m|2004|2011|84|60
                         Skill = double.Parse(p[5], ci), Fame = double.Parse(p[6], ci),
                     });
                 }
+                var by = new Dictionary<string, Entry>();
+                foreach (var e in _all) by[e.Name] = e;
+                foreach (var line in Info.Split('\n'))
+                {
+                    var p = line.Trim().Split('|');
+                    if (p.Length >= 3 && by.TryGetValue(p[0], out var e)) { e.Born = int.Parse(p[1]); e.Tags = p[2]; }
+                }
+                foreach (var line in Data2.Split('\n'))
+                {
+                    var p = line.Trim().Split('|');
+                    if (p.Length < 9 || by.ContainsKey(p[0])) continue;
+                    var e = new Entry { Name = p[0], Role = int.Parse(p[1]), Female = p[2] == "f", Debut = int.Parse(p[3]), PeakYear = int.Parse(p[4]), Skill = double.Parse(p[5], ci), Fame = double.Parse(p[6], ci), Born = int.Parse(p[7]), Tags = p[8] };
+                    _all.Add(e); by[e.Name] = e;
+                }
+                _byName = by;
                 return _all;
             }
         }
 
-        public static Entry Find(string name) => All.FirstOrDefault(e => e.Name == name);
+        public static Entry Find(string name)
+        {
+            if (string.IsNullOrEmpty(name)) return null;
+            if (_byName == null) { var _ = All; }
+            return _byName.TryGetValue(name, out var e) ? e : null;
+        }
 
         /// <summary>Bekanntheit im Jahr y: Aufbau ab dem Start, Höhepunkt, danach langsam auf mindestens 60 %.</summary>
         public static double FameAt(Entry e, double y)
         {
+            y = Math.Min(y, AgeStop);
             double s = e.PeakYear > e.Debut ? G.Clamp((y - e.Debut) / (e.PeakYear - e.Debut), 0, 1) : 1;
             double v = e.Fame * (0.3 + 0.7 * Math.Pow(s, 1.3));
             if (y > e.PeakYear + 2) v *= Math.Max(0.6, 1 - 0.012 * (y - e.PeakYear - 2));
@@ -607,6 +634,7 @@ Gen Urobuchi|1|m|2004|2011|84|60
         /// <summary>Können im Jahr y: in den ersten Jahren etwas darunter, im hohen Alter leicht darunter, nie weg.</summary>
         public static double SkillAt(Entry e, double y)
         {
+            y = Math.Min(y, AgeStop);
             double start = G.Clamp((y - e.Debut) / 6.0, 0, 1);
             double v = e.Skill - 8 * (1 - start);
             int late = (int)(y - e.Debut) - 35;

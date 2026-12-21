@@ -12,7 +12,7 @@ namespace Realwirtschaft
     {
         public const string GUID = "de.mgt2.realwirtschaft";
         public const string NAME = "Realwirtschaft";
-        public const string VERSION = "1.17.1";
+        public const string VERSION = "1.18.0";
 
         public static Plugin I;
         public static BepInEx.Logging.ManualLogSource Log;
@@ -97,7 +97,7 @@ namespace Realwirtschaft
         public static BOpt SandboxKnowledge, SandboxSkill100;
         public static BOpt FlexPlatforms;
         public static BOpt WeeklyBundle, SteamSalesOpt, ModSupportOpt, ShortSelling, SubIpo;
-        public static BOpt DevTeams, CopyProtectAuto, MultiDoor, EngineWarn, CtrlDev, FreePlace, CrossGen;
+        public static BOpt DevTeams, CopyProtectAuto, MultiDoor, EngineWarn, CtrlDev, FreePlace, CrossGen, CineStudio;
         public static BOpt PubExchange, ExtPress, RemasterFree;
         public static BOpt MagazinesOpt;
         public static BOpt SportOpt, LocalizationOpt, MmoOpt, F2pOpt;
@@ -187,6 +187,7 @@ namespace Realwirtschaft
             ReviewBonus = B(c, "Systeme", "Wertungsboni", true, "Wertungsboni in Publishing-Verträgen und IP-Aufträgen");
             Esports = B(c, "Systeme", "ESport", true, "E-Sport: Turniere und Ligen für eigene Spiele, eigenes Team, Sponsoring, Übertragungsrechte");
             RealTalents = B(c, "Systeme", "EchteFilmtalente", true, "Echte Regisseure, Showrunner, Autoren und Schauspieler ab ihrem Karrierestart statt erfundener Namen; sie verschwinden nie");
+            CineStudio = B(c, "Systeme", "FilmstudioAusbau", true, "Großes Filmstudio: Originalfilme, Filmrechte für mehrere Filme oder für immer (Marvel, Der Herr der Ringe …), Ensemble-Besetzung, Studiochef, Animations- und Effektabteilung, Drehtagebuch, Regionen, Koproduktionen, Bibliothek, eigener Sender und Streamingdienst, Festivals, Spiele zu fremden Filmen, echte Kinohits als Konkurrenz");
             Adaptations = B(c, "Systeme", "Verfilmungen", true, "Verfilmungen und Serien deiner Spielmarken: eigene Vorschläge an Filmstudios und Streamingdienste oder Angebote");
             ReviewsEA = B(c, "Systeme", "ReviewsUndEarlyAccess", true, "Review-Embargos, Nutzerwertungen mit Review-Bombing und Rückerstattungen, Early Access ab 2009");
             AiTools = B(c, "Systeme", "KIWerkzeuge", true, "KI-Werkzeuge in der Entwicklung ab 2021: schneller und günstiger, aber mit Gegenwind von Spielern und Personal");

@@ -153,7 +153,7 @@ namespace Realwirtschaft.UI
             }, "w:Industry:4");
             if (Cfg.Adaptations.Value) Card(right, Loc.T("Verfilmungen & Serien", "Adaptations"), () =>
             {
-                var list = State.S.X.Media.Adaptations.Where(a => a.IpGameId == g.myID || a.IpGameId == g.mainIP).ToList();
+                var list = State.S.X.Media.Adaptations.Where(a => a.IpGameId >= 0 && (a.IpGameId == g.myID || a.IpGameId == g.mainIP)).ToList();
                 if (list.Count == 0) return Tbl.Gray(Loc.T("keine", "none"));
                 return string.Join("\n", list.Take(4).Select(a => a.Title + Tbl.Gray(" · " + a.Partner)));
             }, "w:FilmWin:0");

@@ -23,23 +23,26 @@ namespace Realwirtschaft
         public double Climate;                                                     // Ruf der Spieleverfilmungen (−20 … +20)
         public double MerchTotal, SoundtrackTotal, ParkTotal, AncillaryTotal, StudioCostTotal, BoxOfficeTotal;
         public double YearIncome, YearCost;
+        public CineState Cine = new CineState();                                   // seit 1.18: ausgebautes Filmstudio
     }
 
     public class Talent
     {
-        public int Id, Role;                // 0 Regie/Showrunner, 1 Drehbuch, 2 Hauptrolle
+        public int Id, Role;                // 0 Regie/Showrunner, 1 Drehbuch, 2 Schauspiel, 3 Filmmusik, 4 Produktion
         public string Name = "";
         public string Key = "";             // echte Person (RealTalents), leer = erfunden
         public double Skill, Fame, FanLove; // FanLove: Respekt vor Vorlagen (0–100)
         public int BusyUntil = -1, Hits, Flops, Wins, Since;
         public bool Female;
+        public int Born;                    // Jahrgang erfundener Leute (echte: RealTalents)
+        public string Tags = "";            // Genre-Stärken erfundener Leute
     }
 
     public class FilmStudio
     {
         public bool Owned;
         public string Name = "";
-        public int Level;                   // 1–3 = parallele Eigenproduktionen
+        public int Level;                   // 1–6 = parallele Eigenproduktionen
         public double Reputation = 30;
         public int FoundedWeek = -1;
         public string BoughtFrom = "";
@@ -51,6 +54,7 @@ namespace Realwirtschaft
         public int Id;
         public string Name = "";
         public List<int> Ips = new List<int>();
+        public List<int> Brands = new List<int>();   // Filmmarken (seit 1.18)
         public double Hype, Fatigue;
         public int Entries, LastWeek = -999;
     }
@@ -64,6 +68,10 @@ namespace Realwirtschaft
         public double Budget, Quality, Opening, WeekGross, Total, Legs;
         public bool Done;
         public string Director = "", Star = "", Writer = "";
+        public int Genre = -1;              // seit 1.18
+        public double Fix;                  // echter Film: Einspielergebnis steht ungefähr fest
+        public bool Real;
+        public string Prop = "", Composer = "", Support = "";
     }
 
     public class FilmRight
@@ -76,7 +84,7 @@ namespace Realwirtschaft
 
     public class ParkDeal
     {
-        public int IpId;
+        public int IpId, BrandId = -1;
         public string IpName = "", Park = "";
         public int SignWeek, OpenWeek, EndWeek;
         public double Upfront, Yearly, Paid;

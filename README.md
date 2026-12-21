@@ -12,7 +12,7 @@ Seit 1.8 ist die Leiste nach Fragen sortiert. In jedem Menü gliedern blaue Zwis
 | **Konzern** (Tochterfirmen-Symbol) | *Firmen*: Tochterfirmen-Aufträge · Studios gründen · Tochter an die Börse bringen · Vorstand & Führungskräfte · Konzernabteilungen · *Personal*: Personal & Tarif · Belegschaft · *Recht*: Recht & Jugendschutz |
 | **Spiele & Vertrieb** (Spiele-Symbol, seit 1.8) | *Planung*: Releasekalender · *Vertrieb*: PC-Stores · Meine Spiele in den Stores · Eigener Store · Lokalisierung & Märkte (seit 1.15) · *Publishing* (seit 1.13): Publishing-Börse · Meine Publishing-Deals · Externe Fertigung · *Plattformen*: Plattform-Deals & Abodienste · Gamepass-Lizenzen · *Sportlizenzen* (seit 1.15): Lizenzmarkt & Ausschreibungen · Meine Sportlizenzen · *Nach dem Release*: Katalog & Updates · MMO-Pflege & Patches (seit 1.15) · *Free-to-Play* (seit 1.16): F2P-Zentrale · Monetarisierung · Live-Betrieb, Banner & Abschalten · Spieler gewinnen & Regionen · Markt, Regeln & Ruf · Live-Service & Seasons · Steam-Sales · Mod-Support & Workshop · IPs kaufen & verkaufen (Spielmenü) |
 | **Markt & Branche** (Online-Vertrieb-Symbol) | Messen & Ankündigungen · Game Awards · Insolvenzauktionen · Wertungsboni · Genre-Kompass (mit Sandbox-Wissen) |
-| **Fans & Medien** (Messe-Symbol) | *Medien*: Streamer & Let's Plays · Reviews & Early Access · Fan-Convention · *Spielemagazine* (seit 1.14): Pressespiegel · Neuerscheinungen & Bestenliste · Magazine & Testseiten · Vorschauen & Titelstorys · *Film & Serien* (seit 1.12): Verfilmungen & Serien · Neue Verfilmung · Kinocharts & Starttermine · Talente · Eigenes Filmstudio & Universen · Filmrechte, Parks & Merch · Filmpreise · *E-Sport*: Übersicht & Weltmarkt · Turniere · Ligen · Szene & Lizenzen · Eigenes Team |
+| **Fans & Medien** (Messe-Symbol) | *Medien*: Streamer & Let's Plays · Reviews & Early Access · Fan-Convention · *Spielemagazine* (seit 1.14): Pressespiegel · Neuerscheinungen & Bestenliste · Magazine & Testseiten · Vorschauen & Titelstorys · *Film & Serien* (seit 1.12): Verfilmungen & Serien · Neue Verfilmung · Kinocharts & Starttermine · Talente · Eigenes Filmstudio & Universen · Filmrechte, Parks & Merch · Filmpreise · *Filmstudio* (seit 1.18): Studio, Chef & Abteilungen · Neuer Film · Eigene Produktionen · Filmrechte kaufen (Marvel & Co.) · Drehbücher, Marken & Universen · Talente & Verträge · Filmbibliothek · Spiele zu fremden Filmen · Eigener Sender & Streaming · Kinorekorde · *E-Sport*: Übersicht & Weltmarkt · Turniere · Ligen · Szene & Lizenzen · Eigenes Team |
 | **Produktion** (Grafikstudio-Symbol) | *Studio* (seit 1.9): Entwicklerteams · Räume den Teams zuordnen · Kopierschutz kaufen · Anti-Cheat kaufen · *Auslagerung*: Übersicht & Kosten · Dienstleister-Markt · Laufende Aufträge · Server & Live-Betrieb · Tochterstudios helfen mit · IP-Aufträge an Fremdstudios · Support & Fanshop · Werbeagenturen · Alle Verträge · *Hardware* (seit 1.11): Eigene Controller · Neuen Controller entwickeln · *Technik*: KI-Werkzeuge |
 | **Halbleiter** (CPU-Symbol) | Übersicht der Chipsparte · Meine Chips · Neuer Chip-Entwurf · Fertigung & Fabriken · Absatz, Konsolen & Verträge · Lizenzen |
 
@@ -418,8 +418,8 @@ Eigenes Fenster unter **Fans & Medien → Film & Serien** mit sieben Reitern: Pr
 - **Freizeitparks** (ab 2010): Nach einem großen Hit bieten Parkbetreiber einen eigenen Bereich an – Einmalzahlung und ab der Eröffnung drei Jahre später zehn Jahre lang jährliche Lizenzen, je nach Stärke der Marke.
 
 **Eigenes Filmstudio** (ab 1985)
-- **Gründen** oder ein bestehendes Studio **kaufen** (zum Beispiel Carolco, Miramax, New Line, Legendary, Blumhouse, A24 – jeweils in ihrer Zeit). Drei Ausbaustufen = bis zu drei Produktionen gleichzeitig; Ruf und Gemeinkosten.
-- **Eigenproduktion**: Budget (klein bis Blockbuster), Team, Werktreue und Ton wählst du selbst. Du zahlst Gagen und Budget (30 % sofort, 40 % zur Halbzeit, 30 % zum Start, Kinofilme dazu 40 % Werbung) und bekommst die Hälfte der Kinoeinnahmen und 80 % der Verwertung. Eigene Serien verkaufst du zum Start an einen Streamingdienst oder Sender, weitere Staffeln entscheidest du selbst. In den **Streamingkriegen** 2019–2022 zahlen die Dienste besonders viel.
+- **Gründen** oder ein bestehendes Studio **kaufen** (zum Beispiel Carolco, Miramax, New Line, Legendary, Blumhouse, A24 – jeweils in ihrer Zeit). Sechs Ausbaustufen (bis 1.17 drei) = bis zu sechs Produktionen gleichzeitig; Ruf und Gemeinkosten. Seit 1.18 hat das Studio ein eigenes Fenster mit vielen neuen Möglichkeiten, siehe Abschnitt 63.
+- **Eigenproduktion**: Budget (klein bis Blockbuster), Team, Werktreue und Ton wählst du selbst. Du zahlst Gagen und Budget (30 % sofort, 40 % zur Halbzeit, 30 % zum Start, Kinofilme dazu Werbung) und bekommst rund die Hälfte der Kinoeinnahmen und einen Teil der Verwertung (40 % bis 2008, danach 55 %; bis 1.17 waren es 80 %). Eigene Serien verkaufst du zum Start an einen Streamingdienst oder Sender, weitere Staffeln entscheidest du selbst. In den **Streamingkriegen** 2019–2022 zahlen die Dienste besonders viel.
 - **Filmuniversen**: mehrere deiner Marken in einem Universum. Erfolge bauen Vorfreude auf, zu viele Teile in kurzer Zeit führen zu Ermüdung. **Crossover** zweier Marken bringen mehr Zuschauer und schieben beide Marken an.
 - **Fremde Marken**: Filmrechte an Marken anderer Firmen für acht Jahre kaufen und selbst verfilmen (3 % der Kinoeinnahmen an den Besitzer, Merch und Verkaufsschub gehören ihm).
 
@@ -591,6 +591,42 @@ Das Spiel lässt nur Plattformen zu, deren Technikstufe die Engine-Features des 
 - **Verkäufe:** Last-Gen-Plattformen bringen ihren großen Nutzerstamm mit, zählen aber nur mit 80 % ihres Marktanteils, weil die Fassung schwächer aussieht. Die Nachfrage-Übersicht nennt das als „Last-Gen-Fassung“.
 - Gilt nur für eigene Spiele; Arcade-Automaten sind ausgenommen.
 
+## 63. Großes Filmstudio (seit 1.18)
+Eigenes Fenster unter **Fans & Medien → Filmstudio** mit zehn Reitern: Studio & Chef, Neuer Film, Produktionen, Filmrechte, Stoffe & Marken, Talente, Bibliothek, Spiele zum Film, TV & Streaming, Rekorde. Voraussetzung ist ein eigenes Filmstudio (Film & Serien → Filmstudio). Lizenzvergaben an andere Studios laufen weiter über das Fenster „Film & Serien“.
+
+**Filmrechte kaufen**
+- **166 Vorlagen**, die ab ihrem Erscheinen zu haben sind: Marvel- und DC-Helden, Der Herr der Ringe, Harry Potter, Star Wars, James Bond, Jurassic Park, Dune, Romane, Manga, Horrorreihen und mehr. Gemeinfreie Klassiker (Dracula, Sherlock Holmes, Märchen) kosten nichts.
+- **Für drei Filme** (günstig, der Rechteinhaber bekommt eine Beteiligung, verfällt nach acht Jahren ohne Film) oder **für immer** (teuer, ohne Beteiligung, bis du verkaufst). Der Preis eines Drei-Filme-Vertrags wird beim späteren Komplettkauf zur Hälfte angerechnet. Große Reihen, die schon einem Studio gehören, gibt es nur komplett.
+- **Komplettpakete** mit Mengenrabatt: Marvel, DC, Mittelerde, Lucasfilm, Horror-Ikonen, Manga-Helden. Marvel, DC, Mittelerde und die Horror-Ikonen kommen gleich als fertiges Filmuniversum.
+- **Die echten Filme fallen weg**, solange dir die Rechte gehören. Schon angekündigte Filme werden gestoppt, außer sie starten in den nächsten zehn Monaten. Verkaufst du die Rechte, kommen spätere echte Filme wieder.
+- **Spielerechte inklusive**: Verknüpfe ein eigenes Spiel in Entwicklung mit der Marke (Reiter Stoffe & Marken). Es startet mit Hype und Markenpunkten, verkauft sich bis zu 40 % besser und bekommt mit jedem Film neuen Schub. Verlierst oder verkaufst du die Rechte, bricht der Verkauf ein.
+- **Früh kaufen lohnt sich**: Marvel komplett kostet 1985 rund 140 Mio. $, 2010 rund 2,6 Mrd. $. Der Verkaufswert hängt daran, was du aus der Marke gemacht hast.
+
+**Eigene Filme**
+- **Vier Arten Stoff**: Drehbuch vom Markt, in Auftrag gegeben oder überarbeitet; gekaufte Filmrechte und Klassiker; eigene Filmmarken (Fortsetzungen, Teamfilme); eigene Spielmarken. Jeder erfolgreiche Film begründet eine Marke.
+- **15 Genres** mit eigener Beliebtheit je Jahrzehnt und Region, fünf Größen, Kinofilm, Animationsfilm, Serie oder Animationsserie, Zweiteiler, Werbung von sparsam bis weltweites Ereignis, 70-mm-/IMAX-/3D-Fassung.
+- **Großes Ensemble**: bis zu 6 Hauptrollen, 12 Nebenrollen und 8 Gastauftritte, dazu Regie, Drehbuch, Musik und Produktion. Der größte Name zählt voll, weitere legen etwas drauf – ein Film im Avengers-Format kostet entsprechend. „Automatisch besetzen“ stellt ein passendes Team zusammen.
+- **Teamfilme (Avengers-Prinzip)**: Mehrere Marken eines Universums in einem Film. Jede Figur, die schon einen eigenen Film hatte, zieht deutlich mehr Zuschauer als eine unbekannte.
+- **Prognose** mit Spannen für Kritik, Einspiel und Ergebnis. Auch gute Filme können untergehen; lange Reihen nutzen sich ab dem vierten Teil ab und brauchen dann Pause.
+- **13 Drehorte** von Hollywood über Babelsberg und Neuseeland bis zu **virtuellen Kulissen** (ab 2019, mit eigener moderner Engine und Effektstudio Stufe 2).
+- **Fünf Regionen** mit eigenem Geschmack und eigenem Kinoanteil; China ab 1994 als Import oder mit Partner.
+- **Koproduktion**: Studios oder private Investoren tragen bis zu 50 % der Kosten und bekommen denselben Anteil der Einnahmen.
+- **Drehtagebuch**: 18 mögliche Ereignisse mit Entscheidungen (Wetter, Nachdrehs, Testvorführung, Szene wird berühmt, Rohschnitt zu lang …). Echte Personen haben dabei höchstens Terminkonflikte oder andere Vorstellungen.
+- **Festivals** (Sundance, Berlinale, Cannes, Comic-Con, Venedig, Toronto) und **Preiskampagnen** für Oscars & Co.; neu sind die Preise für Nebenrolle, Filmmusik und Komödie. Die **Streiks** 1988, 2007/08 und 2023 verschieben Projekte.
+
+**Studio, Chef und Abteilungen**
+- **Studiochef** aus Regie oder Produktion. Können hebt die Qualität aller Filme, Bekanntheit senkt Gagen. Er leitet nur, schlägt Filme vor oder dreht selbstständig in einem Jahresbudget; sechs Ausrichtungen von Blockbuster bis Autorenkino.
+- **Animationsabteilung** mit eigenen Projektplätzen und eigener Leitung (Zeichentrick, Stop-Motion, Anime, Computeranimation, Stilmix), **Effektstudio** und **Verleih**, jeweils drei Stufen. Freie Animatoren und Effektleute verdienen mit Aufträgen anderer Studios.
+- **Verträge über mehrere Filme**: 22 % günstiger, die Gage bleibt eingefroren.
+- **Talente**: rund 1.800 echte Leute, davon gut 1.000 aus dem Schauspiel, dazu Filmmusik und Produktion. **Ab 2026 altert niemand mehr**, Bekanntheit und Können bleiben auf dem Stand; jedes Jahr kommen ein paar erfundene Entdeckungen dazu. Nebenrollen, Gastauftritte, Musik und Produktion sind nicht mehr bis zum Kinostart gebunden.
+
+**Dauerhafte Einnahmen**
+- **Filmbibliothek**: Fertig ausgewertete Filme und Serien bringen jeden Monat Geld. Du kannst ganze Bibliotheken kaufen (RKO, Orion, Carolco, MGM …), die eigene für drei Jahre lizenzieren und Klassiker neu ins Kino bringen.
+- **Eigener Fernsehsender** und ab 2010 **eigener Streamingdienst** mit Programm- und Werbebudget, Preis und Bündel mit deinem Spiele-Abo. Kleine Dienste verlieren jahrelang Geld.
+- **Spiele zu fremden Filmen**: Auf Lizenzen großer Kinofilme bieten, Spiel pünktlich fertigstellen. Garantie plus Umsatzbeteiligung; ein schlechtes Lizenzspiel kostet Ansehen.
+
+**Echte Kinofilme als Konkurrenz**: 347 große Kinostarts von 1985 bis 2025 laufen mit ihren ungefähren Ergebnissen in den Charts und in den **Kinorekorden**, wenn echte Filmtalente eingeschaltet sind.
+
 ## Version 1.10: Fehlerbehebungen
 - **Knopf „Details“ im Umsatzfenster**: Das Fenster hat nur Symbol-Knöpfe, deshalb fehlte der Knopf. Jetzt sitzt links neben dem Haken ein Info-Knopf, der die Spiel-Details öffnet.
 - **Laufzeit bei Eigenkapital** (Finanzierungsrunden → Investieren): Der Regler wird nicht mehr angezeigt, weil Anteile unbefristet gelten.
@@ -658,6 +694,7 @@ Im **Mehrspielermodus** ist der Mod inaktiv.
 - Neu in 1.14 (Vorgabe an): `Systeme/Spielemagazine`.
 - Neu in 1.15 (alle Vorgabe an): `Systeme/Sportlizenzen`, `Systeme/Lokalisierung`, `Systeme/MMOPflege`.
 - Neu in 1.16 (Vorgabe an): `Systeme/FreeToPlay`; in 1.16.1 `Studio/FreiPlatzieren`; in 1.17 `Studio/CrossGen`.
+- Neu in 1.18 (Vorgabe an): `Systeme/FilmstudioAusbau`. Laufende Spielstände übernehmen die Vorgabe beim ersten Laden.
 
 ## Selbst bauen
 ```bash
