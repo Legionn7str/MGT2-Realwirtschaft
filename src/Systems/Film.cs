@@ -113,9 +113,10 @@ namespace Realwirtschaft
         /// folgen grob der echten Laufbahn, Hits, Flops und Preise im Spiel wirken nach. Erfundene Leute ohne eigene
         /// Geschichte machen Platz; nur wenn ein Bereich noch zu dünn ist, gibt es erfundenen Nachwuchs.
         /// </summary>
-        static void RealPool()
+        /// <param name="onlyNew">Mitten im Jahr nach einem Update: nur fehlende Leute ergänzen, niemanden ein zweites Mal altern lassen.</param>
+        static void RealPool(bool onlyNew)
         {
-            foreach (var t in F.Talents)
+            if (!onlyNew) foreach (var t in F.Talents)
             {
                 if (!IsReal(t)) continue;
                 var e = RealTalents.Find(t.Key); if (e == null) continue;
@@ -143,7 +144,7 @@ namespace Realwirtschaft
                 if (real >= 10)
                     F.Talents.RemoveAll(t => t.Role == r && !IsReal(t) && Free(t) && !used.Contains(t.Id) && t.Hits + t.Flops + t.Wins == 0 && t.Since < RealTalents.AgeStop);
                 // Nach 2026 kommen keine echten Neulinge mehr dazu: jedes Jahr ein paar erfundene Entdeckungen
-                if (G.Year > RealTalents.AgeStop) for (int k = 0; k < (r == 2 ? 4 : 1); k++) { var nt = NewTalent(r, false); nt.Since = G.Year; nt.Skill = G.Clamp(nt.Skill + 12, 20, 95); F.Talents.Add(nt); }
+                if (!onlyNew && G.Year > RealTalents.AgeStop) for (int k = 0; k < (r == 2 ? 4 : 1); k++) { var nt = NewTalent(r, false); nt.Since = G.Year; nt.Skill = G.Clamp(nt.Skill + 12, 20, 95); F.Talents.Add(nt); }
                 int stars = F.Talents.Count(t => t.Role == r && t.Fame >= 55);
                 while (F.Talents.Count(t => t.Role == r) < 10) { bool st = stars < 3; F.Talents.Add(NewTalent(r, st)); if (st) stars++; }
             }
@@ -152,8 +153,18 @@ namespace Realwirtschaft
         /// <summary>Talentpool: zum Jahreswechsel entwickeln sich alle, manche hören auf, Neue kommen dazu (mit echten Leuten hört niemand auf).</summary>
         public static void EnsurePool()
         {
-            if (F == null || (F.TalentYear == G.Year && F.Talents.Count > 0 && (!RealOn || F.Talents.Any(IsReal)))) return;
-            if (RealOn) { RealPool(); F.TalentYear = G.Year; _idx = null; return; }
+            if (F == null) return;
+            bool done = F.TalentYear == G.Year && F.Talents.Count > 0 && (!RealOn || F.Talents.Any(IsReal));
+            if (done && F.TalentPack == RealTalents.Pack) return;
+            // Bis 1.18.4 kamen Leute aus einem Update erst im nächsten Januar dazu – Filmmusik und Produktion blieben so lange leer
+            F.TalentPack = RealTalents.Pack;
+            if (RealOn) { RealPool(done); F.TalentYear = G.Year; _idx = null; return; }
+            if (done)
+            {
+                _idx = null;
+                for (int r = 0; r < 5; r++) for (int k = F.Talents.Count(t => t.Role == r); k < (r == 2 ? 60 : 14); k++) F.Talents.Add(NewTalent(r, k < 3));
+                return;
+            }
             bool first = F.Talents.Count == 0;
             _idx = null;
             if (!first && G.Year <= RealTalents.AgeStop)   // ab 2026 altert niemand mehr

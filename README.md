@@ -635,7 +635,7 @@ Eigenes Fenster unter **Film & Serien → Eigenes Filmstudio** mit acht Reitern:
 - **Studiochef** aus Regie oder Produktion. Können hebt die Qualität aller Filme, Bekanntheit senkt Gagen. Er leitet nur, schlägt Filme vor oder dreht selbstständig in einem Jahresbudget; sechs Ausrichtungen von Blockbuster bis Autorenkino.
 - **Animationsabteilung** mit eigenen Projektplätzen und eigener Leitung (Zeichentrick, Stop-Motion, Anime, Computeranimation, Stilmix), **Effektstudio** und **Verleih**, jeweils drei Stufen. Freie Animatoren und Effektleute verdienen mit Aufträgen anderer Studios.
 - **Verträge über mehrere Filme**: 22 % günstiger, die Gage bleibt eingefroren.
-- **Talente**: rund 1.800 echte Leute, davon gut 1.000 aus dem Schauspiel, dazu Filmmusik und Produktion. **Ab 2026 altert niemand mehr**, Bekanntheit und Können bleiben auf dem Stand; jedes Jahr kommen ein paar erfundene Entdeckungen dazu. Nebenrollen, Gastauftritte, Musik und Produktion sind nicht mehr bis zum Kinostart gebunden.
+- **Talente**: rund 1.800 echte Leute, davon gut 1.000 aus dem Schauspiel, dazu Filmmusik und Produktion. **Ab 2026 altert niemand mehr**, Bekanntheit und Können bleiben auf dem Stand; jedes Jahr kommen ein paar erfundene Entdeckungen dazu. Neue Leute aus einem Mod-Update sind seit 1.18.5 sofort da, nicht erst im nächsten Januar. Nebenrollen, Gastauftritte, Musik und Produktion sind nicht mehr bis zum Kinostart gebunden.
 
 **Dauerhafte Einnahmen**
 - **Filmbibliothek**: Fertig ausgewertete Filme und Serien bringen jeden Monat Geld. Du kannst ganze Bibliotheken kaufen (RKO, Orion, Carolco, MGM …), die eigene für drei Jahre lizenzieren und Klassiker neu ins Kino bringen.

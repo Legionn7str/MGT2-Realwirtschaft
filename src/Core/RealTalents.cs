@@ -578,6 +578,8 @@ Gen Urobuchi|1|m|2004|2011|84|60
 
         /// <summary>Ab hier altert niemand mehr: Alter, Können und Bekanntheit bleiben auf dem Stand von 2026 (seit 1.18).</summary>
         public const int AgeStop = 2026;
+        /// <summary>Hochzählen, sobald das Verzeichnis neue Leute oder Fächer bekommt: Laufende Spielstände holen sie dann sofort nach.</summary>
+        public const int Pack = 2;
         public static List<Entry> All
         {
             get

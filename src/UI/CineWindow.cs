@@ -37,6 +37,7 @@ namespace Realwirtschaft.UI
                 UiKit.Button(body, Loc.T("Filmstudio gründen oder kaufen", "Found or buy a film studio"), () => { Tab = 0; SetPref("tab", 0); Rebuild(); }, 320, 34);
                 return;
             }
+            Film.EnsurePool();
             if (_pick != "") { PickView(body); return; }
             switch (Tab)
             {

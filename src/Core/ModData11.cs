@@ -9,6 +9,7 @@ namespace Realwirtschaft
     {
         public List<Talent> Talents = new List<Talent>();
         public int TalentNext = 1, TalentYear;
+        public int TalentPack;              // Stand des Talentverzeichnisses, mit dem der Pool gefüllt wurde (seit 1.18.5)
         public FilmStudio Studio = new FilmStudio();
         public List<FilmUniverse> Universes = new List<FilmUniverse>();
         public int UniNext = 1;
