@@ -7,7 +7,7 @@ Seit 1.8 ist die Leiste nach Fragen sortiert. In jedem Menü gliedern blaue Zwis
 
 | Reiter | Inhalt |
 |---|---|
-| **Übersicht** (Statistik-Symbol, seit 1.8) | Cockpit: was ansteht · Wochenberichte · Jahresbilanzen (Archiv) · Spiel-Details · Features dieses Spielstands |
+| **Übersicht** (Statistik-Symbol, seit 1.8) | Cockpit: was ansteht · Wochenberichte · Jahresbilanzen (Archiv) · Bereiche & Abteilungen Jahr für Jahr · Spiel-Details · Features dieses Spielstands |
 | **Finanzen** (Aktien-Symbol) | *Börse*: Aktienmarkt · Mein Depot & Leerverkäufe · CEOs & Vorstände · Wirtschaftsnachrichten · *Kapital*: Meine Firma an der Börse · Finanzierungsrunden · Bank & Kredite · Prognose, Rating & Anleihen · Crowdfunding & Publishing · *Staat & Markt*: Steuern · Branchenranking & Konjunktur |
 | **Konzern** (Tochterfirmen-Symbol) | *Firmen*: Tochterfirmen-Aufträge · Studios gründen · Tochter an die Börse bringen · Vorstand & Führungskräfte · Konzernabteilungen · *Personal*: Personal & Tarif · Belegschaft · *Recht*: Recht & Jugendschutz |
 | **Spiele & Vertrieb** (Spiele-Symbol, seit 1.8) | *Planung*: Releasekalender · *Vertrieb*: PC-Stores · Meine Spiele in den Stores · Eigener Store · Lokalisierung & Märkte (seit 1.15) · *Publishing* (seit 1.13): Publishing-Börse · Meine Publishing-Deals · Externe Fertigung · *Plattformen*: Plattform-Deals & Abodienste · Gamepass-Lizenzen · *Sportlizenzen* (seit 1.15): Lizenzmarkt & Ausschreibungen · Meine Sportlizenzen · *Nach dem Release*: Katalog & Updates · MMO-Pflege & Patches (seit 1.15) · *Free-to-Play* (seit 1.16): F2P-Zentrale · Monetarisierung · Live-Betrieb, Banner & Abschalten · Spieler gewinnen & Regionen · Markt, Regeln & Ruf · Live-Service & Seasons · Steam-Sales · Mod-Support & Workshop · IPs kaufen & verkaufen (Spielmenü) |
@@ -310,7 +310,12 @@ Entscheidungen (Meilensteine, Shitstorms, Gewerkschaft, Betriebsprüfung …) er
 ## 40. Cockpit, Wochenberichte und Jahresbilanzen (seit 1.8)
 - **Cockpit** (Übersicht → Cockpit): Kasse, Firmenwert, Aktienkurs, Spiele, Mitarbeiter und das Jahresergebnis bis heute auf einen Blick. Darunter steht, **was ansteht** (offene Angebote, Nachschussforderungen, Messen ohne Ankündigung, fertige Spiele, schwache Starts, auslaufende Raten …), dazu die nächsten Termine und Schnellzugriffe. Jede Zeile führt per Klick ins passende Fenster.
 - **Wochenberichte**: Jede Woche entsteht ein Bericht mit Geldbewegung, Einnahmen, Ausgaben, Kurs und drei Abschnitten: Wichtig, Deine Spiele (Topseller, Releases) und Meldungen. Alte Berichte lassen sich jederzeit wieder öffnen (Jahr wählen, vor/zurück blättern), jede Zeile ist ein Link ins passende Fenster. Die Ticker-Meldungen der Mod landen gebündelt im Bericht statt einzeln auf dem Bildschirm (Schalter `Systeme/TickerImWochenbericht`). Berichte älter als zehn Jahre werden auf das Wichtigste gekürzt.
-- **Jahresbilanzen**: Zum Jahreswechsel archiviert die Mod die komplette Jahresbilanz – **alle Posten des Spiels und alle Unterposten der Mod**, dazu Kennzahlen (Kasse, Firmenwert, Kurs, Marktkapitalisierung, Schulden, Mitarbeiter, Releases, Awards, Fans, Durchschnittswertung, Steuern, Rang), die Top-Spiele und eine Tabelle **nach System** (Stores, E-Sport, Halbleiter, Auslagerung, Börse …, sortierbar). Ein Diagramm zeigt Umsatz und Ergebnis über alle Jahre, jede Kennzahl steht mit der Änderung zum Vorjahr da. Das Archiv bleibt für immer im Spielstand: 2050 lässt sich die Bilanz von 2000 noch öffnen. Das laufende Jahr erscheint als vorläufige Bilanz. Archiviert wird ab der Installation von 1.8, ältere Jahre gibt es nicht.
+- **Jahresbilanzen**: Zum Jahreswechsel archiviert die Mod die komplette Jahresbilanz – **alle Posten des Spiels und alle Unterposten der Mod**, dazu Kennzahlen (Kasse, Firmenwert, Kurs, Marktkapitalisierung, Schulden, Mitarbeiter, Releases, Awards, Fans, Durchschnittswertung, Steuern, Rang) und die Top-Spiele. Ein Diagramm zeigt Umsatz und Ergebnis über alle Jahre, jede Kennzahl steht mit der Änderung zum Vorjahr da. Das Archiv bleibt für immer im Spielstand: 2050 lässt sich die Bilanz von 2000 noch öffnen. Das laufende Jahr erscheint als vorläufige Bilanz. Archiviert wird ab der Installation von 1.8, ältere Jahre gibt es nicht.
+- **Bereiche & Abteilungen** (seit 1.18.4): Einnahmen, Ausgaben und Ergebnis je Firmenbereich für jedes archivierte Jahr, auch rückwirkend.
+  - **Geschäftsbereiche**: Spieleentwicklung & Verkauf, Konsolen & Zubehör, Halbleiter, Film & Serien, Publishing & Lizenzen, eigener Store & Abodienst, Merchandise, E-Sport & Events, Tochterfirmen, Kapital & Beteiligungen.
+  - **Abteilungen für alle**: Forschung, Produktion & Lager, Marketing & PR, Kundenservice, Server & Technik, Verwaltung & Gebäude, Steuern.
+  - Zu jedem Bereich gibt es Vorjahresvergleich, Verlauf, bestes und schwächstes Jahr, das Ergebnis ohne einmalige Käufe und jeden Posten einzeln. „Alle Jahre im Vergleich“ stellt die Jahre nebeneinander.
+  - Jede Buchung gehört zu genau einem Bereich, die Summe ist also immer das Jahresergebnis der Firma. Gehälter werden nach den Räumen aufgeteilt, in denen die Leute arbeiten; für Jahre vor 1.18.4 geschätzt nach der heutigen Belegschaft.
 - Die rote Zahl auf „Übersicht“ zählt Hinweise und ungelesene Wochenberichte.
 
 ## 41. Spiel-Details (seit 1.8)
@@ -655,7 +660,7 @@ Eigenes Fenster unter **Film & Serien → Eigenes Filmstudio** mit acht Reitern:
 ## Version 1.8: Bedienung
 - Jedes Mod-Fenster hat oben rechts ein **„?“** mit einer kurzen Erklärung.
 - Fenster merken sich den zuletzt gewählten Reiter und die Sortierung, getrennt pro Spielstand.
-- Tabellen lassen sich über die Spaltenköpfe sortieren (▼/▲), zum Beispiel der Aktienmarkt, die Systeme der Jahresbilanz, Steam-Sales, Mods und Tochter-Börsengänge.
+- Tabellen lassen sich über die Spaltenköpfe sortieren (▼/▲), zum Beispiel der Aktienmarkt, Steam-Sales, Mods und Tochter-Börsengänge.
 - Listenzeilen sind etwas höher und luftiger.
 
 ## Version 1.7.3: Bedienung

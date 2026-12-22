@@ -163,6 +163,7 @@ namespace Realwirtschaft
             catch (Exception e) { Plugin.Err("Reports.YearGames", e); }
             // Umsatzstände je Spiel braucht nur der jüngste Bericht (für die Jahresumsätze des Folgejahres)
             foreach (var old in a.Years) old.UmsatzByGame = null;
+            Divisions.Attach(r);
             a.Years.Add(r);
             Plugin.Log.LogInfo($"Jahresbilanz {year} archiviert ({a.Years.Count} Jahre im Archiv).");
         }
@@ -200,63 +201,8 @@ namespace Realwirtschaft
                 if (show != null) { r.AwardsWon = show.MyWins; r.AwardsNominated = show.MyNoms; }
             }
             catch { }
+            Divisions.Attach(r);
             return r;
-        }
-
-        // ------------------------------------------------------------------ Gruppierung nach System
-        static readonly Dictionary<string, string[]> Systems = new Dictionary<string, string[]>
-        {
-            ["store"] = new[] { "PC-Stores & eigener Store", "PC stores & own store" }, ["esport"] = new[] { "E-Sport", "Esports" },
-            ["chip"] = new[] { "Halbleiter", "Semiconductors" }, ["fab"] = new[] { "Halbleiter", "Semiconductors" },
-            ["out"] = new[] { "Auslagerung", "Outsourcing" }, ["host"] = new[] { "Auslagerung", "Outsourcing" }, ["liveops"] = new[] { "Auslagerung", "Outsourcing" }, ["help"] = new[] { "Auslagerung", "Outsourcing" },
-            ["con"] = new[] { "Fan-Convention", "Fan convention" }, ["ip"] = new[] { "IP-Aufträge & Lizenzen", "IP deals & licences" },
-            ["tax"] = new[] { "Steuern", "Taxes" }, ["corp"] = new[] { "Konzernabteilungen", "Corporate departments" }, ["studio"] = new[] { "Studios", "Studios" },
-            ["platform"] = new[] { "Plattformen", "Platforms" }, ["legal"] = new[] { "Recht & Jugendschutz", "Legal & age ratings" }, ["age"] = new[] { "Recht & Jugendschutz", "Legal & age ratings" },
-            ["crowd"] = new[] { "Crowdfunding & Publishing", "Crowdfunding & publishing" }, ["pub"] = new[] { "Crowdfunding & Publishing", "Crowdfunding & publishing" },
-            ["board"] = new[] { "Vorstand", "Board" }, ["trade"] = new[] { "Börse & Kapitalmarkt", "Stock & capital market" }, ["ipo"] = new[] { "Börse & Kapitalmarkt", "Stock & capital market" },
-            ["invest"] = new[] { "Börse & Kapitalmarkt", "Stock & capital market" }, ["bond"] = new[] { "Börse & Kapitalmarkt", "Stock & capital market" }, ["short"] = new[] { "Börse & Kapitalmarkt", "Stock & capital market" },
-            ["staff"] = new[] { "Personal", "Staff" }, ["remote"] = new[] { "Personal", "Staff" }, ["equity"] = new[] { "Personal", "Staff" },
-            ["catalog"] = new[] { "Katalog", "Back catalogue" }, ["auction"] = new[] { "Insolvenzauktionen", "Insolvency auctions" }, ["ai"] = new[] { "KI-Werkzeuge", "AI tools" },
-            ["stream"] = new[] { "Streamer", "Streamers" }, ["round"] = new[] { "Finanzierung", "Funding" }, ["loan"] = new[] { "Finanzierung", "Funding" }, ["grant"] = new[] { "Finanzierung", "Funding" }, ["buyback"] = new[] { "Finanzierung", "Funding" },
-            ["order"] = new[] { "Tochterfirmen", "Subsidiaries" }, ["sub"] = new[] { "Tochterfirmen", "Subsidiaries" },
-            ["ea"] = new[] { "Reviews & Early Access", "Reviews & early access" }, ["review"] = new[] { "Reviews & Early Access", "Reviews & early access" },
-            ["adapt"] = new[] { "Film & Serien", "Film & TV" }, ["film"] = new[] { "Film & Serien", "Film & TV" }, ["bank"] = new[] { "Bank & Kredite", "Bank & loans" }, ["ctrl"] = new[] { "Controller", "Controllers" }, ["season"] = new[] { "Live-Service & Seasons", "Live service & seasons" }, ["fair"] = new[] { "Messen", "Fairs" },
-            ["pass"] = new[] { "Gamepass", "Game pass" }, ["sale"] = new[] { "Steam-Sales", "Steam sales" }, ["mod"] = new[] { "Modding", "Modding" },
-        };
-
-        public static string SystemOf(FinDetail.Part p, string key)
-        {
-            if (p.Game) return Loc.T("Spielbetrieb", "Core business");
-            if (key != null) { int dot = key.IndexOf('.'); string pre = dot > 0 ? key.Substring(0, dot) : key; if (Systems.TryGetValue(pre, out var n)) return Loc.T(n[0], n[1]); }
-            return null;
-        }
-
-        public class SysLine { public string Name; public double Income, Expense; }
-
-        /// <summary>Alle Einnahmen und Ausgaben des Jahres nach System (Spielbetrieb je Spielzeile, Mod-Systeme nach Unterposten).</summary>
-        public static List<SysLine> BySystem(YearReport r)
-        {
-            var res = new Dictionary<string, SysLine>();
-            void Add(string n, double v, bool income) { if (!res.TryGetValue(n, out var s)) res[n] = s = new SysLine { Name = n }; if (income) s.Income += v; else s.Expense += v; }
-            var items = FinDetail.Items(r.Log).ToList();
-            for (int i = 0; i < 100; i++)
-            {
-                bool income = i >= 50;
-                long total = r.Arr[i]; if (total == 0) continue;
-                double accounted = 0;
-                foreach (var it in items.Where(x => x.Idx == i))
-                {
-                    accounted += it.Value;
-                    int dot = it.Key.IndexOf('.'); string pre = dot > 0 ? it.Key.Substring(0, dot) : it.Key;
-                    string n = Systems.TryGetValue(pre, out var nm) ? Loc.T(nm[0], nm[1]) : (FinDetail.IsModIndex(i) ? FinDetail.BookName(i) : FinDetail.Name(i, it.Key));
-                    Add(n, it.Value, income);
-                }
-                double rest = total - accounted;
-                if (Math.Abs(rest) < 1) continue;
-                if (FinDetail.IsModIndex(i)) Add(FinDetail.BookName(i), rest, income);
-                else Add(Loc.T("Spielbetrieb: ", "Core: ") + FinDetail.RowName(i), rest, income);
-            }
-            return res.Values.OrderByDescending(s => s.Income + s.Expense).ToList();
         }
 
         // ================================================================== Hinweise (Cockpit, rote Punkte)

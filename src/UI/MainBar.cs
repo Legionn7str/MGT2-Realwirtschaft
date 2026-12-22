@@ -60,6 +60,7 @@ namespace Realwirtschaft.UI
                 E("Cockpit: was ansteht", "Cockpit: what's next", W(Windows.Overview, 0)),
                 E("Wochenberichte", "Weekly reports", W(Windows.Overview, 1)),
                 E("Jahresbilanzen (Archiv)", "Annual reports (archive)", W(Windows.Overview, 2)),
+                E("Bereiche & Abteilungen Jahr für Jahr", "Divisions & departments by year", W(Windows.Overview, 3)),
                 E("Spiel-Details", "Game details", K("w:GameInfo", () => Windows.GameInfo.Show(-1))),
                 E("Features dieses Spielstands", "Features of this save", W(Windows.Features)),
                 E("Mod-Diagnose", "Mod diagnostics", W(Windows.Diagnose)),

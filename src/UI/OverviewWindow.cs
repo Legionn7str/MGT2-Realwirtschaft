@@ -6,12 +6,12 @@ using UnityEngine.UI;
 
 namespace Realwirtschaft.UI
 {
-    /// <summary>Übersicht (seit 1.8): Cockpit, Wochenberichte und Jahresbilanzen mit dauerhaftem Archiv.</summary>
-    public class OverviewWindow : ModWindow
+    /// <summary>Übersicht (seit 1.8): Cockpit, Wochenberichte, Jahresbilanzen mit dauerhaftem Archiv und Ergebnis je Firmenbereich (seit 1.18.4).</summary>
+    public partial class OverviewWindow : ModWindow
     {
         protected override string Title => Loc.T("Übersicht", "Overview");
         protected override string IconName => "iconStatistics2";
-        protected override Vector2 Size => new Vector2(1180, 820);
+        protected override Vector2 Size => new Vector2(1240, 820);
 
         int _week = -1, _weekYear = -1, _year = -1;
 
@@ -23,11 +23,12 @@ namespace Realwirtschaft.UI
         protected override void Build(RectTransform body)
         {
             int unread = Reports.Unread;
-            TabBar(body, new[] { Loc.T("Cockpit", "Cockpit"), Loc.T("Wochenberichte", "Weekly reports") + (unread > 0 ? $" ({unread})" : ""), Loc.T("Jahresbilanzen", "Annual reports") });
+            TabBar(body, new[] { Loc.T("Cockpit", "Cockpit"), Loc.T("Wochenberichte", "Weekly reports") + (unread > 0 ? $" ({unread})" : ""), Loc.T("Jahresbilanzen", "Annual reports"), Loc.T("Bereiche & Abteilungen", "Divisions & departments") });
             var a = Reports.Archive;
             if (a == null) { UiKit.NoEntry(body, Loc.T("Noch keine Daten.", "No data yet.")); return; }
             if (Tab == 0) Cockpit(body, a);
             else if (Tab == 1) WeekTab(body, a);
+            else if (Tab == 3) DivisionTab(body);
             else YearTab(body, a);
         }
 
@@ -252,24 +253,10 @@ namespace Realwirtschaft.UI
                 }
             }
 
-            // --- Nach System
-            UiKit.Header(right, Loc.T("Nach System", "By system"), "iconOptions");
-            var sys = Reports.BySystem(r);
-            var head = UiKit.HBox(right, 26, 6, TextAnchor.MiddleLeft, 8);
-            SortHead(head, Loc.T("System", "System"), -1, "sys", 1);
-            SortHead(head, Loc.T("Einnahmen", "Income"), 120, "sys", 2, TextAnchor.MiddleRight);
-            SortHead(head, Loc.T("Ausgaben", "Expenses"), 120, "sys", 3, TextAnchor.MiddleRight);
-            SortHead(head, Loc.T("Saldo", "Net"), 120, "sys", 4, TextAnchor.MiddleRight);
-            int key = SortKey("sys", 4, out bool desc);
-            IEnumerable<Reports.SysLine> ord = key == 1 ? Order(sys, s => s.Name, desc) : key == 2 ? Order(sys, s => s.Income, desc) : key == 3 ? Order(sys, s => s.Expense, desc) : Order(sys, s => s.Income - s.Expense, desc);
-            foreach (var s in ord)
-            {
-                var row = UiKit.Row(right, 28, null, s.Name.StartsWith(Loc.T("Spielbetrieb", "Core")), null, s.Name.StartsWith(Loc.T("Spielbetrieb", "Core")) ? new Color(0.93f, 0.95f, 1f) : (Color?)null);
-                UiKit.Label(row, s.Name, 13, -1);
-                UiKit.Label(row, s.Income > 0 ? G.MoneyShort(s.Income) : "–", 13, 120, TextAnchor.MiddleRight);
-                UiKit.Label(row, s.Expense > 0 ? G.MoneyShort(s.Expense) : "–", 13, 120, TextAnchor.MiddleRight);
-                UiKit.Label(row, "<b>" + G.Colored(G.MoneyShort(s.Income - s.Expense), s.Income - s.Expense) + "</b>", 13, 120, TextAnchor.MiddleRight);
-            }
+            // --- Bereiche: eigene Ansicht
+            UiKit.Header(right, Loc.T("Wie lief es in den einzelnen Bereichen?", "How did the individual divisions do?"), "iconTochterfirma");
+            int yr = r.Year;
+            UiKit.Button(right, Loc.T($"Bereiche & Abteilungen {yr} ansehen", $"See divisions & departments {yr}"), () => { _divYear = yr; _divAll = false; Tab = 3; SetPref("tab", 3); Rebuild(); }, 360, 32, Loc.T("Entwicklung, Konsolen, Halbleiter, Film, Produktion … jeweils mit Einnahmen, Ausgaben und Ergebnis.", "Development, consoles, semiconductors, film, production … each with income, expenses and result."));
 
             // --- Alle Posten (Gewinn- und Verlustrechnung)
             UiKit.Separator(right);

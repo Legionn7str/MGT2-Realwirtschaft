@@ -94,6 +94,10 @@ namespace Realwirtschaft
         // ------------------------------------------------------------------ Namen der Unterposten
         static readonly Dictionary<string, string[]> Names = new Dictionary<string, string[]>
         {
+            // Auftragsarbeiten je Abteilung (seit 1.18.4)
+            ["contract.prod"] = new[] { "Produktionsaufträge", "Production contracts" },
+            ["contract.hw"] = new[] { "Aufträge für Werkstatt und Hardware", "Workshop and hardware contracts" },
+            ["contract.dev"] = new[] { "Auftragsarbeiten der Entwicklung", "Development contracts" },
             // Steuern und Gebühren
             ["tax.prepay"] = new[] { "Steuervorauszahlungen", "Tax prepayments" },
             ["tax.prepay.refund"] = new[] { "Erstattung herabgesetzter Vorauszahlungen", "Refund of reduced prepayments" },
@@ -459,6 +463,7 @@ namespace Realwirtschaft
         {
             var l = L; if (l == null) return;
             l.YearLast = l.Year; l.Year = new Dictionary<string, double>();
+            l.Wages = new Dictionary<string, double>(); l.Heads = new Dictionary<string, double>(); l.WageMonths = 0;
         }
 
         public struct Item { public int Idx; public string Key; public double Value; }

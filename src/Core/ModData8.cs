@@ -46,6 +46,7 @@ namespace Realwirtschaft
         public List<string> TopGames = new List<string>();             // „Name|Umsatz im Jahr|Wertung“
         public int Rank = -1;
         public double Tax;
+        public Dictionary<string, double> Wages, Heads;                // seit 1.18.4: Gehälter und Köpfe je Raumart (null = nicht gemessen, wird geschätzt)
         public Dictionary<int, long> UmsatzByGame;                     // nur im jüngsten Bericht: Umsatz je Spiel zum Jahresende
     }
 

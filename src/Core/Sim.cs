@@ -243,6 +243,7 @@ namespace Realwirtschaft
             if (S.LastMonthlyTick == key) return;
             EnsureInit();
             S.LastMonthlyTick = key;
+            Step("Divisions.Measure", Divisions.Measure);      // vor der Gehaltsbuchung des Spiels
             if (G.Month % 3 == 0) Step("QuarterEnd", Market.QuarterEnd);
             if (G.Month % 3 == 0) Step("Credit.Quarter", Credit.Quarter);
         }

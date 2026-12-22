@@ -200,6 +200,9 @@ namespace Realwirtschaft
         public Dictionary<string, double> MonthLast = new Dictionary<string, double>();
         public Dictionary<string, double> Year = new Dictionary<string, double>();
         public Dictionary<string, double> YearLast = new Dictionary<string, double>();
+        /// <summary>Gehälter und Köpfe des laufenden Jahres je Raumart (seit 1.18.4), monatlich gemessen. Dient nur als Verteilschlüssel.</summary>
+        public Dictionary<string, double> Wages = new Dictionary<string, double>(), Heads = new Dictionary<string, double>();
+        public int WageMonths;
     }
 
     public class PubDeal
