@@ -344,6 +344,7 @@ namespace Realwirtschaft
             UI.Windows.Update();
             try { Teams.Tick(); } catch (Exception e) { Plugin.Err("Teams.Tick", e); }
             try { SoftwareAuto.Tick(); } catch (Exception e) { Plugin.Err("SoftwareAuto.Tick", e); }
+            try { FreePlace.Tick(); } catch (Exception e) { Plugin.Err("FreePlace.Tick", e); }
         }
     }
 }

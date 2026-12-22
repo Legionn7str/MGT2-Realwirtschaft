@@ -578,7 +578,8 @@ Fenster unter **Spiele & Vertrieb → Free-to-Play** mit fünf Reitern: Zentrale
 
 ## 61. Gegenstände frei platzieren (seit 1.16.1)
 Gegenstände dürfen sich beim Platzieren überlappen, zum Beispiel Tische dicht an dicht oder ineinander. Das Spiel prüft dafür die Kollisionsboxen, die bei Tischen den Stuhl und Bewegungsraum mit einschließen; die Mod ignoriert diese Kollisionen zwischen zwei Gegenständen. Weiter gelten Wände, Raumgrenzen und die passende Raumart. Für zentimetergenaues Setzen im Bau-Menü das Einrasten am Raster ausschalten.
-- Abgelegte Gegenstände reagieren seit 1.16.4 nur noch auf Wände: Keine Berührung mit anderen Gegenständen oder Figuren hebt sie mehr automatisch auf.
+- Abgelegte Gegenstände sind seit 1.18.2 **fest verankert**: Sie verrutschen nicht mehr, und keine Berührung hebt sie auf. Vorher schob die Physik überlappende Tische langsam auseinander, bis sie eine Wand berührten und das Spiel sie dir in die Hand legte.
+- Gehört der Platz eines Gegenstands nach einem Umbau zu einem anderen Raum, gibt ihn das Spiel weiter zurück. Steht er nur teilweise in einer neuen Wand, bleibt er stehen – dann selbst umstellen.
 - Während der automatischen Einrichtung eines Raums gilt die normale Prüfung, damit sie keine Teile übereinanderstapelt.
 - Bleiben Gegenstände überlappend stehen und wird die Option später ausgeschaltet, hebt das Spiel sie beim nächsten Kontakt wieder auf.
 - Hebt das Spiel trotzdem einen Gegenstand von selbst auf, steht im BepInEx-Log eine Zeile „Frei platzieren: … aufgehoben“ mit dem Auslöser.
