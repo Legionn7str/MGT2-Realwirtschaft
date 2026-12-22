@@ -34,11 +34,12 @@ namespace Realwirtschaft
             a.EventWeeks.RemoveAt(due);
             var ids = Enumerable.Range(0, EventCount).Where(i => !a.EventsDone.Contains(i)).OrderBy(_ => UnityEngine.Random.value).ToList();
             // Eine Testvorführung gehört bei größeren Filmen im Schnitt immer dazu
-            if (a.Format <= 1 && a.BudgetLevel >= 1 && Progress(a) > 0.62 && !a.EventsDone.Contains(5)) ids = new[] { 5 }.Concat(ids).ToList();
+            if (a.Format <= 1 && a.BudgetLevel >= 1 && Progress(a) > 0.62 && !a.EventsDone.Contains(5) && a.Screens.Count == 0) ids = new[] { 5 }.Concat(ids).ToList();
             foreach (int id in ids)
             {
                 var e = Build(a, id); if (e == null) continue;
                 a.EventsDone.Add(id);
+                if (id == 5) TestScreening(a, true);      // das Ergebnis steht danach auch in der Projektansicht
                 if (C.Boss.SetAuto && BossT() != null) { BossDecides(a, id, e); return; }
                 var d = Decisions.Push("film_shoot", a.Title + ": " + e.Title, e.Text, e.Opts.Select(o => o.Text + (o.Cost > 0 ? $" ({G.MoneyShort(o.Cost * (1 - a.CoShare))})" : o.Cost < 0 ? $" (+{G.MoneyShort(-o.Cost * (1 - a.CoShare))})" : "")).ToArray());
                 if (d != null) { d.A = a.Id; d.B = id; d.ExpireWeek = G.Now + 6; }
@@ -130,12 +131,12 @@ namespace Realwirtschaft
                     return e;
                 case 5:   // Testvorführung
                 {
-                    if (!film || p < 0.6 || p > 0.93) return null;
+                    if (!film || p < 0.6 || p > 0.93 || a.Tweaks.Contains("reshoot")) return null;
                     double s = TrueScore(a);
                     e.Title = Loc.T("Testvorführung", "Test screening");
                     string mood = s >= 78 ? Loc.T("Das Testpublikum ist begeistert.", "The test audience is thrilled.") : s >= 62 ? Loc.T("Das Testpublikum ist zufrieden, der Mittelteil zieht sich.", "The test audience is satisfied, the middle drags.") : s >= 45 ? Loc.T("Durchwachsene Reaktionen, das Ende kommt schlecht an.", "Mixed reactions, the ending lands badly.") : Loc.T("Ein Desaster: Viele gehen vor dem Abspann.", "A disaster: many leave before the credits.");
                     e.Text = mood + " " + Loc.T($"Hochgerechnet liegt der Film bei etwa {s - 4:0}–{s + 4:0} von 100.", $"Projected, the film scores about {s - 4:0}–{s + 4:0} out of 100.");
-                    O("Nachdreh (sechs Wochen später)", "Reshoots (six weeks later)", b * 0.09, s < 72 ? 1.5 : 0.3, () => { Delay(a, 6); a.QAdj += s < 60 ? 6 : 3.5; a.AAdj += s < 60 ? 3 : 2; });
+                    O("Nachdreh (sechs Wochen später)", "Reshoots (six weeks later)", b * 0.09, s < 72 ? 1.5 : 0.3, () => { Delay(a, 6); a.QAdj += s < 60 ? 6 : 3.5; a.AAdj += s < 60 ? 3 : 2; a.Tweaks.Add("reshoot"); });
                     O("Umschneiden", "Re-edit", b * 0.012, 0.8, () => { double x = G.Rand(-1.5, 4); a.QAdj += x; a.AAdj += x * 0.6; });
                     O("So lassen", "Leave it", 0, s >= 72 ? 1 : 0, null);
                     return e;
@@ -251,7 +252,7 @@ namespace Realwirtschaft
         {
             var js = Newtonsoft.Json.JsonConvert.SerializeObject(a);
             var b = Newtonsoft.Json.JsonConvert.DeserializeObject<Adaptation>(js, new Newtonsoft.Json.JsonSerializerSettings { ObjectCreationHandling = Newtonsoft.Json.ObjectCreationHandling.Replace });
-            b.Id = M.NextId++; b.PartOf = a.Id; b.Title = a.Title + Loc.T(" – Teil 2", " – Part Two"); b.ReleaseWeek = a.ReleaseWeek + 48; b.Rolled = false; b.Spent = b.Income = 0; b.Budget *= 0.6; b.Halfway = true; b.TieInGameId = -1; b.Fest = "";
+            b.Id = M.NextId++; b.PartOf = a.Id; b.Title = a.Title + Loc.T(" – Teil 2", " – Part Two"); b.ReleaseWeek = a.ReleaseWeek + 48; b.Rolled = false; b.Spent = b.Income = 0; b.Budget *= 0.6; b.Halfway = true; b.TieInGameId = -1; b.Fest = ""; b.Screens = new List<TestScreen>(); b.Tweaks = new List<string>();
             b.EventWeeks = new List<int> { -1 }; b.Log = new List<string> { G.MonthYear(G.Now) + ": " + Loc.T($"Aus dem Rohschnitt von „{a.Title}“ entstanden", $"born from the rough cut of \"{a.Title}\"") };
             a.Title += Loc.T(" – Teil 1", " – Part One"); a.AAdj -= 1; a.Hype += 4;
             M.Adaptations.Add(b);

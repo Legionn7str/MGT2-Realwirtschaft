@@ -616,10 +616,13 @@ Eigenes Fenster unter **Film & Serien → Eigenes Filmstudio** mit acht Reitern:
 - **15 Genres** mit eigener Beliebtheit je Jahrzehnt und Region, fünf Größen, Kinofilm, Animationsfilm, Serie oder Animationsserie, Zweiteiler, Werbung von sparsam bis weltweites Ereignis, 70-mm-/IMAX-/3D-Fassung.
 - **Großes Ensemble**: bis zu 6 Hauptrollen, 12 Nebenrollen und 8 Gastauftritte, dazu Regie, Drehbuch, Musik und Produktion. Der größte Name zählt voll, weitere legen etwas drauf – ein Film im Avengers-Format kostet entsprechend. „Automatisch besetzen“ stellt ein passendes Team zusammen.
 - **Teamfilme (Avengers-Prinzip)**: Mehrere Marken eines Universums in einem Film. Jede Figur, die schon einen eigenen Film hatte, zieht deutlich mehr Zuschauer als eine unbekannte.
-- **Prognose** mit Spannen für Kritik, Einspiel und Ergebnis. Auch gute Filme können untergehen; lange Reihen nutzen sich ab dem vierten Teil ab und brauchen dann Pause.
+- **Prognose** mit Spannen für Kritik, Einspiel und Ergebnis. Seit 1.18.3 zeigt „Warum?“ den ganzen Rechenweg: jeden Posten für Kritik und Publikum, die Geldrechnung für schwachen, normalen und starken Verlauf und Vorschläge, was die Kritik am meisten heben würde (mit einem Klick übernehmen). Auch gute Filme können untergehen; lange Reihen nutzen sich ab dem vierten Teil ab und brauchen dann Pause.
 - **13 Drehorte** von Hollywood über Babelsberg und Neuseeland bis zu **virtuellen Kulissen** (ab 2019, mit eigener moderner Engine und Effektstudio Stufe 2).
 - **Fünf Regionen** mit eigenem Geschmack und eigenem Kinoanteil; China ab 1994 als Import oder mit Partner.
 - **Koproduktion**: Studios oder private Investoren tragen bis zu 50 % der Kosten und bekommen denselben Anteil der Einnahmen.
+- **Projektansicht** (seit 1.18.3): „Projekt öffnen“ unter Produktionen zeigt Stand, Erwartung und alle Gründe. Die Spanne wird mit jeder Drehwoche enger.
+  - **Testvorführungen** nach dem Dreh (höchstens drei) verraten recht genau, wo der Film steht und was gelobt oder bemängelt wird.
+  - **Noch änderbar**: Drehbuch, Proben, Drehtage, Effekte, Kinofassung, Nachdreh, Schnitt fürs Publikum oder für die Kritik, Filmmusik, Gastauftritte, Kinowerbung, Starttermin, Festival, Kampagne und Spiel zum Film. Die Wirkung ist jeweils vorausberechnet. Eine Produktion lässt sich auch einstellen.
 - **Drehtagebuch**: 18 mögliche Ereignisse mit Entscheidungen (Wetter, Nachdrehs, Testvorführung, Szene wird berühmt, Rohschnitt zu lang …). Echte Personen haben dabei höchstens Terminkonflikte oder andere Vorstellungen.
 - **Festivals** (Sundance, Berlinale, Cannes, Comic-Con, Venedig, Toronto) und **Preiskampagnen** für Oscars & Co.; neu sind die Preise für Nebenrolle, Filmmusik und Komödie. Die **Streiks** 1988, 2007/08 und 2023 verschieben Projekte.
 

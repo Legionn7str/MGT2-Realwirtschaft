@@ -27,9 +27,9 @@ namespace Realwirtschaft.UI
             {
                 Loc.T("Studio & Chef", "Studio & head"), Loc.T("Neuer Film", "New film"), Loc.T("Produktionen", "Productions"), Loc.T("Filmrechte", "Film rights"), Loc.T("Stoffe & Marken", "Scripts & brands"),
                 Loc.T("Talente", "Talent"), Loc.T("Bibliothek", "Library"), Loc.T("TV & Streaming", "TV & streaming"),
-            }, _ => _pick = "");
+            }, _ => { _pick = ""; _proj = -1; });
             if (M == null || F == null || C == null) { UiKit.NoEntry(body, Loc.T("Kein Spielstand geladen.", "No save loaded.")); return; }
-            if (!ReferenceEquals(_forState, F)) { _forState = F; _p = new FilmPackage(); _pick = ""; }
+            if (!ReferenceEquals(_forState, F)) { _forState = F; _p = new FilmPackage(); _pick = ""; _proj = -1; }
             if (!Cinema.On) { UiKit.NoEntry(body, Loc.T("Filme gibt es ab den 1980ern.", "Films start in the 1980s.")); return; }
             if (!Film.HasStudio && Tab != 0 && Tab != 5)
             {
@@ -88,6 +88,8 @@ namespace Realwirtschaft.UI
                     TalentList(body, 1, _comGenre, false, t => Cinema.CommissionCost(t.Id), Loc.T("Honorar", "Price"), (r, t) =>
                         UiKit.SetInteractable(UiKit.Button(r, Loc.T("Beauftragen", "Commission"), () => { string e = Cinema.Commission(_comGenre, t.Id, _comTitle); if (e == null) { _pick = ""; _comTitle = ""; } Result(e, Loc.T("Auftrag vergeben – das Drehbuch ist in drei bis fünf Monaten fertig.", "Commissioned – the script is finished in three to five months.")); }, 120, 24), Film.Free(t)));
                     break;
+                case "why": UiKit.Label(top, "<b>" + Loc.T($"Prognose für „{_p.Title}“: So kommt sie zustande", $"Outlook for \"{_p.Title}\": how it adds up") + "</b>", 15); WhyView(body); break;
+                case "pmusic": case "pcameo": ProjPick(body, top); break;
                 default: _pick = ""; Rebuild(); break;
             }
         }
@@ -445,10 +447,9 @@ namespace Realwirtschaft.UI
             if (_p.Director >= 0 && _p.Writer >= 0)
             {
                 var f = Cinema.Predict(_p);
-                K(Loc.T("Kritik", "Critics"), $"{f.QLow:0} – {f.QHigh:0} %");
-                K(Loc.T("Publikum", "Audience"), $"{f.ALow:0} – {f.AHigh:0} %");
-                if (_p.Format <= 1) K(Loc.T("Welteinspiel", "Worldwide gross"), $"{G.MoneyShort(f.GLow)} – {G.MoneyShort(f.GHigh)}", Loc.T("Übliche Konkurrenz am Starttermin ist eingerechnet", "Typical competition at release is included"));
-                K(Loc.T("Ergebnis für dich", "Your result"), G.Colored(G.MoneyShort(f.PLow), f.PLow) + " … " + G.Colored(G.MoneyShort(f.PMid), f.PMid) + " … " + G.Colored(G.MoneyShort(f.PHigh), f.PHigh), Loc.T("Schwacher, mittlerer und starker Verlauf, einschließlich Heimkino und Fernsehen, ohne Merch und Bibliothek.", "Weak, medium and strong run, including home video and TV, without merch and library."));
+                Outlook(r, f, _p.Format <= 1);
+                Shorts(r, f.Q);
+                UiKit.Button(r, Loc.T("Warum? Alle Gründe, Rechnung und Tipps", "Why? All reasons, sums and tips"), () => { _pick = "why"; Rebuild(); }, 380, 30, Loc.T("Zeigt Posten für Posten, wie Kritik, Publikum und Ergebnis entstehen und was am meisten bringen würde.", "Shows item by item how critics, audience and result come about and what would help most."));
                 if (_p.Format <= 1)
                 {
                     var shell = new Adaptation { Genre = _p.Genre, Format = _p.Format, Style = _p.Style, Tone = _p.Tone, China = _p.China, Dub = _p.Dub };

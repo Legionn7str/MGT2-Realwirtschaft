@@ -92,7 +92,16 @@ namespace Realwirtschaft
         public bool FestWin, Campaigned;
         public int PartOf = -1, LastReissue = -1;
         public double LibIncome;
+
+        // seit 1.18.3: Projektansicht – Testvorführungen und Eingriffe während der Produktion
+        public List<TestScreen> Screens = new List<TestScreen>();
+        public List<string> Tweaks = new List<string>();  // schon genutzte Eingriffe
+        /// <summary>Flache Kopie für „Was wäre, wenn“ – Listen werden geteilt, also nur Zahlen ändern.</summary>
+        public Adaptation Shallow() => (Adaptation)MemberwiseClone();
     }
+
+    /// <summary>Ergebnis einer Testvorführung.</summary>
+    public class TestScreen { public int Week; public double Q, A, Err; public string Praise = "", Blame = ""; }
 
     public class GameReview
     {

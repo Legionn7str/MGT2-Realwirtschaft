@@ -213,10 +213,11 @@ namespace Realwirtschaft
         public static void Rebind(Adaptation a) => Bind(a);
 
         /// <summary>Qualitätsbeitrag des Teams (Kritik).</summary>
-        public static double TeamQ(Adaptation a, double fallback)
+        public static double TeamQ(Adaptation a, double fallback, List<Part> t = null)
         {
             double d = Tal(a.Director)?.Skill ?? fallback, w = Tal(a.Writer)?.Skill ?? fallback, s = Tal(a.Star)?.Skill ?? fallback;
-            return (d - 60) * 0.15 + (w - 60) * 0.12 + (s - 60) * 0.05;
+            return Part.Add(t, "dir", (d - 60) * 0.15, Loc.T($"Können {d:0}", $"skill {d:0}")) + Part.Add(t, "writer", (w - 60) * 0.12, Loc.T($"Können {w:0}", $"skill {w:0}"))
+                 + Part.Add(t, "cast", (s - 60) * 0.05);
         }
 
         /// <summary>Zugkraft des Stars an der Kasse.</summary>

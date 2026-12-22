@@ -568,7 +568,10 @@ Netflix Animation|3|2017|0|0.65|1.0
         /// <summary>Alles, was Kritik, Publikum und Reichweite eines Projekts bestimmt (seit 1.18 auch für die Prognose).</summary>
         public class Eval { public double Q, Aud, Sc, Reach, Mul, Sd; public bool Mism; }
 
-        public static Eval Evaluate(Adaptation a, double noiseQ, double noiseA)
+        /// <param name="tq">Aufschlüsselung der Kritik (seit 1.18.3): Jeder Posten wird beim Rechnen mitgeschrieben, damit Anzeige und Rechnung nie auseinanderlaufen.</param>
+        /// <param name="ta">dasselbe fürs Publikum</param>
+        /// <param name="tm">Faktoren für die Zuschauerzahl</param>
+        public static Eval Evaluate(Adaptation a, double noiseQ, double noiseA, List<Part> tq = null, List<Part> ta = null, List<Part> tm = null)
         {
             var e = new Eval();
             var ip = G.Game(a.IpGameId);
@@ -582,33 +585,43 @@ Netflix Animation|3|2017|0|0.65|1.0
             double fb = 48 + pq * 20;   // Können eines nicht besetzten Platzes
             int fid = a.Original && a.Src != 2 ? 1 : a.Fidelity < 0 ? 1 : a.Fidelity, tone = a.Tone < 0 ? 1 : a.Tone;
 
+            string fidWhy = a.Original && a.Src != 2 ? null : FidelityName(fid);   // ohne Vorlage gibt es nichts, dem man treu sein kann
+
             // --- Kritik
-            double q = (a.Original ? Cinema.BaseQuality(a) : EraQuality() + (FS?.Climate ?? 0) * 0.3 + (sc - 50) * 0.2) + pq * 18 - 9 + ctrl + (a.CoFinance > 0 ? 2 : 0) + Film.TeamQ(a, fb)
-                     + (fid == 0 ? -2 : fid == 2 ? 2 : 0) + (a.Own ? a.BudgetLevel * 1.5 - 1.5 + Cinema.ExtraQ(a) : 0) + a.QAdj;
-            if (a.Own && a.Genre >= 0 && q > 64) q = 64 + (q - 64) * 0.5;   // von gut zu herausragend ist es ein weiter Weg
-            q += noiseQ * e.Sd;
+            double q = (a.Original ? Cinema.BaseQuality(a, tq) : Part.Add(tq, "base", EraQuality()) + Part.Add(tq, "climate", (FS?.Climate ?? 0) * 0.3) + Part.Add(tq, "brand", (sc - 50) * 0.2, Loc.T($"Stärke {sc:0}", $"strength {sc:0}")))
+                     + Part.Add(tq, "base", 0.35 * 18 - 9) + Part.Add(tq, "rep", (pq - 0.35) * 18, Film.HasStudio && a.Own ? Loc.T($"Ruf {FS.Studio.Reputation:0} von 100", $"reputation {FS.Studio.Reputation:0} of 100") : null)
+                     + Part.Add(tq, "base", ctrl) + Part.Add(tq, "cofin", a.CoFinance > 0 ? 2 : 0) + Film.TeamQ(a, fb, tq)
+                     + Part.Add(tq, "fid", fid == 0 ? -2 : fid == 2 ? 2 : 0, fidWhy) + (a.Own ? Part.Add(tq, "size", a.BudgetLevel * 1.5, LevelName(a.BudgetLevel)) + Part.Add(tq, "base", -1.5) + Cinema.ExtraQ(a, tq) : 0) + Part.Add(tq, "shoot", a.QAdj);
+            if (a.Own && a.Genre >= 0 && q > 64) q += Part.Add(tq, "cap", (64 - q) * 0.5);   // von gut zu herausragend ist es ein weiter Weg
+            q += Part.Add(tq, "form", noiseQ * e.Sd);
             e.Mism = ToneMismatch(a, ip, out _);
-            if (e.Mism) q -= 3;
-            if (tone == 2 && ip && ip.usk >= 4) q += 2;
-            if (a.Season > 1 && a.Quality >= 0) q += (a.Quality - 60) * 0.3;
+            if (e.Mism) q += Part.Add(tq, "tone", -3, Loc.T("passt nicht zur Altersfreigabe des Spiels", "doesn't fit the game's age rating"));
+            if (tone == 2 && ip && ip.usk >= 4) q += Part.Add(tq, "tone", 2, Loc.T("hart, passt zum Spiel", "mature, fits the game"));
+            if (a.Season > 1 && a.Quality >= 0) q += Part.Add(tq, "season", (a.Quality - 60) * 0.3);
             e.Q = G.Clamp(q, 5, 98);
+            Part.Add(tq, "limit", e.Q - q);
 
             // --- Publikum
             var w = Film.Tal(a.Writer); var st = Film.Tal(a.Star);
-            double aud = e.Q + (fid == 0 ? -6 : fid == 2 ? 8 : 0) + (a.Original ? 0 : ((w?.FanLove ?? 50) - 50) * 0.1) + ((st?.Fame ?? 40) - 50) * 0.05 + (e.Mism ? -8 : 0)
-                       + (a.Own ? Cinema.ExtraA(a) : 0) + a.AAdj;
-            if (a.Own && a.Genre >= 0 && aud > 74) aud = 74 + (aud - 74) * 0.55;
-            aud += noiseA * 6;
+            double aud = Part.Add(ta, "crit", e.Q) + Part.Add(ta, "fid", fid == 0 ? -6 : fid == 2 ? 8 : 0, fidWhy) + (a.Original ? 0 : Part.Add(ta, "fanlove", ((w?.FanLove ?? 50) - 50) * 0.1, w == null ? null : Loc.T($"{w.Name}: Vorlagentreue {w.FanLove:0}", $"{w.Name}: respect for source {w.FanLove:0}")))
+                       + Part.Add(ta, "fame", ((st?.Fame ?? 40) - 50) * 0.05, st == null ? Loc.T("kein bekannter Name", "no known name") : Loc.T($"{st.Name}: bekannt {st.Fame:0}", $"{st.Name}: fame {st.Fame:0}")) + Part.Add(ta, "tone", e.Mism ? -8 : 0, !e.Mism ? null : Loc.T("passt nicht zur Altersfreigabe des Spiels", "doesn't fit the game's age rating"))
+                       + (a.Own ? Cinema.ExtraA(a, ta) : 0) + Part.Add(ta, "shoot", a.AAdj);
+            if (a.Own && a.Genre >= 0 && aud > 74) aud += Part.Add(ta, "cap", (74 - aud) * 0.45);
+            aud += Part.Add(ta, "form", noiseA * 6);
             e.Aud = G.Clamp(aud, 5, 98);
+            Part.Add(ta, "limit", e.Aud - aud);
 
             // --- Reichweite
             var u = Film.Uni(a.UniverseId);
-            e.Mul = Film.StarPull(a) * (fid == 0 ? 1.1 : fid == 2 ? 0.92 : 1.0)
-                       * (tone == 0 ? (!ip || ip.usk <= 2 ? 1.12 : 0.95) : tone == 2 ? (ip && ip.usk >= 4 ? 0.85 : 0.75) : 1.0)
-                       * Film.UniverseFactor(u) * (a.TieInGameId >= 0 ? 1.05 : 1) * (a.Campaign ? 1.1 : 1) * (a.IpGameId2 >= 0 ? 1.25 : 1) * (1 + a.Hype / 100.0)
-                       * (a.Own ? Cinema.ReachMul(a) : 1);
+            e.Mul = Part.Mul(tm, "cast", Film.StarPull(a)) * Part.Mul(tm, "fid", fid == 0 ? 1.1 : fid == 2 ? 0.92 : 1.0, FidelityName(fid))
+                       * Part.Mul(tm, "tone", tone == 0 ? (!ip || ip.usk <= 2 ? 1.12 : 0.95) : tone == 2 ? (ip && ip.usk >= 4 ? 0.85 : 0.75) : 1.0, ToneName(tone))
+                       * Part.Mul(tm, "uni", Film.UniverseFactor(u), u?.Name) * (a.TieInGameId >= 0 ? 1.05 : 1) * (a.Campaign ? 1.1 : 1) * Part.Mul(tm, "team", a.IpGameId2 >= 0 ? 1.25 : 1) * (1 + a.Hype / 100.0)
+                       * (a.Own ? Cinema.ReachMul(a, tm) : 1);
             return e;
         }
+
+        /// <summary>Wer eine eigene Staffel kauft: der stärkste Sender oder Dienst des Jahres.</summary>
+        public static Partner SeriesBuyer(int format) => PartnersFor(format).OrderByDescending(x => x.Reach + x.Q).FirstOrDefault();
 
         /// <summary>Was ein Sender oder Dienst für eine eigene Staffel zahlt.</summary>
         public static double SeriesLicence(Adaptation a, double audience, double reach) => a.Budget * (0.75 + audience / 100.0 * 0.85) * (0.8 + reach * 0.3) * StreamingWar(a.Format);
@@ -666,7 +679,7 @@ Netflix Animation|3|2017|0|0.65|1.0
             else
             {
                 if (a.Own) OwnCost(a, a.Budget * 0.3, "film.budget");
-                var seller = a.Own ? PartnersFor(a.Format).OrderByDescending(x => x.Reach + x.Q).FirstOrDefault() : p;
+                var seller = a.Own ? SeriesBuyer(a.Format) : p;
                 var outlet = a.Own ? Cinema.OutletFor(a) : null;
                 if (outlet != null) { a.SoldTo = outlet.Name; reach = Math.Max(reach, Cinema.OutletReach(outlet)); seller = null; }
                 else if (a.Own) { a.SoldTo = seller?.Name ?? "HBO"; reach = Math.Max(reach, seller?.Reach ?? 0.6); }
@@ -757,6 +770,8 @@ Netflix Animation|3|2017|0|0.65|1.0
         }
 
         public static double HomeVideoFactor(int y) => y < 1985 ? 0.3 : y < 1998 ? 0.7 : y < 2009 ? 0.8 : y < 2015 ? 0.45 : y < 2020 ? 0.25 : 0.15;
+        public static double PayTvFactor(int y) => y >= 2019 ? 0.2 : y >= 2012 ? 0.12 : 0.1;
+        public const double FreeTvFactor = 0.07;
         public static string WindowName(int w)
         {
             int y = G.Year;
@@ -775,8 +790,8 @@ Netflix Animation|3|2017|0|0.65|1.0
             if (a.InRun || a.Window >= 4 || a.NextWindowWeek < 0 || G.Now < a.NextWindowWeek) return;
             a.Window++;
             double rev = a.Window == 1 ? a.Gross * HomeVideoFactor(G.Year) * (a.Cult ? 2.5 : 1)
-                       : a.Window == 2 ? a.Gross * (G.Year >= 2019 ? 0.2 : G.Year >= 2012 ? 0.12 : 0.1)
-                       : a.Gross * 0.07;
+                       : a.Window == 2 ? a.Gross * PayTvFactor(G.Year)
+                       : a.Gross * FreeTvFactor;
             double mine = a.Own ? rev * AncShare * (a.Foreign ? 0.97 : 1 - a.Royalty) : rev * a.Backend + rev * 0.5 * a.CoFinance;
             if (a.Own && a.Window == 2)
             {

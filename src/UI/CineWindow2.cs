@@ -13,6 +13,12 @@ namespace Realwirtschaft.UI
 
         void ProdTab(RectTransform body)
         {
+            if (_proj >= 0)
+            {
+                var pa = Adaptations.Get(_proj);
+                if (pa != null && pa.Own && pa.Status == 1) { ProjView(body, pa); return; }
+                _proj = -1;      // erschienen oder eingestellt: zurück zur Liste
+            }
             UiKit.Scroll(body, out var c, 4);
             var prod = M.Adaptations.Where(a => a.Own && a.Status == 1).OrderBy(a => a.ReleaseWeek).ToList();
             UiKit.Header(c, Loc.T($"In Arbeit ({prod.Count})", $"In the works ({prod.Count})"), "iconMoCap1");
@@ -25,21 +31,12 @@ namespace Realwirtschaft.UI
                 double p = Cinema.Progress(a);
                 UiKit.Bar(r, (float)p, new Color(0.35f, 0.65f, 0.95f), Cinema.PhaseName(p), 190, 20);
                 UiKit.Label(r, Loc.T($"Start {G.MonthYear(a.ReleaseWeek)}", $"Release {G.MonthYear(a.ReleaseWeek)}") + "\n" + Tbl.Gray(Loc.T($"noch {Math.Max(0, a.ReleaseWeek - G.Now)} Wochen", $"{Math.Max(0, a.ReleaseWeek - G.Now)} weeks left")), 13, 140);
-                UiKit.Label(r, Tbl.Gray(Adaptations.TeamLine(a)), 12, -1);
-                var act = UiKit.HBox(c, 32, 8);
-                UiKit.Label(act, "", 12, 12);
-                ProjectActions(act, a);
-                if (a.Fest != "") UiKit.Label(act, Tbl.Green(Loc.T("eingereicht: ", "submitted: ") + (Cinema.Fests.FirstOrDefault(f => f.Key == a.Fest)?.Name ?? a.Fest)), 13, 200);
-                else
-                {
-                    var fests = Cinema.FestsFor(a).ToList();
-                    if (fests.Count > 0)
-                    {
-                        var opts = new List<string> { Loc.T("Festival …", "Festival …") };
-                        opts.AddRange(fests.Select(f => $"{f.Name} ({G.MonthYear(Cinema.FestWeek(f))}, {G.MoneyShort(Cinema.FestCost(f))})"));
-                        UiKit.Dropdown(act, opts, 0, v => { if (v > 0) Result(Cinema.Submit(a, fests[v - 1]), Loc.T("Film eingereicht.", "Film submitted.")); }, 260);
-                    }
-                }
+                var f = Cinema.PredictRun(a);
+                UiKit.Label(r, Loc.T($"Kritik {f.QLow:0}–{f.QHigh:0} %\n", $"Critics {f.QLow:0}–{f.QHigh:0}%\n") + G.Colored(G.MoneyShort(f.PLow), f.PLow) + Tbl.Gray(" … ") + G.Colored(G.MoneyShort(f.PHigh), f.PHigh), 13, 200);
+                string hint = Waiting(a) ? Tbl.Red(Loc.T("Entscheidung wartet", "decision pending")) : Cinema.CanTest(a, out _) && a.Screens.Count == 0 ? Tbl.Green(Loc.T("Testvorführung möglich", "test screening possible")) : a.Fest != "" ? Tbl.Green(Loc.T("beim Festival eingereicht", "submitted to a festival")) : "";
+                UiKit.Label(r, hint, 12, -1);
+                int id = a.Id;
+                UiKit.Button(r, Loc.T("Projekt öffnen", "Open project"), () => { _proj = id; Rebuild(); }, 150, 34, Loc.T("Stand, Erwartung mit allen Gründen, Testvorführungen und alles, was du noch ändern kannst.", "Status, outlook with all reasons, test screenings and everything you can still change."));
             }
 
             var run = M.Adaptations.Where(a => a.Own && a.Status == 2 && a.InRun).ToList();

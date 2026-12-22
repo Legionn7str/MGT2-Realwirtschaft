@@ -196,7 +196,9 @@ namespace Realwirtschaft.UI
         // ------------------------------------------------------------ Aktionen eines laufenden Projekts
         protected static string Tip(Adaptation a) => string.Join("\n", a.Log.AsEnumerable().Reverse().Take(10));
 
-        protected void ProjectActions(Transform act, Adaptation a)
+        protected void ProjectActions(Transform act, Adaptation a) { DateAction(act, a); CampaignAction(act, a); TieInAction(act, a); }
+
+        protected void DateAction(Transform act, Adaptation a)
         {
             if (Adaptations.CanReschedule(a))
             {
@@ -212,10 +214,18 @@ namespace Realwirtschaft.UI
                 }
                 UiKit.Dropdown(act, opts, 0, v => { if (v > 0) Result(Adaptations.Reschedule(a, modes[v - 1]), Loc.T("Starttermin verschoben.", "Release moved.")); }, 330);
             }
+        }
+
+        protected void CampaignAction(Transform act, Adaptation a)
+        {
             if (!a.Campaign && Adaptations.CampaignFits(a))
                 UiKit.Button(act, Loc.T($"Begleitkampagne ({G.MoneyShort(Adaptations.CampaignCost(a))})", $"Tie-in campaign ({G.MoneyShort(Adaptations.CampaignCost(a))})"), () => Result(Adaptations.StartCampaign(a), Loc.T("Kampagne gebucht.", "Campaign booked.")), 250, 30,
                     Loc.T("Aktionen mit deinen Spielen, Trailer im Spiel, Handel: mehr Zuschauer und ein stärkerer Schub für alle Spiele der Marke.", "Promotions with your games, in-game trailers, retail: more viewers and a stronger boost for all games of the brand."));
             else if (a.Campaign) UiKit.Label(act, Tbl.Green(Loc.T("Kampagne gebucht", "campaign booked")), 13, 140);
+        }
+
+        protected void TieInAction(Transform act, Adaptation a)
+        {
             if (a.TieInGameId < 0 && !a.Foreign)
             {
                 var games = Adaptations.TieInCandidates(a).ToList();

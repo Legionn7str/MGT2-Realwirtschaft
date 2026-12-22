@@ -716,17 +716,18 @@ namespace Realwirtschaft
 
         // ===================================================================== Qualität und Reichweite
         /// <summary>Grundniveau von Filmen ohne Spielvorlage: Drehbuch und Genre entscheiden.</summary>
-        public static double BaseQuality(Adaptation a)
+        public static double BaseQuality(Adaptation a, List<Part> t = null)
         {
-            double b = 34.5;
-            if (a.Src == 1) b += (a.Script - 50) * 0.24;
+            double b = Part.Add(t, "base", 34.5);
+            if (a.Src == 1) b += Part.Add(t, "script", (a.Script - 50) * 0.24, Loc.T($"Qualität {a.Script:0}", $"quality {a.Script:0}"));
             else if (a.Src == 2)
             {
                 var p = RealFilms.FindProp(a.PropKey);
-                b += p == null ? 0 : p.Kind == 0 ? (G.YearF < 2000 ? -4 : 1) : p.Kind == 2 || p.Kind == 5 ? 4 : p.Kind == 6 ? 3 : p.Kind == 3 || p.Kind == 4 ? -3 : 0;
+                b += Part.Add(t, "prop", p == null ? 0 : p.Kind == 0 ? (G.YearF < 2000 ? -4 : 1) : p.Kind == 2 || p.Kind == 5 ? 4 : p.Kind == 6 ? 3 : p.Kind == 3 || p.Kind == 4 ? -3 : 0,
+                    p == null ? null : p.Kind == 0 && G.YearF < 2000 ? Loc.T("Comics nimmt die Kritik vor 2000 nicht ernst", "critics don't take comics seriously before 2000") : RealFilms.KindName(p.Kind));
             }
-            else if (a.Src == 3) { var br = Brand(a.BrandId); b += br == null ? 0 : -1.5 - Wear(br) * 0.3; }   // Fortsetzungen haben es schwerer
-            return b + Gen(a.Genre).Critic;
+            else if (a.Src == 3) { var br = Brand(a.BrandId); if (br != null) b += Part.Add(t, "sequel", -1.5 - Wear(br) * 0.3, Loc.T($"{br.Entries} Film(e) bisher", $"{br.Entries} film(s) so far") + (Wear(br) >= 5 ? Loc.T(", nutzt sich ab", ", wearing out") : "")); }   // Fortsetzungen haben es schwerer
+            return b + Part.Add(t, "genre", Gen(a.Genre).Critic, GenreName(a.Genre));
         }
 
         /// <summary>Streuung des Ergebnisses: gute Produzenten und ein erfahrener Chef machen Filme berechenbarer.</summary>
@@ -759,81 +760,84 @@ namespace Realwirtschaft
             return Count(p, 0) < 2 ? "–" : c >= 1.2 ? Loc.T("knistert", "sparks fly") : c >= 0.2 ? Loc.T("stimmt", "good") : c > -0.8 ? Loc.T("neutral", "neutral") : Loc.T("schwierig", "difficult");
         }
 
-        public static double ExtraQ(Adaptation a)
+        static string FitText(double fit) => fit > 0 ? Loc.T("passt zum Genre", "fits the genre") : fit < 0 ? Loc.T("fremdes Fach", "off genre") : null;
+
+        public static double ExtraQ(Adaptation a, List<Part> t = null)
         {
-            if (a.Genre < 0) return BossQ(a);
+            if (a.Genre < 0) return BossQ(a, t);
             bool anim = a.Format == 1 || a.Format == 3;
-            double q = a.Original ? 0 : -10;   // Spielmarken: der alte Fluch bleibt, bis die Zeiten besser werden
+            double q = a.Original ? 0 : Part.Add(t, "base", -10);   // Spielmarken: der alte Fluch bleibt, bis die Zeiten besser werden
             if (a.Cast.Count > 0)
             {
                 double w = 0, s = 0;
                 foreach (var c in a.Cast) { double k = c.Kind == 0 ? 1 : c.Kind == 1 ? 0.45 : 0.05; w += k; s += k * (Film.Tal(c.Id)?.Skill ?? 50); }
-                q += (s / w - 60) * 0.07 + Math.Min(2, a.Cast.Count(c => c.Kind == 1) * 0.25);
+                q += Part.Add(t, "cast", (s / w - 60) * 0.07, Loc.T($"Können im Schnitt {s / w:0}", $"average skill {s / w:0}")) + Part.Add(t, "cast", Math.Min(2, a.Cast.Count(c => c.Kind == 1) * 0.25));
                 var leads = a.Cast.Where(c => c.Kind == 0).ToList();
-                if (leads.Count > 0) q += leads.Average(c => Fit(c.Id, a.Genre, anim)) * 1.5;
-                q += Chemistry(a);
+                if (leads.Count > 0) { double lf = leads.Average(c => Fit(c.Id, a.Genre, anim)); q += Part.Add(t, "cast", lf * 1.5, FitText(lf)); }
+                q += Part.Add(t, "chem", Chemistry(a));
             }
-            else if (!anim) q -= 2;
+            else if (!anim) q += Part.Add(t, "cast", -2, Loc.T("niemand besetzt", "nobody cast"));
             double fd = Fit(a.Director, a.Genre, anim);
             if (anim && !Film.TagsOf(Film.Tal(a.Director)).Contains("V")) fd = -1.2;            // Animation ist ein eigenes Handwerk
-            q += fd * 2.5 + Fit(a.Writer, a.Genre, anim) * 1.5;
-            var m = Film.Tal(a.Composer); q += m != null ? (m.Skill - 55) * 0.05 + Fit(a.Composer, a.Genre, anim) * 0.5 : -1;
-            var p = Film.Tal(a.Producer); if (p != null) q += (p.Skill - 55) * 0.05 + Fit(a.Producer, a.Genre, anim) * 0.5;
+            q += Part.Add(t, "dir", fd * 2.5, fd < -1 ? Loc.T("kann keine Animation", "no animation experience") : FitText(fd));
+            { double fw = Fit(a.Writer, a.Genre, anim); q += Part.Add(t, "writer", fw * 1.5, FitText(fw)); }
+            var m = Film.Tal(a.Composer); q += m != null ? Part.Add(t, "music", (m.Skill - 55) * 0.05 + Fit(a.Composer, a.Genre, anim) * 0.5, Loc.T($"{m.Name}, Können {m.Skill:0}", $"{m.Name}, skill {m.Skill:0}")) : Part.Add(t, "music", -1, Loc.T("niemand besetzt", "nobody assigned"));
+            var p = Film.Tal(a.Producer); q += p != null ? Part.Add(t, "prod", (p.Skill - 55) * 0.05 + Fit(a.Producer, a.Genre, anim) * 0.5, Loc.T($"{p.Name}, Können {p.Skill:0}", $"{p.Name}, skill {p.Skill:0}")) : Part.Add(t, "prod", 0, Loc.T("niemand besetzt", "nobody assigned"));
             if (anim)
             {
-                q += C.Anim * 1.2 + C.AnimXp * 0.05;
-                var h = Film.Tal(C.AnimHead); if (h != null && C.Anim > 0) q += (h.Skill - 55) * 0.05;
-                if (a.Style >= 3) q += EngineTech() * 2;
+                q += Part.Add(t, "dept", C.Anim * 1.2 + C.AnimXp * 0.05, C.Anim > 0 ? Loc.T($"Animation Stufe {C.Anim}, Erfahrung {C.AnimXp:0}", $"animation level {C.Anim}, experience {C.AnimXp:0}") : Loc.T("keine Animationsabteilung", "no animation department"));
+                var h = Film.Tal(C.AnimHead); if (h != null && C.Anim > 0) q += Part.Add(t, "dept", (h.Skill - 55) * 0.05, Loc.T($"Leitung {h.Name}", $"led by {h.Name}"));
+                if (a.Style >= 3) q += Part.Add(t, "dept", EngineTech() * 2, Loc.T("eigene Engine", "own engine"));
             }
             else
             {
                 var l = Locs[G.Clamp(a.Loc, 0, Locs.Length - 1)];
-                q += l.Q + (l.Good.Contains(a.Genre) ? 1.5 : 0);
-                if (UsesVfx(a.Genre)) q += C.Vfx * 1.0 + C.VfxXp * 0.03;
+                q += Part.Add(t, "loc", l.Q + (l.Good.Contains(a.Genre) ? 1.5 : 0), LocName(a.Loc) + (l.Good.Contains(a.Genre) ? ", " + FitText(1) : ""));
+                if (UsesVfx(a.Genre)) q += Part.Add(t, "dept", C.Vfx * 1.0 + C.VfxXp * 0.03, C.Vfx > 0 ? Loc.T($"Effekte Stufe {C.Vfx}, Erfahrung {C.VfxXp:0}", $"effects level {C.Vfx}, experience {C.VfxXp:0}") : Loc.T("kein Effektstudio", "no effects studio"));
             }
-            return q + BossQ(a);
+            return q + BossQ(a, t);
         }
 
-        static double BossQ(Adaptation a)
+        static double BossQ(Adaptation a, List<Part> t = null)
         {
-            var b = BossT(); if (b == null) return 0;
-            return G.Clamp((b.Skill - 55) * 0.06, 0, 2.6) + (a.Genre >= 0 && Fit(C.Boss.TalentId, a.Genre, a.Format == 1 || a.Format == 3) > 0 ? 1 : 0);
+            var b = BossT(); if (b == null) return Part.Add(t, "boss", 0, Loc.T("kein Studiochef", "no studio head"));
+            return Part.Add(t, "boss", G.Clamp((b.Skill - 55) * 0.06, 0, 2.6) + (a.Genre >= 0 && Fit(C.Boss.TalentId, a.Genre, a.Format == 1 || a.Format == 3) > 0 ? 1 : 0), Loc.T($"{b.Name}, Können {b.Skill:0}", $"{b.Name}, skill {b.Skill:0}"));
         }
 
-        public static double ExtraA(Adaptation a)
+        public static double ExtraA(Adaptation a, List<Part> t = null)
         {
             if (a.Genre < 0) return 0;
             double r = 0;
-            if (a.Genre == 5 || a.Genre == 11 || a.Genre == 4 || a.Genre == 0) r += 3;     // Publikumsgenres
-            if (a.Genre == 6 || a.Genre == 13) r -= 1;
-            if (a.Src == 1) r += ((Script(a.ScriptId)?.Commercial ?? 50) - 50) * 0.06;
-            r += Chemistry(a);
+            if (a.Genre == 5 || a.Genre == 11 || a.Genre == 4 || a.Genre == 0) r += Part.Add(t, "genre", 3, GenreName(a.Genre));     // Publikumsgenres
+            if (a.Genre == 6 || a.Genre == 13) r += Part.Add(t, "genre", -1, GenreName(a.Genre));
+            if (a.Src == 1) { double cm = Script(a.ScriptId)?.Commercial ?? 50; r += Part.Add(t, "script", (cm - 50) * 0.06, Loc.T($"Publikumsnähe {cm:0}", $"audience appeal {cm:0}")); }
+            r += Part.Add(t, "chem", Chemistry(a));
             var b = Brand(a.BrandId);
-            if (b != null && b.Entries > 0 && a.Src != 1) r += Returning(a, b) >= 0.5 ? 4 : b.Stars.Count > 0 ? -5 : 0;
-            if (a.TeamUp != null && a.TeamUp.Count > 0) r += 2;
-            var m = Film.Tal(a.Composer); if (m != null) r += (m.Fame - 50) * 0.03;
+            if (b != null && b.Entries > 0 && a.Src != 1) { bool back = Returning(a, b) >= 0.5; r += Part.Add(t, "return", back ? 4 : b.Stars.Count > 0 ? -5 : 0, back ? Loc.T("ist wieder dabei", "is back") : Loc.T("wurde umbesetzt", "was recast")); }
+            if (a.TeamUp != null && a.TeamUp.Count > 0) r += Part.Add(t, "team", 2);
+            var m = Film.Tal(a.Composer); if (m != null) r += Part.Add(t, "music", (m.Fame - 50) * 0.03, Loc.T($"{m.Name}: bekannt {m.Fame:0}", $"{m.Name}: fame {m.Fame:0}"));
             return r;
         }
 
         /// <summary>Anteil der Stammbesetzung, der wieder dabei ist (Umbesetzungen ärgern Fans).</summary>
         static double Returning(Adaptation a, FilmBrand b) => b.Stars.Count == 0 ? 1 : b.Stars.Count(id => a.Cast.Any(c => c.Id == id)) / (double)b.Stars.Count;
 
-        public static double ReachMul(Adaptation a)
+        public static double ReachMul(Adaptation a, List<Part> t = null)
         {
-            double r = MktReach[G.Clamp(a.Mkt, 0, 4)];
+            double r = Part.Mul(t, "mkt", MktReach[G.Clamp(a.Mkt, 0, 4)], MktName(a.Mkt));
             if (a.Genre < 0) return r;
             var g = Gen(a.Genre);
-            r *= g.Mult * GenrePop(a.Genre) * 0.71 * (a.BudgetLevel == 0 ? 1.35 : a.BudgetLevel == 1 ? 1.12 : 1);   // kleine Filme holen im Verhältnis zum Budget mehr heraus
-            if (a.Premium) r *= UsesVfx(a.Genre) || a.Format == 1 ? 1.10 : 1.02;
+            r *= Part.Mul(t, "genre", g.Mult * GenrePop(a.Genre), GenreName(a.Genre)) * 0.71 * (a.BudgetLevel == 0 ? 1.35 : a.BudgetLevel == 1 ? 1.12 : 1);   // kleine Filme holen im Verhältnis zum Budget mehr heraus
+            if (a.Premium) r *= Part.Mul(t, "premium", UsesVfx(a.Genre) || a.Format == 1 ? 1.10 : 1.02, PremiumName());
             if (a.Format == 1 || a.Format == 3)
             {
-                r *= Lerp(Styles[G.Clamp(a.Style, 0, Styles.Length - 1)].Pop, G.YearF);
-                if (a.Style == 3 && G.Year <= 1996 && !Adaptations.All.Any(x => x != a && x.Status == 2 && x.Style == 3 && x.Format == 1)) r *= 1.2;   // eine der ersten ihrer Art
+                r *= Part.Mul(t, "style", Lerp(Styles[G.Clamp(a.Style, 0, Styles.Length - 1)].Pop, G.YearF), StyleName(a.Style));
+                if (a.Style == 3 && G.Year <= 1996 && !Adaptations.All.Any(x => x != a && x.Status == 2 && x.Style == 3 && x.Format == 1)) r *= Part.Mul(t, "style", 1.2, Loc.T("eine der ersten ihrer Art", "one of the first of its kind"));   // eine der ersten ihrer Art
             }
-            r *= 1 + TeamBonus(a);
+            r *= Part.Mul(t, "team", 1 + TeamBonus(a));
             if (a.FestWin) r *= 1.08;
-            r *= 1 + C.Dist * 0.05;
-            return r * RegionShares(a).Sum();
+            r *= Part.Mul(t, "dist", 1 + C.Dist * 0.05, Loc.T($"Verleih Stufe {C.Dist}", $"distribution level {C.Dist}"));
+            return r * Part.Mul(t, "regions", RegionShares(a).Sum());
         }
 
         /// <summary>Avengers-Prinzip: Jede Figur mit eigenem Film zieht deutlich mehr Zuschauer in den Teamfilm als eine unbekannte.</summary>
@@ -849,42 +853,6 @@ namespace Realwirtschaft
 
         /// <summary>Tagesform einmal würfeln – damit Testvorführungen und Festivals etwas verraten können.</summary>
         public static void Roll(Adaptation a) { if (a.Rolled) return; a.Rolled = true; a.NoiseQ = G.Clamp(G.Gauss(), -2.4, 2.4); a.NoiseA = G.Clamp(G.Gauss(), -2.4, 2.4); }
-
-        // ===================================================================== Prognose
-        public class Forecast { public double QLow, QHigh, ALow, AHigh, GLow, GMid, GHigh, PLow, PMid, PHigh, Cost, Pull; }
-
-        static double MidMultiple(double s)
-        {
-            double[] x = { 20, 45, 65, 82, 95 }, y = { 0.6, 1.6, 2.9, 4.6, 6.8 };
-            if (s <= x[0]) return y[0];
-            for (int i = 1; i < x.Length; i++) if (s <= x[i]) return y[i - 1] + (y[i] - y[i - 1]) * (s - x[i - 1]) / (x[i] - x[i - 1]);
-            return y[4];
-        }
-
-        public static Forecast Predict(FilmPackage p)
-        {
-            var a = Make(p);
-            var f = new Forecast { Cost = Total(p) };
-            f.Pull = Film.StarPull(a);
-            double part;
-            { SplitRegions(a); part = a.Rent > 0 ? a.Rent : 0.45; }
-            for (int i = 0; i < 3; i++)
-            {
-                double z = i == 0 ? -0.9 : i == 1 ? 0 : 0.9;
-                var e = Adaptations.Evaluate(a, z, z * 0.5);
-                double score = 0.55 * e.Q + 0.45 * e.Aud, g, inc;
-                if (p.Format <= 1)
-                {
-                    g = Adaptations.GrossFor(a, e, MidMultiple(score), G.Now + 80) / Adaptations.ReleaseSeason(G.Now + 80) * (i == 0 ? 0.70 : i == 2 ? 1.12 : 0.90);   // übliche Konkurrenz am Starttermin ist eingerechnet
-                    inc = g * (part - a.Royalty) + g * (Adaptations.HomeVideoFactor(G.Year) + 0.17) * Adaptations.AncShare * (1 - a.Royalty);
-                    if (p.TwoParts) { inc *= 2; g *= 2; }
-                }
-                else { g = 0; inc = Adaptations.SeriesLicence(a, e.Aud, e.Reach) + a.Budget * 0.15 * (0.5 + e.Aud / 100.0); }
-                double pr = inc * (1 - a.CoShare) - f.Cost;
-                if (i == 0) { f.QLow = e.Q; f.ALow = e.Aud; f.GLow = g; f.PLow = pr; } else if (i == 1) { f.GMid = g; f.PMid = pr; } else { f.QHigh = e.Q; f.AHigh = e.Aud; f.GHigh = g; f.PHigh = pr; }
-            }
-            return f;
-        }
 
         /// <summary>Spanne für eine laufende Produktion (Testvorführung, Tagebuch).</summary>
         public static double TrueScore(Adaptation a) { Roll(a); var e = Adaptations.Evaluate(a, a.NoiseQ, a.NoiseA); return 0.55 * e.Q + 0.45 * e.Aud; }

@@ -12,7 +12,7 @@ namespace Realwirtschaft
     {
         public const string GUID = "de.mgt2.realwirtschaft";
         public const string NAME = "Realwirtschaft";
-        public const string VERSION = "1.18.2";
+        public const string VERSION = "1.18.3";
 
         public static Plugin I;
         public static BepInEx.Logging.ManualLogSource Log;

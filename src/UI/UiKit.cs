@@ -257,7 +257,10 @@ namespace Realwirtschaft.UI
             if (string.IsNullOrEmpty(text)) return;
             var tt = go.GetComponent<tooltip>() ?? go.AddComponent<tooltip>();
             tt.textID = -1; tt.textArray = ""; tt.c = text;
-            var g = go.GetComponent<Graphic>(); if (g) g.raycastTarget = true;
+            var g = go.GetComponent<Graphic>();
+            // Reine Layout-Zeilen haben keine Fläche, die die Maus treffen kann – ohne diese unsichtbare erschien ihr Hinweis nie (bis 1.18.2)
+            if (!g) { var img = go.AddComponent<Image>(); img.color = new Color(1, 1, 1, 0.01f); g = img; }
+            g.raycastTarget = true;
         }
 
         static void SetText(GameObject go, string text)
