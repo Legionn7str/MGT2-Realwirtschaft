@@ -198,7 +198,7 @@ namespace Realwirtschaft
             if (t.Game == null) { l.Add(p.myID); return null; }
 
             int cost = Cost(p);
-            if (!G.CanPay(cost)) return Loc.T("Nicht genug Geld für das Devkit-Entgelt (", "Not enough money for the devkit fee (") + G.Money0(cost) + ").";
+            if (!G.CanSpend(cost)) return Loc.T("Nicht genug Geld für das Devkit-Entgelt (", "Not enough money for the devkit fee (") + G.Money0(cost) + ").";
             float before = Factor(t.Game);
             G.PayGame(cost, 10, "platform.extra");
             t.Game.costs_entwicklung += cost;

@@ -56,7 +56,7 @@ namespace Realwirtschaft
             if (!Outsource.HasCapacity(v)) return Loc.T("Das Callcenter ist ausgelastet.", "The call centre is fully booked.");
             double cpc = CostPerCall(v, model);
             double first = capacity * cpc * 0.6 * 4;
-            if (!G.CanPay(first)) return Loc.T("Nicht genug Geld für den ersten Monat.", "Not enough money for the first month.");
+            if (!G.CanSpend(first)) return Loc.T("Nicht genug Geld für den ersten Monat.", "Not enough money for the first month.");
             var s = new ServiceContract
             {
                 Id = O.NextServiceId++, VendorId = v.Id, Kind = KSupport, Model = model, Capacity = capacity, Price = cpc,
@@ -160,7 +160,7 @@ namespace Realwirtschaft
             if (Active(KMarketing).Any(x => x.GameId == g.myID)) return Loc.T("Für dieses Spiel arbeitet schon eine Agentur.", "An agency is already working on this game.");
             if (g.hype >= CampaignMax(k) + MaxBonus(v)) return Loc.T("Das Spiel hat den Höchst-Hype dieser Kampagne schon erreicht.", "The game has already reached this campaign's hype cap.");
             double price = CampaignQuote(v, k);
-            if (!G.CanPay(price * 0.5)) return Loc.T("Nicht genug Geld für die Anzahlung.", "Not enough money for the down payment.");
+            if (!G.CanSpend(price * 0.5)) return Loc.T("Nicht genug Geld für die Anzahlung.", "Not enough money for the down payment.");
             var s = new ServiceContract
             {
                 Id = O.NextServiceId++, VendorId = v.Id, Kind = KMarketing, Model = retainer ? 1 : 0, GameId = g.myID, Campaign = k,
@@ -198,7 +198,7 @@ namespace Realwirtschaft
                 if (s.WeeksLeft < 0) return;
                 if (!goOn) { End(s, Loc.T("Dauerbetreuung beendet", "Retainer finished")); return; }
                 double q = CampaignQuote(v, k);
-                if (g.hype >= cap - CampaignHype(k) * 0.5 || !G.CanPay(q * 0.5)) { s.WeeksLeft = -4; return; }
+                if (g.hype >= cap - CampaignHype(k) * 0.5 || !G.CanSpend(q * 0.5, true)) { s.WeeksLeft = -4; return; }
                 s.Price = q;
                 s.WeeksTotal = CampaignWeeks(k) + (G.Chance(1 - v.Reliability) ? 1 : 0);
                 s.WeeksLeft = s.WeeksTotal;

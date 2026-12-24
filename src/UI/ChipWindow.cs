@@ -65,6 +65,16 @@ namespace Realwirtschaft.UI
             UiKit.BigButton(body, Loc.T("Halbleitersparte gründen", "Found semiconductor division"), "iconHardwareCPU", () => Result(Chips.Found(_divName), Loc.T("Sparte gegründet.", "Division founded.")), 340, 40);
         }
 
+        /// <summary>Konto im Minus: Was geht trotzdem noch, und wie lange?</summary>
+        static void Overdrawn(Transform parent)
+        {
+            if (G.Money >= 0 || G.UnlimitedMoney) return;
+            double room = Math.Max(0, G.Room), left = Math.Max(0, Bank.CurrentLimit() - G.M.kredit); int m = G.MonthsToBankruptcy;
+            var b = UiKit.Panel(parent, room > 0 ? Yellow : Red, 10);
+            UiKit.Para(b, "<b>" + Loc.T($"Dein Konto ist mit {G.MoneyShort(-G.Money)} im Minus.", $"Your account is overdrawn by {G.MoneyShort(-G.Money)}.") + "</b> " + (room > 0 ? Loc.T($"Du kannst trotzdem entwickeln: Aus deinem Kreditrahmen sind noch {G.MoneyShort(room)} frei. Budgets werden Woche für Woche bezahlt.", $"You can still develop: {G.MoneyShort(room)} of your credit line is still available. Budgets are paid week by week.") : Loc.T("Dein Kreditrahmen ist ausgeschöpft. Neue Budgets gehen erst wieder, wenn Geld hereinkommt.", "Your credit line is used up. New budgets are only possible once money comes in.")), 13);
+            if (m >= 0) UiKit.Para(b, Tbl.Red(Loc.T($"Bleibt das Konto noch {m} Monate im Minus, ist die Firma pleite.", $"If the account stays negative for {m} more months, the company is bankrupt.")) + (left + G.Money > 0 ? " " + Loc.T("Unter Finanzen → Bank kannst du den Kontokorrent abrufen. Dann bist du wieder im Plus und der Zähler stoppt, kostet aber Zinsen.", "Under Finance → Bank you can draw on the overdraft. Then you are back in the black and the countdown stops, but it costs interest.") : ""), 12);
+        }
+
         /// <summary>Der Weg eines Chips in vier Bildern.</summary>
         static void Steps(Transform parent)
         {
@@ -81,6 +91,7 @@ namespace Realwirtschaft.UI
         {
             var cols = UiKit.HBox(body, -1, 16); UiKit.LE(cols, -1, -1, 1, 1);
             var l = UiKit.ScrollCol(cols, 660, 0); var r = UiKit.ScrollCol(cols);
+            Overdrawn(r);
             var books = Chips.Books(); string verdict = Chips.Verdict(out int light);
             var box = UiKit.Panel(l, LightColor(light), 12);
             UiKit.Para(box, "<b>" + verdict + "</b>", 15);

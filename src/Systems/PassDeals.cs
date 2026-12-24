@@ -106,7 +106,7 @@ namespace Realwirtschaft
                 var pub = G.Pub(g.publisherID); if (pub) pub.relation = Mathf.Clamp(pub.relation - 2, 0, 100);
                 return Loc.T("Der Publisher lehnt dein Angebot ab.", "The publisher declines your offer.");
             }
-            if (model == OneTime && !G.CanPay(offeredPrice)) return Loc.T("Nicht genug Geld.", "Not enough money.");
+            if (model == OneTime && !G.CanSpend(offeredPrice)) return G.NoMoney(offeredPrice);
             accepted = true;
             int pubId = g.publisherID >= 0 ? g.publisherID : g.developerID;
             var d = new PassDeal

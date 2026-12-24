@@ -222,7 +222,7 @@ namespace Realwirtschaft
             if (!p || G.IsClosed(p) || !Studios(o.PortPlatform == 1).Contains(p)) return Loc.T("Dieses Studio steht nicht zur Verfügung.", "This studio isn't available.");
             if (q.Refuses) return q.Why;
             if (o.Weeks < 4) return Loc.T("Mindestens 4 Wochen.", "At least 4 weeks.");
-            if (model == 0 && !G.CanPay(o.Budget * 0.25)) return Loc.T($"Die erste Rate ({G.MoneyShort(o.Budget * 0.25)}) ist nicht gedeckt.", $"The first instalment ({G.MoneyShort(o.Budget * 0.25)}) isn't covered.");
+            if (model == 0 && !G.CanSpend(o.Budget * 0.25)) return Loc.T($"Die erste Rate ({G.MoneyShort(o.Budget * 0.25)}) ist nicht gedeckt.", $"The first instalment ({G.MoneyShort(o.Budget * 0.25)}) isn't covered.");
             return null;
         }
 
@@ -317,7 +317,7 @@ namespace Realwirtschaft
                 if (c.InHouse)
                 {
                     // Eigenes Studio stellt fertig: Kosten wie das eigene Team, keine Raten
-                    if (!G.CanPay(c.InHouseWeekly)) { if (G.Now % 4 == 0) News.Add(Loc.T($"Kein Geld für die Fertigstellung von „{Title(c)}“ – die Arbeit ruht.", $"No money to finish \"{Title(c)}\" – work paused."), News.Own, G.PlayerId, true); continue; }
+                    if (!G.CanSpend(c.InHouseWeekly)) { if (G.Now % 4 == 0) News.Add(Loc.T($"Kein Geld für die Fertigstellung von „{Title(c)}“ – die Arbeit ruht.", $"No money to finish \"{Title(c)}\" – work paused."), News.Own, G.PlayerId, true); continue; }
                     G.Pay(c.InHouseWeekly, Book.OutsourceDev, "ip.inhouse");
                     c.Paid += c.InHouseWeekly; Outsource.Spend("ip", c.InHouseWeekly);
                     o.WeeksDone++;
@@ -342,7 +342,7 @@ namespace Realwirtschaft
                 double due = DueNow(c);
                 if (due > 0)
                 {
-                    if (!G.CanPay(due))
+                    if (!G.CanSpend(due))
                     {
                         if (G.Now % 4 == 0) News.Add(Loc.T($"{c.DevName}: Rate für „{Title(c)}“ ({G.MoneyShort(due)}) offen – die Arbeit ruht.", $"{c.DevName}: instalment for \"{Title(c)}\" ({G.MoneyShort(due)}) outstanding – work paused."), News.Own, c.DevId, true);
                         continue;
@@ -482,7 +482,7 @@ namespace Realwirtschaft
             {
                 // Letzte Rate (Gold) zuerst: ohne Zahlung liefert das Studio nicht aus
                 double rest = Math.Max(0, o.TotalBudget - c.Paid);
-                if (rest > 0) { if (G.CanPay(rest)) PayAdvance(c, g, rest); else { o.WeeksDone = o.TotalWeeks - 1; return; } }
+                if (rest > 0) { if (G.CanSpend(rest)) PayAdvance(c, g, rest); else { o.WeeksDone = o.TotalWeeks - 1; return; } }
             }
             var b = G.Game(o.BaseGameId);
             bool again = c.FinalScore >= 0;

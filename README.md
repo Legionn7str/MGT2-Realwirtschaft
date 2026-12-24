@@ -19,6 +19,8 @@ Seit 1.8 ist die Leiste nach Fragen sortiert. In jedem Menü gliedern blaue Zwis
 
 Entscheidungen (Meilensteine, Shitstorms, Gewerkschaft, Betriebsprüfung …) erscheinen als Ereignisfenster im Spielstil.
 
+**Konto im Minus** (seit 1.19.1): Projekte und Budgets gehen weiter, solange dein Kreditrahmen reicht – neue Chips, Aufträge an Tochterfirmen und Fremdentwickler, Kampagnen, Auslagerung, Übersetzungen, E-Sport und so weiter, genau wie Käufe im Spiel selbst. Budgets, die jeden Monat von selbst abgehen, lassen 15 % des Rahmens frei, damit Gehälter gedeckt bleiben. Aktien, Beteiligungen, Firmenkäufe, Auktionen, Anleihen und Tilgungen brauchen weiterhin Geld auf dem Konto. Nach 18 Monaten im Minus ist die Firma pleite; der Kontokorrent unter **Finanzen → Bank & Kredite** bringt dich wieder ins Plus.
+
 **Bilanz**: Mod-Buchungen stehen in der passenden Zeile der Spielbilanz (Anleihezinsen unter „Monatliche Zinsen“, Abfindungen, Vorstandsgehälter und Homeoffice-Pauschale unter „Mitarbeiter“, Gamepass-Lizenzen unter „Lizenzen“, Season-Teams unter „Entwicklung“, Battle Pass unter „In-App-Käufe“, Studios unter „Tochterfirmen“ …). Der Rest landet in „Sonstiges“. In Monatsbilanz, Jahresbilanz und Jahresabschluss lässt sich **„Sonstiges [+]“ anklicken**: Daneben klappt eine Aufschlüsselung mit allen Unterposten auf (Steuervorauszahlungen, Anwaltskosten, Dividenden, Crowdfunding …). Jede Zeile darin lässt sich einzeln auf- und zuklappen.
 
 ---

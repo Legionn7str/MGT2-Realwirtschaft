@@ -266,7 +266,7 @@ namespace Realwirtschaft
             if (!g || !Mine(g)) return Loc.T("Kein eigenes Spiel.", "Not your game.");
             if (I.Promos.Any(p => p.Active && p.Kind == 0 && p.GameId == g.myID)) return Loc.T("Für dieses Spiel sind schon Keys unterwegs.", "Keys for this game are already out.");
             double c = KeyCost(g);
-            if (!G.CanPay(c)) return Loc.T("Nicht genug Geld.", "Not enough money.");
+            if (!G.CanSpend(c)) return G.NoMoney(c);
             G.PayGame(c, 12, "stream.keys");
             Spend(c);
             I.Promos.Add(new StreamPromo { Id = I.NextPromoId++, Kind = 0, GameId = g.myID, StartWeek = G.Now, EndWeek = G.Now + 6, Cost = c });
@@ -281,7 +281,7 @@ namespace Realwirtschaft
             if (!g || !Mine(g) || !g.isOnMarket) return Loc.T("Nur eigene Spiele im Handel.", "Only your games on the market.");
             if (I.Promos.Any(p => p.Active && p.Kind == 1 && p.StreamerId == s.Id)) return Loc.T("Dieser Streamer ist schon gebucht.", "This streamer is already booked.");
             double c = SponsorCost(s);
-            if (!G.CanPay(c)) return Loc.T("Nicht genug Geld.", "Not enough money.");
+            if (!G.CanSpend(c)) return G.NoMoney(c);
             G.PayGame(c, 12, "stream.sponsor");
             Spend(c);
             I.Promos.Add(new StreamPromo { Id = I.NextPromoId++, Kind = 1, GameId = g.myID, StreamerId = s.Id, StartWeek = G.Now + 1, EndWeek = G.Now + 1, Cost = c });
@@ -312,7 +312,7 @@ namespace Realwirtschaft
             var p = I.Promos.FirstOrDefault(x => x.Active && x.Kind == 2);
             if (p == null || G.Week != 1) return;
             double c = ProgramCostMonthly();
-            if (!G.CanPay(c)) { p.Active = false; return; }
+            if (!G.CanSpend(c, true)) { p.Active = false; return; }
             G.PayGame(c, 12, "stream.program");
             Spend(c); p.Cost += c;
             foreach (var s in I.Streamers.Where(x => !x.Retired)) s.Mood = G.Clamp(s.Mood + 0.5, 0, 100);

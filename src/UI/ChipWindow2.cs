@@ -28,6 +28,7 @@ namespace Realwirtschaft.UI
             var parents = C.Designs.Where(d => d.Type == _type && (d.Status == 2 || d.Status == 4)).OrderByDescending(d => d.Id).Take(8).ToList();
             if (_parent >= 0 && !parents.Any(p => p.Id == _parent)) _parent = -1;
             UiKit.Scroll(body, out var c, 8);
+            Overdrawn(c);
 
             // --- drei Fragen
             var q = UiKit.HBox(c, 32, 10);

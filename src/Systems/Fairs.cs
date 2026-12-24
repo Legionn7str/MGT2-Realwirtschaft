@@ -136,7 +136,7 @@ namespace Realwirtschaft
             if (!g || !g.inDevelopment || g.developerID != G.PlayerId) return Loc.T("Kein eigenes Spiel in Entwicklung.", "No own game in development.");
             if (IsAnnounced(g)) return Loc.T("Das Spiel ist schon angekündigt.", "The game is already announced.");
             double c = PressCost(g);
-            if (!G.CanPay(c)) return Loc.T("Nicht genug Geld.", "Not enough money.");
+            if (!G.CanSpend(c)) return G.NoMoney(c);
             G.PayGame(c, 12, "fair.press");
             g.costs_marketing += (long)Math.Round(c);
             Announce(g, 0, "");
@@ -154,7 +154,7 @@ namespace Realwirtschaft
             if (I.ShowcaseGames.Contains(g.myID)) return Loc.T("Schon angemeldet.", "Already registered.");
             if (I.ShowcaseGames.Count >= 3) return Loc.T("Höchstens drei Weltpremieren pro Showcase.", "At most three world premieres per showcase.");
             double c = ShowcaseCost(g);
-            if (!G.CanPay(c)) return Loc.T("Nicht genug Geld.", "Not enough money.");
+            if (!G.CanSpend(c)) return G.NoMoney(c);
             G.PayGame(c, 12, "fair.showcase");
             g.costs_marketing += (long)Math.Round(c);
             I.ShowcaseGames.Add(g.myID);

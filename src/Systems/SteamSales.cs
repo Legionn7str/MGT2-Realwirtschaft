@@ -219,7 +219,7 @@ namespace Realwirtschaft
             int cur = m?.Level ?? 0;
             if (level <= cur) return Loc.T("Schon eingerichtet.", "Already set up.");
             double cost = (cur < 1 ? ToolsCost(g) : 0) + (level >= 2 ? WorkshopCost(g) : 0);
-            if (!G.CanPay(cost)) return Loc.T("Nicht genug Geld (", "Not enough money (") + G.Money0(cost) + ").";
+            if (!G.CanSpend(cost)) return Loc.T("Nicht genug Geld (", "Not enough money (") + G.Money0(cost) + ").";
             G.PayGame(cost, 10, "mod.tools");
             if (m == null) S.Games[g.myID] = m = new ModSupport { GameId = g.myID, SinceWeek = G.Now };
             m.Level = level; m.CostTotal += cost;
@@ -302,7 +302,7 @@ namespace Realwirtschaft
         static void OnHit(Decision d, int opt)
         {
             var g = G.Game(d.A); var m = Of(g); if (!g || m == null) return;
-            if (opt == 0 && G.CanPay(d.X))
+            if (opt == 0 && G.CanSpend(d.X))
             {
                 G.Pay(d.X, Book.MiscExpense, "mod.hit");
                 m.HitUntil += 36; m.HitF += 0.3;

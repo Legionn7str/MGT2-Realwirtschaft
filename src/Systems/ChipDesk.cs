@@ -317,7 +317,7 @@ namespace Realwirtschaft
         {
             var s = PlanShrink(d); if (s == null) return Loc.T("Es gibt keine neuere Fertigung für diesen Chip.", "There is no newer process for this chip.");
             if (C.Designs.Count(x => x.Status <= 1) >= 3 + C.Completed / 4) return Loc.T("Das Team arbeitet schon an zu vielen Entwürfen.", "The team is already working on too many designs.");
-            if (!G.CanPay(s.Budget / s.Weeks * 8)) return Loc.T("Nicht genug Geld für die ersten Wochen.", "Not enough money for the first weeks.");
+            if (!G.CanSpend(s.Budget / s.Weeks * 8)) return G.NoMoney(s.Budget / s.Weeks * 8);
             var n = new ChipDesign
             {
                 Id = C.NextDesignId++, Name = d.Name + "+", Type = d.Type, Node = s.Node, Target = d.Target, Budget = s.Budget, Weeks = s.Weeks, StartWeek = G.Now, Quality = d.Quality, Area = s.Area, Score = d.Score * 1.03,
@@ -353,7 +353,7 @@ namespace Realwirtschaft
         public static string StartLineup(ChipDesign d)
         {
             if (!CanLineup(d, out string why)) return why;
-            double c = LineupCost(d); if (!G.CanPay(c)) return Loc.T($"Nicht genug Geld ({G.MoneyShort(c)}).", $"Not enough money ({G.MoneyShort(c)}).");
+            double c = LineupCost(d); if (!G.CanSpend(c)) return Loc.T($"Nicht genug Geld ({G.MoneyShort(c)}).", $"Not enough money ({G.MoneyShort(c)}).");
             Pay(c, Book.ChipRnD, "chip.lineup"); d.Lineup = true;
             News.Add(Loc.T($"„{d.Name}“ gibt es jetzt in drei Modellen: {string.Join(", ", Models(d).Select(m => m.Key))}.", $"\"{d.Name}\" now comes in three models: {string.Join(", ", Models(d).Select(m => m.Key))}."), News.Company, G.PlayerId, true);
             return null;
@@ -397,7 +397,7 @@ namespace Realwirtschaft
         public static string HireChief(ChiefDef c)
         {
             if (!Founded || c == null) return Loc.T("Zuerst die Halbleitersparte gründen.", "Found the semiconductor division first.");
-            double sal = ChiefSalary(c.Skill); if (!G.CanPay(sal * 3)) return Loc.T($"Nicht genug Geld für die Antrittsprämie ({G.MoneyShort(sal * 3)}).", $"Not enough money for the signing bonus ({G.MoneyShort(sal * 3)}).");
+            double sal = ChiefSalary(c.Skill); if (!G.CanSpend(sal * 3)) return Loc.T($"Nicht genug Geld für die Antrittsprämie ({G.MoneyShort(sal * 3)}).", $"Not enough money for the signing bonus ({G.MoneyShort(sal * 3)}).");
             Pay(sal * 3, Book.ChipStaff, "chip.chief");
             C.Chief = new ChipChief { Name = c.Name, Skill = c.Skill, Type = c.Type, Salary = sal, Since = G.Now };
             News.Add(Loc.T($"{c.Name} leitet jetzt die Chipentwicklung bei {C.Name}.", $"{c.Name} now heads chip development at {C.Name}."), News.Company, G.PlayerId, true);
@@ -475,7 +475,7 @@ namespace Realwirtschaft
         public static string PitchTo(Customer c, ChipDesign d, int tier, out bool won)
         {
             won = false; var o = MakeOffer(c, d, tier); if (o.Block != null) return o.Block;
-            double pc = PitchCost(); if (!G.CanPay(pc)) return Loc.T($"Nicht genug Geld für Muster und Reise ({G.MoneyShort(pc)}).", $"Not enough money for samples and travel ({G.MoneyShort(pc)}).");
+            double pc = PitchCost(); if (!G.CanSpend(pc)) return Loc.T($"Nicht genug Geld für Muster und Reise ({G.MoneyShort(pc)}).", $"Not enough money for samples and travel ({G.MoneyShort(pc)}).");
             Pay(pc, Book.ChipStaff, "chip.pitch");
             if (!G.Chance(o.Chance)) { C.Pitch[c.Key] = G.Now; News.Add(Loc.T($"{c.Name} lehnt „{d.Name}“ ab.", $"{c.Name} turns down \"{d.Name}\"."), News.Company, G.PlayerId); return null; }
             won = true; var k = new ChipContract { Id = C.NextContractId++, DesignId = d.Id, Partner = c.Name, Price = o.Price, StartWeek = G.Now, Kind = c.Kind };

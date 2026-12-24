@@ -344,7 +344,7 @@ namespace Realwirtschaft
             if (!HasCapacity(v)) return Loc.T($"{v.Name} ist ausgebucht.", $"{v.Name} is fully booked.");
             if (v.Kind == KQa && bugfix && O.Jobs.Any(j => j.Status == 0 && j.GameId == g.myID && j.Bugfix)) return Loc.T("Für dieses Spiel läuft schon ein externer Bugtest.", "An external bug test is already running for this game.");
             var q = GetQuote(v, g, slots, bugfix);
-            if (!G.CanPay(q.Price * 0.25)) return Loc.T($"Die Anzahlung von {G.MoneyShort(q.Price * 0.25)} ist nicht gedeckt.", $"The down payment of {G.MoneyShort(q.Price * 0.25)} isn't covered.");
+            if (!G.CanSpend(q.Price * 0.25)) return Loc.T($"Die Anzahlung von {G.MoneyShort(q.Price * 0.25)} ist nicht gedeckt.", $"The down payment of {G.MoneyShort(q.Price * 0.25)} isn't covered.");
             return null;
         }
 
@@ -400,7 +400,7 @@ namespace Realwirtschaft
                 }
                 int remaining = Math.Max(1, j.TotalWeeks - j.WeeksDone);
                 double pay = Math.Max(0, (j.Price - j.Paid) / remaining);
-                if (pay > 0 && !G.CanPay(pay))
+                if (pay > 0 && !G.CanSpend(pay))
                 {
                     if (G.Now % 4 == 0) News.Add(Loc.T($"{(v != null ? v.Name : "?")}: Zahlung ausgeblieben – Arbeit an „{j.GameName}“ ruht.", $"{(v != null ? v.Name : "?")}: payment missed – work on \"{j.GameName}\" paused."), News.Own, -1, true);
                     if (v != null) v.Rep = G.Clamp(v.Rep - 0.02, -1, 1);
@@ -625,7 +625,7 @@ namespace Realwirtschaft
             long cap = Packages[G.Clamp(pkg, 0, Packages.Length - 1)];
             double monthly = cap / 1000.0 * PricePer1000(model, G.YearF);
             double setup = model == 0 ? monthly : monthly * 0.1;
-            if (!G.CanPay(setup + monthly)) return Loc.T($"Einrichtung und erster Monat kosten {G.MoneyShort(setup + monthly)}.", $"Setup and first month cost {G.MoneyShort(setup + monthly)}.");
+            if (!G.CanSpend(setup + monthly)) return Loc.T($"Einrichtung und erster Monat kosten {G.MoneyShort(setup + monthly)}.", $"Setup and first month cost {G.MoneyShort(setup + monthly)}.");
             var names = model == 0 ? DcProviders : CloudProviders;
             var h = new HostingContract
             {
@@ -654,7 +654,7 @@ namespace Realwirtschaft
         {
             if (h == null || !h.Active) return null;
             double pen = EndPenalty(h);
-            if (pen > 0 && !G.CanPay(pen)) return Loc.T($"Die vorzeitige Kündigung kostet {G.MoneyShort(pen)}.", $"Early termination costs {G.MoneyShort(pen)}.");
+            if (pen > 0 && !G.CanSpend(pen)) return Loc.T($"Die vorzeitige Kündigung kostet {G.MoneyShort(pen)}.", $"Early termination costs {G.MoneyShort(pen)}.");
             if (pen > 0) { G.Pay(pen, Book.Hosting, "host.dc"); h.PaidTotal += pen; Spend("host", pen); }
             h.Active = false;
             ApplyHosting();
@@ -681,7 +681,7 @@ namespace Realwirtschaft
             foreach (var h in O.Hosting.Where(x => x.Active))
             {
                 if (h.Model == 1) h.MonthlyCost = h.Capacity / 1000.0 * PricePer1000(1, G.YearF);
-                if (!G.CanPay(h.MonthlyCost))
+                if (!G.CanSpend(h.MonthlyCost))
                 {
                     h.Active = false;
                     News.Add(Loc.T($"{h.Provider} schaltet {G.Num(h.Capacity)} Serverplätze ab: Rechnung nicht bezahlt.", $"{h.Provider} shuts down {G.Num(h.Capacity)} server slots: invoice unpaid."), News.Own, -1, true);
@@ -746,7 +746,7 @@ namespace Realwirtschaft
         {
             if (l == null || !l.Active) return null;
             double b = Buyout(l);
-            if (!G.CanPay(b)) return Loc.T($"Der Rückkauf der Betriebsrechte kostet {G.MoneyShort(b)}.", $"Buying back the operating rights costs {G.MoneyShort(b)}.");
+            if (!G.CanSpend(b)) return Loc.T($"Der Rückkauf der Betriebsrechte kostet {G.MoneyShort(b)}.", $"Buying back the operating rights costs {G.MoneyShort(b)}.");
             G.Pay(b, Book.PartnerShare, "liveops.buyout");
             l.PaidTotal += b; Spend("liveops", b);
             l.Active = false;
@@ -842,7 +842,7 @@ namespace Realwirtschaft
                     if (!g || !g.inDevelopment || g.developerID != G.PlayerId) { EndHelp(h, Loc.T("Spiel fertig", "game finished")); continue; }
                     if (Subsidiaries.ActiveOrder(h.PubId) != null) { EndHelp(h, Loc.T("eigener Auftrag gestartet", "own order started")); continue; }
                     double cost = HelpWeeklyCost(p, h.Share);
-                    if (!G.CanPay(cost)) continue;
+                    if (!G.CanSpend(cost)) continue;
                     G.PayGame(cost, 29, "help.sub");
                     Studios.OnSpend(h.PubId, cost);
                     g.costs_entwicklung += (long)Math.Round(cost);

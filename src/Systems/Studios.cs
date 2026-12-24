@@ -128,7 +128,7 @@ namespace Realwirtschaft
             if (string.IsNullOrWhiteSpace(name) || name.Trim().Length < 2) return Loc.T("Bitte einen Namen eingeben.", "Please enter a name.");
             if (G.Publishers.Any(p => p.GetName() == name.Trim())) return Loc.T("Diesen Namen gibt es schon.", "That name already exists.");
             double cost = FoundCost(c, sizeIdx);
-            if (!G.CanPay(cost)) return Loc.T($"Die Gründung kostet {G.MoneyShort(cost)}.", $"Founding costs {G.MoneyShort(cost)}.");
+            if (!G.CanSpend(cost)) return Loc.T($"Die Gründung kostet {G.MoneyShort(cost)}.", $"Founding costs {G.MoneyShort(cost)}.");
             return null;
         }
 

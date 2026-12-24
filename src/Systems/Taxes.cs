@@ -58,7 +58,7 @@ namespace Realwirtschaft
             {
                 if (G.Year < 1985) return Loc.T("Solche Konstruktionen sind erst ab Mitte der 80er üblich.", "Such structures only become common in the mid-80s.");
                 double c = HoldingSetupCost();
-                if (!G.CanPay(c)) return Loc.T("Nicht genug Geld.", "Not enough money.");
+                if (!G.CanSpend(c)) return G.NoMoney(c);
                 G.Pay(c, Book.Fees, "tax.holding");
                 T.Holding = true; T.HoldingSince = G.Year;
                 News.Add(Loc.T("Lizenz-Holding im Niedrigsteuerland gegründet. Die Steuerlast sinkt – das Prüfungsrisiko steigt.", "Licensing holding founded in a low-tax country. Tax burden falls – audit risk rises."), News.Tax, G.PlayerId, true);

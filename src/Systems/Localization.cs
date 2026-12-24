@@ -188,7 +188,7 @@ namespace Realwirtschaft
             }
             else if (Has(g, l) && !IsCheap(g, l)) return Loc.T("Die Sprache ist schon enthalten.", "The language is already included.");
             double c = Cost(g, kind);
-            if (!G.CanPay(c)) return Loc.T("Nicht genug Geld.", "Not enough money.");
+            if (!G.CanSpend(c)) return G.NoMoney(c);
             G.Pay(c, Book.OutsourceDev, "loc." + (kind == 2 ? "dub" : "text"));
             try { g.costs_updates += (long)c; } catch { }
             S.Jobs.Add(new LocJob { GameId = g.myID, Lang = l, Kind = kind, DueWeek = G.Now + Weeks(g, kind), Cost = c });

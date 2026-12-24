@@ -352,7 +352,7 @@ namespace Realwirtschaft
             var ls = StateOf(l);
             double fee = JoinFee(l), mg = Math.Round(fee * 0.55 / 1000) * 1000;
             double now = model == 0 ? fee * (13 - G.Month) / 12.0 : 0;
-            if (now > 0 && !G.CanPay(now)) return Loc.T("Nicht genug Geld.", "Not enough money.");
+            if (now > 0 && !G.CanSpend(now)) return G.NoMoney(now);
             if (now > 0) G.PayGame(now, 7, "sport.fee");
             var h = new LicHolder
             {
@@ -513,7 +513,7 @@ namespace Realwirtschaft
         {
             if (!CanRoster(g, out string why)) return why;
             double c = RosterCost(g);
-            if (!G.CanPay(c)) return Loc.T("Nicht genug Geld.", "Not enough money.");
+            if (!G.CanSpend(c)) return G.NoMoney(c);
             G.Pay(c, Book.UpdateProjects, "sport.roster");
             try { g.costs_updates += (long)c; g.AddHype(8); } catch { }
             S.RosterUntil[g.myID] = G.Now + 16; S.RosterYear[g.myID] = G.Year;

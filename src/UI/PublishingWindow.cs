@@ -369,7 +369,7 @@ namespace Realwirtschaft.UI
             if (!string.IsNullOrEmpty(c.LastAnswer)) UiKit.Para(p, "<color=#7A2E00>" + c.LastAnswer + "</color>", 13);
 
             var o = Publishing.Evaluate(c, g, t);
-            UiKit.KV(p, Loc.T("Fällig bei Unterschrift", "Due on signing"), "<b>" + G.MoneyShort(o.Upfront) + "</b>" + (G.CanPay(o.Upfront) ? "" : Tbl.Red(Loc.T("  (zu wenig Geld)", "  (not enough money)"))), 230);
+            UiKit.KV(p, Loc.T("Fällig bei Unterschrift", "Due on signing"), "<b>" + G.MoneyShort(o.Upfront) + "</b>" + (G.CanSpend(o.Upfront) ? "" : Tbl.Red(Loc.T("  (zu wenig Geld)", "  (not enough money)"))), 230);
             UiKit.KV(p, Loc.T("Umsatz (Prognose)", "Revenue (forecast)"), $"{G.MoneyShort(o.RevLo)} – <b>{G.MoneyShort(o.Rev)}</b> – {G.MoneyShort(o.RevHi)}", 230);
             if (c.Kind != 2) UiKit.KV(p, Loc.T("Beteiligung an das Studio", "Royalties to the studio"), G.MoneyShort(o.Roy) + (t.Model == 1 ? Tbl.Gray(Loc.T(" (nach Verrechnung)", " (after recoup)")) : ""), 230);
             UiKit.KV(p, Loc.T("Marketing · Ports · Marke", "Marketing · ports · brand"), $"{G.MoneyShort(o.Mkt)} · {G.MoneyShort(o.Ports)} · {G.MoneyShort(o.Brand)}", 230);

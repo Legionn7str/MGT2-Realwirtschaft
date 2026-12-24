@@ -517,7 +517,7 @@ namespace Realwirtschaft
             if (o.Active || o.DevWeeksLeft >= 0) return Loc.T("Der Store läuft bereits.", "The store is already running.");
             if (!OwnStoreAvailable(out string why)) return why;
             double c = SetupCost();
-            if (!G.CanPay(c)) return Loc.T($"Nicht genug Geld ({G.MoneyShort(c)}).", $"Not enough money ({G.MoneyShort(c)}).");
+            if (!G.CanSpend(c)) return Loc.T($"Nicht genug Geld ({G.MoneyShort(c)}).", $"Not enough money ({G.MoneyShort(c)}).");
             G.Pay(c, Book.MiscExpense, "store.setup");
             o.SetupTotal += c; o.CostYear += c; o.CostTotal += c;
             o.Name = string.IsNullOrEmpty(name) ? G.CompanyName + " Store" : name.Trim();
@@ -535,7 +535,7 @@ namespace Realwirtschaft
             if (o.Features[i] >= 3) return Loc.T("Höchste Stufe erreicht.", "Maximum level reached.");
             if (G.YearF < FeatureFrom[i]) return Loc.T($"Technisch erst ab {(int)FeatureFrom[i]} sinnvoll.", $"Only feasible from {(int)FeatureFrom[i]}.");
             double c = FeatureCost(i, o.Features[i]);
-            if (!G.CanPay(c)) return Loc.T($"Nicht genug Geld ({G.MoneyShort(c)}).", $"Not enough money ({G.MoneyShort(c)}).");
+            if (!G.CanSpend(c)) return Loc.T($"Nicht genug Geld ({G.MoneyShort(c)}).", $"Not enough money ({G.MoneyShort(c)}).");
             G.Pay(c, Book.MiscExpense, "store.dev");
             o.CostYear += c; o.CostTotal += c; o.CostMonth += c;
             o.Features[i]++;
@@ -725,7 +725,7 @@ namespace Realwirtschaft
                 double tierCost = o.FreeGameTier == 0 ? 0.4 : o.FreeGameTier == 2 ? 3.0 : 1.0;
                 double tierUsers = o.FreeGameTier == 0 ? 0.5 : o.FreeGameTier == 2 ? 2.4 : 1.0;
                 double lic = G.Lerp(80000, 400000, G.Clamp((o.Users / 1e6) / 50.0, 0, 1)) * tierCost * Econ.Cpi() / Econ.Cpi(2019);
-                if (G.CanPay(lic))
+                if (G.CanSpend(lic, true))
                 {
                     G.Pay(lic, Book.PartnerShare, "store.freegames");
                     o.CostMonth += lic; o.CostYear += lic; o.CostTotal += lic;
@@ -757,7 +757,7 @@ namespace Realwirtschaft
             if (hosting > 0) G.Pay(hosting, Book.Hosting, "store.hosting");
             if (payment > 0) G.Pay(payment, Book.Fees, "store.payment");
             if (team > 0) G.Pay(team, Book.MiscExpense, "store.team");
-            if (mkt > 0 && G.CanPay(mkt)) G.PayGame(mkt, 12, "store.marketing"); else mkt = 0;
+            if (mkt > 0 && G.CanSpend(mkt, true)) G.PayGame(mkt, 12, "store.marketing"); else mkt = 0;
             double cost = hosting + payment + team + mkt;
             o.CostMonth += cost; o.CostYear += cost; o.CostTotal += cost;
             // Nutzer: Marketing, Qualität, Abwanderung
@@ -816,7 +816,7 @@ namespace Realwirtschaft
             if (!On || !I.Own.Active) return Loc.T("Kein eigener Store.", "No own store.");
             if (!g || !NpcExclusiveCandidates().Any(x => x.myID == g.myID)) return Loc.T("Spiel nicht verfügbar.", "Game not available.");
             double price = NpcExclusivePrice(g);
-            if (!G.CanPay(price)) return Loc.T($"Nicht genug Geld ({G.MoneyShort(price)}).", $"Not enough money ({G.MoneyShort(price)}).");
+            if (!G.CanSpend(price)) return Loc.T($"Nicht genug Geld ({G.MoneyShort(price)}).", $"Not enough money ({G.MoneyShort(price)}).");
             var dev = G.Pub(g.publisherID >= 0 ? g.publisherID : g.developerID);
             double rel = dev ? dev.relation : 50;
             if (!G.Chance(G.Clamp(0.45 + rel / 300.0 + I.Own.Reputation / 300.0, 0.2, 0.95)))

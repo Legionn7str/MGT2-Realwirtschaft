@@ -83,7 +83,7 @@ namespace Realwirtschaft.UI
                     UiKit.Button(r, Loc.T("Einstellen", "Hire"), () =>
                     {
                         double sign = cx.SalaryYear * 0.25;
-                        if (!G.CanPay(sign)) { Notify(Loc.T("Nicht genug Geld für die Antrittsprämie.", "Not enough money for the signing bonus.")); return; }
+                        if (!G.CanSpend(sign)) { Notify(Loc.T("Nicht genug Geld für die Antrittsprämie.", "Not enough money for the signing bonus.")); return; }
                         G.PayGame(sign, 29, "sub.lead");
                         var old = Ceos.Of(c); if (old != null) Ceos.Dismiss(c, old, false);
                         Ceos.Appoint(c, cx, true);

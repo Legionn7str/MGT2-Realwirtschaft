@@ -98,9 +98,9 @@ namespace Realwirtschaft
             double s = 1 + Surcharge(y);
             double c0 = UnitCost(g, 0) * s, c1 = UnitCost(g, 1) * s, c2 = UnitCost(g, 2) * s;
             double cost = need0 * c0 + need1 * c1 + need2 * c2;
-            if (cost > 0 && !G.CanPay(cost))
+            if (cost > 0 && !G.CanSpend(cost, true))
             {
-                double f = Math.Max(0, G.Money) / cost;
+                double f = G.Clamp(G.Room / cost, 0, 1);
                 need0 = (long)(need0 * f); need1 = (long)(need1 * f); need2 = (long)(need2 * f);
                 cost = need0 * c0 + need1 * c1 + need2 * c2;
                 if (need0 + need1 + need2 <= 0) return;

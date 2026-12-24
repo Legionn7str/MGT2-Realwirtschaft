@@ -578,7 +578,7 @@ namespace Realwirtschaft
                 var sub = EnsureSub(o.PubId);
                 int remaining = Math.Max(1, o.TotalWeeks - o.WeeksDone);
                 double pay = Math.Max(0, (o.TotalBudget - o.Spent) / remaining);
-                if (pay > 0 && !G.CanPay(pay))
+                if (pay > 0 && !G.CanSpend(pay))
                 {
                     sub.Morale = G.Clamp(sub.Morale - 3, 0, 100);
                     if (G.Now % 4 == 0) News.Add(Loc.T($"{p.GetName()}: Budgetzahlung ausgeblieben – die Entwicklung von „{OrderTitle(o)}“ steht still.", $"{p.GetName()}: budget payment missed – development of \"{OrderTitle(o)}\" is stalled."), News.Subs, o.PubId, true);
@@ -593,7 +593,7 @@ namespace Realwirtschaft
                 {
                     int mWeeks = Math.Max(1, (int)Math.Ceiling(o.TotalWeeks * 0.4) - Math.Max(0, o.WeeksDone - (int)(o.TotalWeeks * 0.6)));
                     double m = Math.Min(o.Marketing - o.MarketingSpent, Math.Max(o.Marketing / Math.Max(1, o.TotalWeeks * 0.4), (o.Marketing - o.MarketingSpent) / mWeeks));
-                    if (G.CanPay(m))
+                    if (G.CanSpend(m))
                     {
                         G.PayGame(m, 12, "order.marketing");
                         o.MarketingSpent += m;

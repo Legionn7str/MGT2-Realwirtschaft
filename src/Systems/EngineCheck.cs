@@ -109,7 +109,7 @@ namespace Realwirtschaft
             var slots = Slots(g).Where(s => s.CanImprove).ToList();
             if (slots.Count == 0) return Loc.T("Deine Engine hat keine neueren Features für dieses Spiel.", "Your engine has no newer features for this game.");
             long cost = slots.Sum(s => s.Cost);
-            if (!G.CanPay(cost)) return Loc.T($"Nicht genug Geld ({G.MoneyShort(cost)}).", $"Not enough money ({G.MoneyShort(cost)}).");
+            if (!G.CanSpend(cost)) return Loc.T($"Nicht genug Geld ({G.MoneyShort(cost)}).", $"Not enough money ({G.MoneyShort(cost)}).");
             G.M.Pay(cost, 10);
             g.costs_entwicklung += cost;
             foreach (var s in slots)

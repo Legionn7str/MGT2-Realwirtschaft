@@ -267,7 +267,7 @@ namespace Realwirtschaft
         {
             if (S.Updates.Any(u => u.GameId == g.myID && !u.Done)) return Loc.T("Für dieses Spiel läuft schon ein Update.", "An update is already running for this game.");
             double cost = UpdateCost(g, scope);
-            if (!G.CanPay(cost)) return Loc.T("Nicht genug Geld.", "Not enough money.");
+            if (!G.CanSpend(cost)) return G.NoMoney(cost);
             G.PayGame(cost, 4, "catalog.update");
             var u = new UpdateProject { Id = S.NextUpdateId++, GameId = g.myID, Scope = scope, Cost = cost, StartWeek = G.Now, Weeks = UpdateWeeks(g, scope) };
             S.Updates.Add(u);

@@ -167,7 +167,17 @@ namespace Realwirtschaft
         public static string CompanyName { get { try { return M.GetCompanyName(); } catch { return "Player"; } } }
         public static int CountryId { get { try { return M.GetCountryID(); } catch { return 0; } } }
 
+        /// <summary>Liegt das Geld wirklich auf dem Konto? Nur noch für Börse, Beteiligungen, Anleihen, Tilgungen und Auktionen.</summary>
         public static bool CanPay(double amount) => UnlimitedMoney || Money >= amount;
+
+        /// <summary>Geld plus Kreditrahmen: so viel lässt sich noch ausgeben, auch mit Konto im Minus.</summary>
+        public static double Room => UnlimitedMoney ? 1e15 : Money + Math.Max(0, Bank.CurrentLimit());
+        /// <summary>
+        /// Projekte, Budgets und laufende Raten (seit 1.19.1): wie bei Käufen im Spiel zählt der Kreditrahmen mit.
+        /// <paramref name="reserve"/>: für Budgets, die jeden Monat von selbst abgehen. Sie lassen 15 % des Rahmens frei, damit Gehälter und Raten gedeckt bleiben.
+        /// </summary>
+        public static bool CanSpend(double amount, bool reserve = false) => UnlimitedMoney || amount <= 0 || Money >= amount || Money + Math.Max(0, Bank.CurrentLimit()) * (reserve ? 0.85 : 1) >= amount;
+        public static string NoMoney(double amount) => Loc.T($"Dein Kreditrahmen reicht dafür nicht: Du brauchst {MoneyShort(amount)}, frei sind noch {MoneyShort(Math.Max(0, Room))}.", $"Your credit line isn't enough: you need {MoneyShort(amount)}, {MoneyShort(Math.Max(0, Room))} is still available.");
 
         /// <summary>Bucht eine Ausgabe in die Spielbilanz.</summary>
         /// <summary>Bucht eine Ausgabe in die Spielbilanz. <paramref name="detail"/> ist der Unterposten für die Aufschlüsselung.</summary>

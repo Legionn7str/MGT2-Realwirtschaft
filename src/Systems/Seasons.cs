@@ -95,7 +95,7 @@ namespace Realwirtschaft
                 return null;
             }
             double cost = WeeklyTeamCost(g.gameSize, 1);
-            if (!G.CanPay(cost * 2)) return Loc.T("Nicht genug Geld für das Season-Team.", "Not enough money for the season team.");
+            if (!G.CanSpend(cost * 2)) return Loc.T("Nicht genug Geld für das Season-Team.", "Not enough money for the season team.");
             double q = 50;
             try { q = 48 + G.M.GetStudioLevel(G.M.studioPoints) * 3.5; } catch { }
             q += (Board.Skill(Board.CTO) > 0 ? (Board.Skill(Board.CTO) - 50) * 0.1 : 0) + G.Gauss() * 7;

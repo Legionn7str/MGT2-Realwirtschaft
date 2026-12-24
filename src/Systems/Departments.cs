@@ -67,7 +67,7 @@ namespace Realwirtschaft
             if (level > cur)
             {
                 double c = SetupCost(MktHeads[level] - MktHeads[cur]);
-                if (!G.CanPay(c)) return Loc.T($"Aufbau kostet {G.MoneyShort(c)}.", $"Setup costs {G.MoneyShort(c)}.");
+                if (!G.CanSpend(c)) return Loc.T($"Aufbau kostet {G.MoneyShort(c)}.", $"Setup costs {G.MoneyShort(c)}.");
                 G.Pay(c, Book.MiscExpense, "corp.setup");
                 D.SetupTotal += c;
             }
@@ -92,7 +92,7 @@ namespace Realwirtschaft
             if (level > cur)
             {
                 double c = SetupCost(LegalHeads[level] - LegalHeads[cur]) * 1.5;
-                if (!G.CanPay(c)) return Loc.T($"Aufbau kostet {G.MoneyShort(c)}.", $"Setup costs {G.MoneyShort(c)}.");
+                if (!G.CanSpend(c)) return Loc.T($"Aufbau kostet {G.MoneyShort(c)}.", $"Setup costs {G.MoneyShort(c)}.");
                 G.Pay(c, Book.MiscExpense, "corp.setup");
                 D.SetupTotal += c;
             }
@@ -117,7 +117,7 @@ namespace Realwirtschaft
             if (d.CrisisTeam && d.MktLevel >= 2) { double c = CrisisMonthly(); G.PayGame(c, 12, "corp.crisis"); d.MktCostYear += c; }
             // Markenbudget: baut Markenstärke und Vertrauen auf, ohne Abteilung verpufft ein Teil
             double brand = d.BrandBudget;
-            if (brand > 0 && G.CanPay(brand))
+            if (brand > 0 && G.CanSpend(brand, true))
             {
                 G.PayGame(brand, 12, "corp.brand");
                 d.MktCostYear += brand;
@@ -130,7 +130,7 @@ namespace Realwirtschaft
             else d.Brand = Math.Max(0, d.Brand - d.Brand * 0.04);
             // Award-Kampagnen („For your consideration“) im Oktober und November
             d.FycActive = false;
-            if (d.FycBudget > 0 && d.MktLevel >= 2 && (G.Month == 10 || G.Month == 11) && G.CanPay(d.FycBudget))
+            if (d.FycBudget > 0 && d.MktLevel >= 2 && (G.Month == 10 || G.Month == 11) && G.CanSpend(d.FycBudget, true))
             {
                 G.PayGame(d.FycBudget, 12, "corp.fyc");
                 d.MktCostYear += d.FycBudget;

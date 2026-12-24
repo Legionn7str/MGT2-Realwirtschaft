@@ -181,7 +181,7 @@ namespace Realwirtschaft
             if (asBoard && Of(role) != null) return Loc.T("Diese Vorstandsposition ist besetzt.", "This board seat is taken.");
             double salary = PoachSalary(c, role) * (1 + premium);
             double bonus = SigningBonus(c, role) * (1 + premium);
-            if (!G.CanPay(bonus)) return Loc.T("Nicht genug Geld für den Antrittsbonus.", "Not enough money for the signing bonus.");
+            if (!G.CanSpend(bonus)) return Loc.T("Nicht genug Geld für den Antrittsbonus.", "Not enough money for the signing bonus.");
             if (!G.Chance(PoachChance(c, premium)))
             {
                 if (from != null) from.Pressure = Math.Max(0, from.Pressure - 5);

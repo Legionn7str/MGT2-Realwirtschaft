@@ -123,7 +123,7 @@ namespace Realwirtschaft
             foreach (int id in announce ?? Enumerable.Empty<int>()) { var g = G.Game(id); if (g && g.inDevelopment && g.developerID == G.PlayerId && !c.Announce.Contains(id) && c.Announce.Count < 4) c.Announce.Add(id); }
             c.Cost = VenueCost(c.Size, city) * 1.2 + ContentCost(c);
             c.Deposit = VenueCost(c.Size, city) * 0.3;
-            if (!G.CanPay(c.Deposit)) return Loc.T($"Für die Anzahlung fehlen {G.MoneyShort(c.Deposit)}.", $"You need {G.MoneyShort(c.Deposit)} for the deposit.");
+            if (!G.CanSpend(c.Deposit)) return Loc.T($"Für die Anzahlung fehlen {G.MoneyShort(c.Deposit)}.", $"You need {G.MoneyShort(c.Deposit)} for the deposit.");
             G.Pay(c.Deposit, Book.MiscExpense, "con.deposit");
             M.Conventions.Add(c);
             News.Add(Loc.T($"{G.CompanyName} lädt zur {c.Name} nach {c.City} ein ({G.MonthYear(c.Week)}).", $"{G.CompanyName} invites fans to {c.Name} in {c.City} ({G.MonthYear(c.Week)})."), News.Own, G.PlayerId, true);

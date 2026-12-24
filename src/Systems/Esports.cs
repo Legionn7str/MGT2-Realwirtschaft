@@ -304,7 +304,7 @@ namespace Realwirtschaft
             prize = Math.Max(prize, MinPrize(tier));
             double prod = ProductionCost(tier);
             double dep = prod * 0.2;
-            if (!G.CanPay(dep)) return Loc.T("Nicht genug Geld für die Anzahlung.", "Not enough money for the deposit.");
+            if (!G.CanSpend(dep)) return Loc.T("Nicht genug Geld für die Anzahlung.", "Not enough money for the deposit.");
             CostMkt(dep, "esport.production");
             var ev = new EsEvent
             {
@@ -527,7 +527,7 @@ namespace Realwirtschaft
             if (Disc(lg).Count >= 6) return Loc.T("Höchstens 6 Disziplinen je Liga.", "At most 6 disciplines per league.");
             if (Score(g) < FormatMinScore[lg.Format] * 0.6) return Loc.T($"E-Sport-Eignung {Score(g):0} reicht für diese Liga nicht (nötig {FormatMinScore[lg.Format] * 0.6:0}).", $"Esports score {Score(g):0} is not enough for this league (needs {FormatMinScore[lg.Format] * 0.6:0}).");
             double c = AddDisciplineCost(lg);
-            if (!G.CanPay(c)) return Loc.T("Nicht genug Geld.", "Not enough money.");
+            if (!G.CanSpend(c)) return G.NoMoney(c);
             CostMkt(c, "esport.league"); lg.CostYear += c; lg.CostTotal += c;
             var games = LeagueGames(lg);
             double bestScene = games.Count > 0 ? games.Max(x => Info(x).Scene) : 0;
@@ -648,7 +648,7 @@ namespace Realwirtschaft
         {
             if (lg == null || !lg.Active) return Loc.T("Liga läuft nicht.", "League not running.");
             double c = EndLeagueCost(lg);
-            if (c > 0) { if (!G.CanPay(c)) return Loc.T("Nicht genug Geld für die Abfindung der Teams.", "Not enough money to compensate the teams."); CostMisc(c, "esport.refund"); }
+            if (c > 0) { if (!G.CanSpend(c)) return Loc.T("Nicht genug Geld für die Abfindung der Teams.", "Not enough money to compensate the teams."); CostMisc(c, "esport.refund"); }
             lg.Active = false; lg.EndWeek = G.Now;
             foreach (var id in Disc(lg)) if (E.Games.TryGetValue(id, out var eg)) eg.Scene = G.Clamp(eg.Scene - 8 - lg.Format * 4, 0, 100);
             Reputation.Change(lg.Format == 2 ? -3 : -1, Loc.T("Liga eingestellt", "League shut down"));
@@ -924,7 +924,7 @@ namespace Realwirtschaft
                 eg.Scene = G.Clamp(eg.Scene + (Math.Min(100, target) - eg.Scene) * speed, 0, 100);
                 // Pflege
                 double bc = BalanceMonthly(eg.Balance);
-                if (bc > 0) { if (G.CanPay(bc)) CostMisc(bc, "esport.balance"); else eg.Balance = 0; }
+                if (bc > 0) { if (G.CanSpend(bc, true)) CostMisc(bc, "esport.balance"); else eg.Balance = 0; }
                 eg.Integrity = G.Clamp(eg.Integrity + (55 + eg.Balance * 18 - eg.Integrity) * 0.05, 0, 100);
                 // Community-Turniere bei offener Politik, Turniere der Lizenznehmer
                 if (eg.Policy == 0 && raw >= 8)
@@ -982,7 +982,7 @@ namespace Realwirtschaft
             name = (name ?? "").Trim();
             if (name.Length < 2) name = G.CompanyName + " Esports";
             double c = FoundCost();
-            if (!G.CanPay(c)) return Loc.T("Nicht genug Geld.", "Not enough money.");
+            if (!G.CanSpend(c)) return G.NoMoney(c);
             CostMisc(c, "esport.found");
             E.Team = new EsTeam { Name = name, Founded = G.Year };
             News.Add(Loc.T($"Neu im E-Sport: {name} wird gegründet.", $"New in esports: {name} is founded."), News.Own, G.PlayerId, true);
@@ -993,7 +993,7 @@ namespace Realwirtschaft
         {
             if (E.Team == null) return null;
             double c = E.Team.Rosters.Sum(r => r.Players.Sum(p => p.Salary)) * 0.5;
-            if (c > 0) { if (!G.CanPay(c)) return Loc.T("Nicht genug Geld für die Abfindungen.", "Not enough money for severance."); G.Pay(c, Book.Severance, "esport.severance"); E.CostYear += c; E.CostTotal += c; }
+            if (c > 0) { if (!G.CanSpend(c)) return Loc.T("Nicht genug Geld für die Abfindungen.", "Not enough money for severance."); G.Pay(c, Book.Severance, "esport.severance"); E.CostYear += c; E.CostTotal += c; }
             News.Add(Loc.T($"{E.Team.Name} zieht sich aus dem E-Sport zurück.", $"{E.Team.Name} withdraws from esports."), News.Own, G.PlayerId, true);
             foreach (var lg in E.Leagues) foreach (var s in lg.Teams.Where(x => x.Mine)) { s.Mine = false; s.Org = Loc.T("Amateurteam", "Amateur team"); }
             E.Team = null;
@@ -1027,7 +1027,7 @@ namespace Realwirtschaft
         {
             if (E.Team == null || r == null) return null;
             double c = r.Players.Sum(p => p.Salary) * 0.5;
-            if (c > 0) { if (!G.CanPay(c)) return Loc.T("Nicht genug Geld für die Abfindungen.", "Not enough money for severance."); G.Pay(c, Book.Severance, "esport.severance"); E.CostYear += c; E.CostTotal += c; }
+            if (c > 0) { if (!G.CanSpend(c)) return Loc.T("Nicht genug Geld für die Abfindungen.", "Not enough money for severance."); G.Pay(c, Book.Severance, "esport.severance"); E.CostYear += c; E.CostTotal += c; }
             foreach (var p in r.Players) E.FreeAgents.Add(p);
             E.Team.Rosters.Remove(r);
             return null;
@@ -1069,7 +1069,7 @@ namespace Realwirtschaft
             if (E.Team == null || r == null || p == null) return "?";
             if (r.Players.Count >= RosterSize(r.Genre) + 2) return Loc.T("Kader ist voll (Stammspieler plus zwei Ersatz).", "Roster is full (starters plus two subs).");
             double fee = SigningFee(p);
-            if (!G.CanPay(fee)) return Loc.T("Nicht genug Geld.", "Not enough money.");
+            if (!G.CanSpend(fee)) return G.NoMoney(fee);
             CostMisc(fee, "esport.transfer");
             E.FreeAgents.Remove(p);
             p.ContractEndYear = G.Year + Math.Max(1, years);
@@ -1083,7 +1083,7 @@ namespace Realwirtschaft
         {
             if (r == null || p == null) return null;
             double c = p.Salary * Math.Max(0, p.ContractEndYear - G.Year + 1) * 0.4;
-            if (c > 0) { if (!G.CanPay(c)) return Loc.T("Nicht genug Geld für die Abfindung.", "Not enough money for severance."); G.Pay(c, Book.Severance, "esport.severance"); E.CostYear += c; E.CostTotal += c; }
+            if (c > 0) { if (!G.CanSpend(c)) return Loc.T("Nicht genug Geld für die Abfindung.", "Not enough money for severance."); G.Pay(c, Book.Severance, "esport.severance"); E.CostYear += c; E.CostTotal += c; }
             r.Players.Remove(p);
             r.Synergy = Math.Max(0, r.Synergy - 15);
             p.Morale = 50;
@@ -1118,7 +1118,7 @@ namespace Realwirtschaft
             if (p == null) return null;
             double sal = RenewSalary(p);
             double fee = sal * 0.15;
-            if (!G.CanPay(fee)) return Loc.T("Nicht genug Geld.", "Not enough money.");
+            if (!G.CanSpend(fee)) return G.NoMoney(fee);
             CostMisc(fee, "esport.transfer");
             p.Salary = sal; p.ContractEndYear = Math.Max(p.ContractEndYear, G.Year) + Math.Max(1, years); p.Morale = Math.Min(100, p.Morale + 8);
             return null;

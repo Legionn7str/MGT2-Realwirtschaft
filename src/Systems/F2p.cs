@@ -442,7 +442,7 @@ namespace Realwirtschaft
             double ua = 0;
             if (i.UaBudget > 0 && !shut)
             {
-                if (G.CanPay(i.UaBudget))
+                if (G.CanSpend(i.UaBudget, true))
                 {
                     ua = UaInstalls(g, i, i.UaBudget, a0, downloads);
                     G.PayGame(i.UaBudget, 12, "f2p.ua");
@@ -614,7 +614,7 @@ namespace Realwirtschaft
             if (Shutting(i)) return Loc.T("Das Spiel wird abgeschaltet.", "The game is being shut down.");
             if (i.JobKind >= 0) return Loc.T("Das Live-Team arbeitet schon an etwas.", "The live team is already working on something.");
             double c = JobCost(g, k);
-            if (!G.CanPay(c)) return Loc.T("Nicht genug Geld.", "Not enough money.");
+            if (!G.CanSpend(c)) return G.NoMoney(c);
             G.Pay(c, Book.UpdateProjects, "f2p.patch");
             try { g.costs_updates += (long)c; } catch { }
             i.JobKind = k; i.JobStart = G.Now; i.JobDue = G.Now + MmoCare.JobWeeks(g, k); i.JobCost = c;
@@ -709,7 +709,7 @@ namespace Realwirtschaft
             {
                 if (G.Year < 2011) return Loc.T("Kinderschutz für Käufe gibt es ab 2011.", "Purchase controls for children exist from 2011.");
                 double c = Math.Round(40000 * Econ.Cpi() / Econ.Cpi(2015) / 100) * 100;
-                if (!G.CanPay(c)) return Loc.T("Nicht genug Geld.", "Not enough money.");
+                if (!G.CanSpend(c)) return G.NoMoney(c);
                 G.Pay(c, Book.UpdateProjects, "f2p.kidsafe");
                 Log(i, Loc.T($"Kinderschutz eingebaut ({G.MoneyShort(c)})", $"Child purchase controls added ({G.MoneyShort(c)})"));
             }
@@ -786,7 +786,7 @@ namespace Realwirtschaft
             {
                 if (!ChinaPossible(g, out string why)) return why;
                 double c = Math.Round(MmoCare.DevBase(g) * 0.02 / 100) * 100;
-                if (!G.CanPay(c)) return Loc.T("Nicht genug Geld.", "Not enough money.");
+                if (!G.CanSpend(c)) return G.NoMoney(c);
                 G.Pay(c, Book.Fees, "f2p.china");
                 i.ChinaPartner = true; i.ChinaStart = G.Now + 12;
                 Log(i, Loc.T($"China-Partner gefunden – Genehmigung läuft bis {G.MonthYear(i.ChinaStart)}", $"China partner found – approval until {G.MonthYear(i.ChinaStart)}"));
@@ -862,7 +862,7 @@ namespace Realwirtschaft
             if (!CanBanner(g, kind, out string why)) return why;
             var i = Info(g);
             double c = BannerCost(g, kind) + (kind == 1 && p != null ? p.Fee : 0);
-            if (!G.CanPay(c)) return Loc.T("Nicht genug Geld.", "Not enough money.");
+            if (!G.CanSpend(c)) return G.NoMoney(c);
             G.Pay(c, Book.UpdateProjects, kind == 0 ? "f2p.banner" : "f2p.collab");
             double f = BannerFatigue(i);
             double baseBoost = kind == 0 ? (i.Mon[LOOT] > 0 ? 1.45 : 1.3) : p?.Boost ?? 1.5;
@@ -885,7 +885,7 @@ namespace Realwirtschaft
             if (offline)
             {
                 double c = Math.Round(MmoCare.DevBase(g) * 0.05 / 100) * 100;
-                if (!G.CanPay(c)) return Loc.T("Nicht genug Geld für die Offline-Version.", "Not enough money for the offline version.");
+                if (!G.CanSpend(c)) return Loc.T("Nicht genug Geld für die Offline-Version.", "Not enough money for the offline version.");
                 G.Pay(c, Book.UpdateProjects, "f2p.offline");
             }
             i.ShutdownWeek = G.Now + Math.Max(0, weeks);

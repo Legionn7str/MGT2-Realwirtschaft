@@ -380,7 +380,7 @@ namespace Realwirtschaft
         {
             double sum = OpenDebt;
             if (sum <= 0) return Loc.T("Keine offenen Nachzahlungen.", "No outstanding repayments.");
-            if (!G.CanPay(sum)) return Loc.T("Nicht genug Geld.", "Not enough money.");
+            if (!G.CanSpend(sum)) return G.NoMoney(sum);
             G.PayGame(sum, 9, "staff.debt");
             foreach (var d in P.Debts) d.Paid = true;
             P.Trust = G.Clamp(P.Trust + 12, 0, 100);
@@ -396,7 +396,7 @@ namespace Realwirtschaft
         {
             double cost = BonusCost(monthsOfSalary);
             if (cost <= 0) return Loc.T("Keine Mitarbeitenden.", "No employees.");
-            if (!G.CanPay(cost)) return Loc.T("Nicht genug Geld.", "Not enough money.");
+            if (!G.CanSpend(cost)) return G.NoMoney(cost);
             G.PayGame(cost, 9, "staff.bonus");
             double recency = G.Now - P.LastBonusWeek < 24 ? 0.5 : 1;
             AdjustMotivation(Math.Min(25, monthsOfSalary * 18 * recency));

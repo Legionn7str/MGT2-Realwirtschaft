@@ -147,7 +147,7 @@ namespace Realwirtschaft
             var i = Info(g);
             if (i.JobKind >= 0) return Loc.T("Das Live-Team arbeitet schon an einem Patch.", "The live team is already working on a patch.");
             double c = JobCost(g, k);
-            if (!G.CanPay(c)) return Loc.T("Nicht genug Geld.", "Not enough money.");
+            if (!G.CanSpend(c)) return G.NoMoney(c);
             G.Pay(c, Book.UpdateProjects, "mmo.patch");
             try { g.costs_updates += (long)c; } catch { }
             i.JobKind = k; i.JobStart = G.Now; i.JobDue = G.Now + JobWeeks(g, k); i.JobCost = c;

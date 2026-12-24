@@ -624,7 +624,7 @@ namespace Realwirtschaft
             if (t.Advance < 0 || t.Royalty < 0 || t.Royalty > 0.8) return Loc.T("Ungültige Bedingungen.", "Invalid terms.");
             if (t.Brand && !BrandPossible(c, g)) return Loc.T("Die Marke gehört nicht dem Studio.", "The studio doesn't own the brand.");
             var o = Evaluate(c, g, t);
-            if (!G.CanPay(o.Upfront)) return Loc.T($"Nicht genug Geld: Bei Vertragsschluss sind {G.MoneyShort(o.Upfront)} fällig.", $"Not enough money: {G.MoneyShort(o.Upfront)} are due on signing.");
+            if (!G.CanSpend(o.Upfront)) return Loc.T($"Nicht genug Geld: Bei Vertragsschluss sind {G.MoneyShort(o.Upfront)} fällig.", $"Not enough money: {G.MoneyShort(o.Upfront)} are due on signing.");
             return null;
         }
 
@@ -751,7 +751,7 @@ namespace Realwirtschaft
             if (!g) return Loc.T("Das Spiel gibt es nicht mehr.", "The game no longer exists.");
             if (c.Appraised) return Loc.T("Das Gutachten liegt schon vor.", "The appraisal is already done.");
             double cost = AppraisalCost(c, g);
-            if (!G.CanPay(cost)) return Loc.T("Nicht genug Geld.", "Not enough money.");
+            if (!G.CanSpend(cost)) return G.NoMoney(cost);
             G.PayGame(cost, 25, "pubx.appraisal");
             _appraisal[g.myID] = (_appraisal.TryGetValue(g.myID, out double a) ? a : 0) + cost;
             c.Appraised = true; c.TrueReview = EstReview(g);
@@ -815,7 +815,7 @@ namespace Realwirtschaft
             if (!PortTargets(g, d).Any(x => x.myID == platformId)) return Loc.T("Für diese Plattform ist kein Port möglich.", "No port possible for this platform.");
             if (!PortRoom(g, d.PortsPending.Count + 1)) return Loc.T("Keine freien Plattformplätze mehr.", "No free platform slots left.");
             double cost = PortCost(g, p);
-            if (!G.CanPay(cost)) return Loc.T("Nicht genug Geld.", "Not enough money.");
+            if (!G.CanSpend(cost)) return G.NoMoney(cost);
             StartPorts(d, g, new List<int> { platformId }, cost);
             d.Log.Add(G.DateOf(G.Now) + ": " + Loc.T("Port bestellt: ", "port ordered: ") + p.GetName());
             return null;
@@ -861,7 +861,7 @@ namespace Realwirtschaft
             if (!g) return "?";
             if (Fairs.IsAnnounced(g)) return Loc.T("Das Spiel ist schon angekündigt.", "The game is already announced.");
             double c = Fairs.PressCost(g);
-            if (!G.CanPay(c)) return Loc.T("Nicht genug Geld.", "Not enough money.");
+            if (!G.CanSpend(c)) return G.NoMoney(c);
             G.PayGame(c, 12, "fair.press");
             g.costs_marketing += (long)Math.Round(c);
             d.MarketingPaid += c;
@@ -1142,7 +1142,7 @@ namespace Realwirtschaft
             if (d.Milestone == 0 && done >= total * 0.5)
             {
                 double due = budget * 0.35;
-                if (!G.CanPay(due)) { d.DueWeek++; if (G.Now % 4 == 0) News.Add(Loc.T($"{d.DevName}: Rate für „{d.Title}“ ({G.MoneyShort(due)}) offen – die Arbeit ruht.", $"{d.DevName}: instalment for \"{d.Title}\" ({G.MoneyShort(due)}) outstanding – work paused."), News.Own, d.DevId, true); return; }
+                if (!G.CanSpend(due)) { d.DueWeek++; if (G.Now % 4 == 0) News.Add(Loc.T($"{d.DevName}: Rate für „{d.Title}“ ({G.MoneyShort(due)}) offen – die Arbeit ruht.", $"{d.DevName}: instalment for \"{d.Title}\" ({G.MoneyShort(due)}) outstanding – work paused."), News.Own, d.DevId, true); return; }
                 G.PayGame(due, 25, "pubx.dev"); d.Paid += due; d.Milestone = 1;
                 var dc = Decisions.Push("pub_alpha", Loc.T($"Alpha: {d.Title}", $"Alpha: {d.Title}"),
                     Loc.T($"{d.DevName} hat die Alpha von „{d.Title}“ erreicht (Rate {G.MoneyShort(due)} bezahlt). Die Schätzung liegt bei etwa {EstReview(g) + d.QualityBonus:0} %. Restzeit: {G.Weeks(Math.Max(0, d.DueWeek - G.Now))}.",
@@ -1157,7 +1157,7 @@ namespace Realwirtschaft
                 double rest = Math.Max(0, budget - d.Paid);
                 if (rest > 0)
                 {
-                    if (!G.CanPay(rest)) { d.DueWeek++; if (G.Now % 4 == 0) News.Add(Loc.T($"{d.DevName}: Schlussrate für „{d.Title}“ offen – Auslieferung wartet.", $"{d.DevName}: final instalment for \"{d.Title}\" outstanding – delivery waits."), News.Own, d.DevId, true); return; }
+                    if (!G.CanSpend(rest)) { d.DueWeek++; if (G.Now % 4 == 0) News.Add(Loc.T($"{d.DevName}: Schlussrate für „{d.Title}“ offen – Auslieferung wartet.", $"{d.DevName}: final instalment for \"{d.Title}\" outstanding – delivery waits."), News.Own, d.DevId, true); return; }
                     G.PayGame(rest, 25, "pubx.dev"); d.Paid += rest;
                 }
                 if (d.PortsPending.Count > 0) FinishPorts(d, g);
@@ -1184,7 +1184,7 @@ namespace Realwirtschaft
             string name = d.ShowcaseName; d.ShowcaseWeek = -1;
             if (Fairs.IsAnnounced(g)) return;
             double c = Fairs.ShowcaseCost(g);
-            if (!G.CanPay(c)) { News.Add(Loc.T($"Kein Geld für die Weltpremiere von „{d.Title}“.", $"No money for the world premiere of \"{d.Title}\"."), News.Own, -1, true); return; }
+            if (!G.CanSpend(c, true)) { News.Add(Loc.T($"Kein Geld für die Weltpremiere von „{d.Title}“.", $"No money for the world premiere of \"{d.Title}\"."), News.Own, -1, true); return; }
             G.PayGame(c, 12, "fair.showcase");
             g.costs_marketing += (long)Math.Round(c);
             d.MarketingPaid += c;
@@ -1310,7 +1310,7 @@ namespace Realwirtschaft
             if (opt == 0)
             {
                 double cost = dc.X;
-                if (!G.CanPay(cost)) { News.Add(Loc.T("Nicht genug Geld für die Verlängerung.", "Not enough money for the renewal."), News.Own, -1, true); ReturnRights(d); return; }
+                if (!G.CanSpend(cost)) { News.Add(Loc.T("Nicht genug Geld für die Verlängerung.", "Not enough money for the renewal."), News.Own, -1, true); ReturnRights(d); return; }
                 G.PayGame(cost, 25, "pubx.renew"); d.RenewPaid += cost;
                 d.EndWeek = G.Now + Math.Max(1, d.TermYears) * 48;
                 Rep(1, null);
@@ -1323,7 +1323,7 @@ namespace Realwirtschaft
         {
             if (d.Status != 2 || d.EndWeek < 0) return Loc.T("Dieser Vertrag läuft unbefristet.", "This contract has no end date.");
             double cost = RenewCost(d);
-            if (!G.CanPay(cost)) return Loc.T("Nicht genug Geld.", "Not enough money.");
+            if (!G.CanSpend(cost)) return G.NoMoney(cost);
             G.PayGame(cost, 25, "pubx.renew"); d.RenewPaid += cost;
             d.EndWeek += Math.Max(1, d.TermYears) * 48;
             Rep(1, null);
@@ -1464,7 +1464,7 @@ namespace Realwirtschaft
             name = (name ?? "").Trim();
             if (name.Length < 2) return Loc.T("Bitte einen Namen eingeben.", "Please enter a name.");
             double cost = LabelCost();
-            if (!G.CanPay(cost)) return Loc.T("Nicht genug Geld.", "Not enough money.");
+            if (!G.CanSpend(cost)) return G.NoMoney(cost);
             G.Pay(cost, Book.MiscExpense, "pubx.label");
             P.Label = name; P.LabelWeek = G.Now;
             News.Add(Loc.T($"{G.CompanyName} gründet das Indie-Label „{name}“.", $"{G.CompanyName} founds the indie label \"{name}\"."), News.Own, G.PlayerId, true);

@@ -290,7 +290,7 @@ Netflix Animation|3|2017|0|0.65|1.0
         static void Sign(Adaptation a)
         {
             double co = a.Budget * a.CoFinance;
-            if (co > 0 && !G.CanPay(co * 0.5)) { a.CoFinance = 0; co = 0; }
+            if (co > 0 && !G.CanSpend(co * 0.5)) { a.CoFinance = 0; co = 0; }
             a.Status = 1; a.StartWeek = G.Now; a.Ver = 112;
             a.ReleaseWeek = G.Now + ProductionWeeks(a.Format);
             Film.EnsurePool();
@@ -522,7 +522,7 @@ Netflix Animation|3|2017|0|0.65|1.0
             {
                 a.Halfway = true;
                 double co = a.Budget * a.CoFinance * 0.5;
-                if (co > 0) { if (G.CanPay(co)) { G.Pay(co, Book.MiscExpense, "adapt.cofinance"); a.Paid += co; a.Spent += co; M.AdaptCostTotal += co; } else { a.CoFinance *= 0.5; } }
+                if (co > 0) { if (G.CanSpend(co)) { G.Pay(co, Book.MiscExpense, "adapt.cofinance"); a.Paid += co; a.Spent += co; M.AdaptCostTotal += co; } else { a.CoFinance *= 0.5; } }
                 if (a.Own) OwnCost(a, a.Budget * 0.4, "film.budget");
                 string what = a.Format <= 1 ? Loc.T("Erster Trailer", "First trailer") : Loc.T("Besetzung bekannt", "Cast announced");
                 News.Add(Loc.T($"{what}: „{a.Title}“ von {a.Partner} sorgt für Gesprächsstoff.", $"{what}: \"{a.Title}\" by {a.Partner} gets people talking."), News.Own, G.PlayerId, true);

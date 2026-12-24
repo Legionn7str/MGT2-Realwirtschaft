@@ -179,7 +179,7 @@ namespace Realwirtschaft
             if (mode > 0 && !RemoteAvailable) return Loc.T("Remote-Arbeit setzt sich erst mit der Pandemie ab 2020 durch.", "Remote work only takes off with the pandemic from 2020.");
             if (mode == X.Remote) return null;
             double cost = SwitchCost(mode) - SwitchCost(X.Remote) * 0.5;
-            if (cost > 0) { if (!G.CanPay(cost)) return Loc.T("Nicht genug Geld für die Ausstattung.", "Not enough money for equipment."); G.Pay(cost, Book.MiscExpense, "remote.equip"); }
+            if (cost > 0) { if (!G.CanSpend(cost)) return Loc.T("Nicht genug Geld für die Ausstattung.", "Not enough money for equipment."); G.Pay(cost, Book.MiscExpense, "remote.equip"); }
             bool rto = mode < X.Remote && X.RemoteSince >= 0 && G.Now - X.RemoteSince > 24;
             if (rto)
             {

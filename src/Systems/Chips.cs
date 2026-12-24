@@ -39,7 +39,7 @@ namespace Realwirtschaft
             if (!On) return Loc.T("In der Konfiguration deaktiviert.", "Disabled in config.");
             if (C.Founded) return Loc.T("Die Sparte gibt es bereits.", "The division already exists.");
             double cost = FoundCost();
-            if (!G.CanPay(cost)) return Loc.T("Nicht genug Geld für die Gründung.", "Not enough money to found the division.");
+            if (!G.CanSpend(cost)) return G.NoMoney(cost);
             Pay(cost, Book.ChipRnD, "chip.found");
             C.Founded = true; C.FoundedWeek = G.Now; C.Name = string.IsNullOrWhiteSpace(name) ? G.CompanyName + " Semiconductor" : name.Trim();
             News.Add(Loc.T($"{G.CompanyName} gründet die Halbleitersparte „{C.Name}“.", $"{G.CompanyName} founds its semiconductor division \"{C.Name}\"."), News.Company, G.PlayerId, true);
@@ -115,7 +115,7 @@ namespace Realwirtschaft
             if (!ChipTech.TypeAvailable(type, G.YearF, out string why)) return why;
             if (!ChipTech.Available(G.YearF, false).Concat(OwnFabNodes()).Contains(node)) return Loc.T("Diese Fertigung ist nicht verfügbar.", "This process node is not available.");
             if (C.Designs.Count(d => d.Status <= 1) >= 3 + C.Completed / 4) return Loc.T("Das Team arbeitet schon an zu vielen Entwürfen.", "The team is already working on too many designs.");
-            if (!G.CanPay(budget / Math.Max(1, weeks) * 8)) return Loc.T("Nicht genug Geld für die ersten Wochen.", "Not enough money for the first weeks.");
+            if (!G.CanSpend(budget / Math.Max(1, weeks) * 8)) return G.NoMoney(budget / Math.Max(1, weeks) * 8);
             double y = G.YearF;
             var par = C.Designs.FirstOrDefault(x => x.Id == parent && x.Type == type && x.Status >= 2 && x.Status != 3); if (par == null) parent = -1;
             double q = Quality(type, node, target, budget, weeks, y, out _, out _, focus, parent) * Math.Exp(G.Gauss() * 0.05);
@@ -241,7 +241,7 @@ namespace Realwirtschaft
             if (C.Completed < 1) return Loc.T("Eine eigene Fabrik lohnt sich erst nach dem ersten fertigen Chip.", "An own fab only makes sense after your first finished chip.");
             double cost = ChipTech.FabCost(G.YearF, size, node);
             int weeks = ChipTech.FabBuildWeeks(node, G.YearF);
-            if (!G.CanPay(cost * 0.1)) return Loc.T($"Für den Baustart werden etwa {G.MoneyShort(cost * 0.1)} benötigt.", $"Starting construction needs about {G.MoneyShort(cost * 0.1)}.");
+            if (!G.CanSpend(cost * 0.1)) return Loc.T($"Für den Baustart werden etwa {G.MoneyShort(cost * 0.1)} benötigt.", $"Starting construction needs about {G.MoneyShort(cost * 0.1)}.");
             var f = new Fab
             {
                 Id = C.NextFabId++, Name = string.IsNullOrWhiteSpace(name) ? C.Name.Split(' ')[0] + " Fab " + C.NextFabId : name.Trim(), Node = node, Size = size,
