@@ -101,6 +101,10 @@ namespace Realwirtschaft
         public List<double> Views = new List<double>();   // Abrufstunden je Woche (Serien; bei Filmen ergibt sich der Verlauf aus der Formel)
         public bool TabMin;                               // Karte eingeklappt
 
+        // seit 1.19.4: Schwächen aus Testvorführungen beheben, Nachdreh gleicht Pech aus
+        public List<string> Fixes = new List<string>();   // behobene Schwächen, eine je Testvorführung
+        public bool Softened;                             // schlechte Tagesform durch den Nachdreh schon halbiert
+
         /// <summary>Flache Kopie für „Was wäre, wenn“ – Listen werden geteilt, also nur Zahlen ändern.</summary>
         public Adaptation Shallow() => (Adaptation)MemberwiseClone();
     }

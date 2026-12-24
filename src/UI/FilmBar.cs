@@ -250,7 +250,7 @@ namespace Realwirtschaft.UI
 
         // ================================================================== Inhalt
         /// <summary>Ändert sich hier nichts, bleibt die Karte, wie sie ist.</summary>
-        static string Sig(Adaptation a) => string.Join("|", G.Now, a.Status, a.InRun, a.Title, a.ReleaseWeek, (long)a.Income, (long)a.Spent, a.TabMin, a.Screens.Count, a.Tweaks.Count, a.Campaign, a.Own && CineWindow.Waiting(a), G.Settings && G.Settings.gameTabData);
+        static string Sig(Adaptation a) => string.Join("|", G.Now, a.Status, a.InRun, a.Title, a.ReleaseWeek, (long)a.Income, (long)a.Spent, a.TabMin, a.Screens.Count, a.Tweaks.Count, a.Fixes.Count, a.Campaign, a.Own && CineWindow.Waiting(a), G.Settings && G.Settings.gameTabData);
 
         static string Col(string hex, string s) => "<color=" + hex + ">" + s + "</color>";
         static string Money(double v) => G.Colored(G.MoneyShort(v), v);

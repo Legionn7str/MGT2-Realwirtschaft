@@ -34,7 +34,7 @@ namespace Realwirtschaft.UI
                 UiKit.Label(r, Loc.T($"Start {G.MonthYear(a.ReleaseWeek)}", $"Release {G.MonthYear(a.ReleaseWeek)}") + "\n" + Tbl.Gray(Loc.T($"noch {Math.Max(0, a.ReleaseWeek - G.Now)} Wochen", $"{Math.Max(0, a.ReleaseWeek - G.Now)} weeks left")), 13, 140);
                 var f = Cinema.PredictRun(a);
                 UiKit.Label(r, Loc.T($"Kritik {f.QLow:0}–{f.QHigh:0} %\n", $"Critics {f.QLow:0}–{f.QHigh:0}%\n") + G.Colored(G.MoneyShort(f.PLow), f.PLow) + Tbl.Gray(" … ") + G.Colored(G.MoneyShort(f.PHigh), f.PHigh), 13, 200);
-                string hint = Waiting(a) ? Tbl.Red(Loc.T("Entscheidung wartet", "decision pending")) : Cinema.CanTest(a, out _) && a.Screens.Count == 0 ? Tbl.Green(Loc.T("Testvorführung möglich", "test screening possible")) : a.Fest != "" ? Tbl.Green(Loc.T("beim Festival eingereicht", "submitted to a festival")) : "";
+                string hint = Waiting(a) ? Tbl.Red(Loc.T("Entscheidung wartet", "decision pending")) : Cinema.CanTest(a, out _) && a.Screens.Count == 0 ? Tbl.Green(Loc.T("Testvorführung möglich", "test screening possible")) : Cinema.FixBlock(a) == null && Cinema.Fixes(a).Count > 0 ? Tbl.Green(Loc.T("Schwäche behebbar", "weakness can be fixed")) : a.Fest != "" ? Tbl.Green(Loc.T("beim Festival eingereicht", "submitted to a festival")) : "";
                 UiKit.Label(r, hint, 12, -1);
                 int id = a.Id;
                 UiKit.Button(r, Loc.T("Projekt öffnen", "Open project"), () => { _proj = id; Rebuild(); }, 150, 34, Loc.T("Stand, Erwartung mit allen Gründen, Testvorführungen und alles, was du noch ändern kannst.", "Status, outlook with all reasons, test screenings and everything you can still change."));

@@ -239,7 +239,8 @@ namespace Realwirtschaft.UI
             UiKit.Para(l, Tbl.Gray(a.Screens.Count > 0 ? Loc.T("Die Spanne ist nach der Testvorführung deutlich enger.", "The range is much narrower after the test screening.") : p < 0.2 ? Loc.T("Noch ist nichts gedreht. Mit jeder Drehwoche wird die Erwartung genauer.", "Nothing has been shot yet. The outlook gets more precise with every week of shooting.") : Loc.T("Die Erwartung wird mit jeder Woche genauer. Am meisten verrät eine Testvorführung.", "The outlook gets more precise every week. A test screening reveals the most.")), 12);
 
             UiKit.Header(l, Loc.T("Testvorführungen", "Test screenings"), "iconUserReviews");
-            string Names(string keys) => string.Join(", ", keys.Split(',').Where(k => k != "").Select(k => PartName(k)));
+            bool anim = a.Format == 1 || a.Format == 3;
+            string Names(string keys) => string.Join(", ", keys.Split(',').Where(k => k != "").Select(k => k == "dept" ? anim ? Loc.T("Animation", "Animation") : Loc.T("Effekte", "Effects") : k == "script" ? Loc.T("Drehbuch", "Script") : PartName(k)));
             foreach (var s in a.Screens.AsEnumerable().Reverse())
             {
                 UiKit.Para(l, "<b>" + G.MonthYear(s.Week) + "</b>  " + Loc.T($"Kritik etwa {s.Q:0} %, Publikum etwa {s.A:0} %", $"critics about {s.Q:0}%, audience about {s.A:0}%") + Tbl.Gray($"  (±{s.Err:0})"), 13);
@@ -247,7 +248,7 @@ namespace Realwirtschaft.UI
                 if (s.Blame != "") UiKit.Para(l, Tbl.Red(Loc.T("   Bemängelt: ", "   Criticised: ")) + Names(s.Blame), 12);
             }
             bool can = Cinema.CanTest(a, out string why);
-            UiKit.SetInteractable(UiKit.Button(l, Loc.T($"Testpublikum einladen ({G.MoneyShort(Cinema.TestCost(a) * (1 - a.CoShare))})", $"Invite a test audience ({G.MoneyShort(Cinema.TestCost(a) * (1 - a.CoShare))})"), () => Result(Cinema.TestScreening(a), Loc.T("Die Fragebögen sind ausgewertet.", "The questionnaires are in.")), 300, 30, Loc.T("Zeigt recht genau, wo der Film steht und was gefällt oder stört.", "Shows quite precisely where the film stands and what people like or dislike.")), can);
+            UiKit.SetInteractable(UiKit.Button(l, Loc.T($"Testpublikum einladen ({G.MoneyShort(Cinema.TestCost(a) * (1 - a.CoShare))})", $"Invite a test audience ({G.MoneyShort(Cinema.TestCost(a) * (1 - a.CoShare))})"), () => Result(Cinema.TestScreening(a), Loc.T("Die Fragebögen sind ausgewertet.", "The questionnaires are in.")), 300, 30, Loc.T("Zeigt recht genau, wo der Film steht und was gefällt oder stört. Nach jeder Vorführung kannst du eine Schwäche beheben.", "Shows quite precisely where the film stands and what people like or dislike. After each screening you can fix one weakness.")), can);
             if (!can) UiKit.Para(l, Tbl.Gray(why), 12);
 
             UiKit.Header(l, Loc.T("Team", "Team"), "iconPersonal");
@@ -271,12 +272,9 @@ namespace Realwirtschaft.UI
             // --- rechts: was noch geht
             UiKit.Header(r, Loc.T("Das kannst du noch ändern", "What you can still change"), "iconOptions");
             UiKit.Para(r, Tbl.Gray(Loc.T("Die Wirkung ist jeweils vorausberechnet, Kosten eingeschlossen.", "Each effect is calculated in advance, costs included.")), 12);
-            foreach (var t in Cinema.Tweaks(a))
+            void TweakRow(Cinema.Tweak t, string block, bool done, Func<string> act)
             {
-                string block = Cinema.TweakBlock(a, t, out bool later);
-                bool done = a.Tweaks.Contains(t.Key);
-                if (block != null && !done && !later) continue;      // zu spät: nicht mehr zeigen
-                var row = UiKit.HBox(r, 46, 8); string key = t.Key;
+                var row = UiKit.HBox(r, 46, 8);
                 string eff = "";
                 if (block == null)
                 {
@@ -289,8 +287,26 @@ namespace Realwirtschaft.UI
                     eff = string.Join(" · ", li);
                 }
                 UiKit.Label(row, (done ? Tbl.Green("✓ " + t.Name) : block != null ? Tbl.Gray(t.Name) : "<b>" + t.Name + "</b>") + "\n" + (block != null ? Tbl.Gray(block) : eff), 12, -1);
-                if (block == null) UiKit.Button(row, G.MoneyShort(t.Cost * (1 - a.CoShare)), () => Result(Cinema.DoTweak(a, key), Loc.T("Erledigt.", "Done.")), 110, 30, t.Info + (t.Weeks > 0 ? Loc.T($" Der Start verschiebt sich um {t.Weeks} Wochen, das kann mehr oder weniger Zuschauer bringen.", $" The release moves by {t.Weeks} weeks, which can bring more or fewer viewers.") : ""));
+                if (block == null) UiKit.Button(row, G.MoneyShort(t.Cost * (1 - a.CoShare)), () => Result(act(), Loc.T("Erledigt.", "Done.")), 110, 30, t.Info + (t.Weeks > 0 ? Loc.T($" Der Start verschiebt sich um {t.Weeks} Wochen, das kann mehr oder weniger Zuschauer bringen.", $" The release moves by {t.Weeks} weeks, which can bring more or fewer viewers.") : ""));
                 else UiKit.Tooltip(row.gameObject, t.Info);
+            }
+            foreach (var t in Cinema.Tweaks(a))
+            {
+                string block = Cinema.TweakBlock(a, t, out bool later), key = t.Key; bool done = a.Tweaks.Contains(key);
+                if (block == null || done || later) TweakRow(t, block, done, () => Cinema.DoTweak(a, key));      // zu spät: nicht mehr zeigen
+            }
+
+            string noFix = Cinema.FixBlock(a); bool more = a.Screens.Count < Cinema.MaxTests;
+            if (a.Genre >= 0 && (noFix == null || a.Fixes.Count > 0 || more && Cinema.Progress(a) < 0.95))
+            {
+                UiKit.Header(r, Loc.T("Schwächen beheben", "Fix weaknesses"), "iconUserReviews");
+                var fixes = Cinema.Fixes(a);
+                UiKit.Para(r, Tbl.Gray(a.Screens.Count == 0 ? Loc.T("Nach jeder Testvorführung kannst du eine Schwäche beheben, die das Publikum bemängelt hat.", "After each test screening you can fix one weakness the audience criticised.")
+                    : fixes.Count == 0 ? Loc.T("Das Testpublikum hat nichts mehr zu bemängeln.", "The test audience has nothing left to criticise.")
+                    : noFix == null ? Loc.T($"Such dir aus, was du verbesserst. Noch möglich: {Cinema.FixesFree(a)}.", $"Pick what to improve. Still possible: {Cinema.FixesFree(a)}.")
+                    : more ? Loc.T("Lade noch einmal ein Testpublikum ein, dann kannst du die nächste Schwäche beheben.", "Invite another test audience, then you can fix the next weakness.") : Loc.T("Mehr lässt sich an diesem Film nicht verbessern.", "Nothing more can be improved on this film.")), 12);
+                if (a.Fixes.Count > 0) UiKit.Para(r, Tbl.Green(Loc.T("✓ Behoben: ", "✓ Fixed: ")) + Names(string.Join(",", a.Fixes)), 12);
+                if (noFix == null) foreach (var t in fixes) { string key = t.Key; TweakRow(t, null, false, () => Cinema.DoFix(a, key)); }
             }
 
             if (Cinema.CanAddMusic(a) || Cinema.CanAddCameo(a))

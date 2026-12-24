@@ -854,7 +854,14 @@ namespace Realwirtschaft
         public static double MerchFactor(Adaptation a) => (a.Genre < 0 || !a.Original ? 1 : Gen(a.Genre).Merch) * (1 - a.CoShare) * (a.Royalty > 0 ? 0.6 : 1);
 
         /// <summary>Tagesform einmal würfeln – damit Testvorführungen und Festivals etwas verraten können.</summary>
-        public static void Roll(Adaptation a) { if (a.Rolled) return; a.Rolled = true; a.NoiseQ = G.Clamp(G.Gauss(), -2.4, 2.4); a.NoiseA = G.Clamp(G.Gauss(), -2.4, 2.4); }
+        public static void Roll(Adaptation a)
+        {
+            if (!a.Rolled) { a.Rolled = true; a.NoiseQ = G.Clamp(G.Gauss(), -2.4, 2.4); a.NoiseA = G.Clamp(G.Gauss(), -2.4, 2.4); }
+            if (!a.Softened && a.Status == 1 && a.Tweaks.Contains("reshoot")) SoftenLuck(a);      // Nachdrehs aus Spielständen vor 1.19.4
+        }
+
+        /// <summary>Ein Nachdreh ersetzt die misslungenen Szenen: Die Hälfte einer schlechten Tagesform verschwindet, eine gute bleibt.</summary>
+        static void SoftenLuck(Adaptation a) { if (a.Softened) return; a.Softened = true; if (a.NoiseQ < 0) a.NoiseQ *= 0.5; if (a.NoiseA < 0) a.NoiseA *= 0.5; }
 
         /// <summary>Spanne für eine laufende Produktion (Testvorführung, Tagebuch).</summary>
         public static double TrueScore(Adaptation a) { Roll(a); var e = Adaptations.Evaluate(a, a.NoiseQ, a.NoiseA); return 0.55 * e.Q + 0.45 * e.Aud; }

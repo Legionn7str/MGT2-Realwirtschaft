@@ -125,7 +125,7 @@ namespace Realwirtschaft
         public static double Known(Adaptation a)
         {
             double k = G.Clamp((Progress(a) - 0.2) / 0.7, 0, 1) * 0.5;
-            return a.Screens.Count == 0 ? k : Math.Max(k, a.Screens.Count == 1 ? 0.75 : 0.88);
+            return a.Screens.Count == 0 ? k : Math.Max(k, a.Screens.Count == 1 ? 0.75 : a.Screens.Count == 2 ? 0.88 : 0.96);
         }
 
         /// <summary>Was die eigene Produktion bis zum Start noch kostet (Budget-Raten und Kinowerbung).</summary>
@@ -165,7 +165,7 @@ namespace Realwirtschaft
         {
             why = null; double p = Progress(a);
             if (a.Status != 1 || !a.Own) why = Loc.T("Nur während der Produktion.", "Only during production.");
-            else if (a.Screens.Count >= MaxTests) why = Loc.T("Mehr Vorführungen bringen nichts Neues.", "More screenings won't tell you anything new.");
+            else if (a.Screens.Count >= MaxTests) why = Loc.T("Drei Vorführungen sind genug, mehr verraten nichts Neues.", "Three screenings are enough, more won't tell you anything new.");
             else if (p < 0.6) why = Loc.T("Erst wenn ein Rohschnitt steht (nach dem Dreh).", "Only once there is a rough cut (after shooting).");
             else if (G.Now >= a.ReleaseWeek - 1) why = Loc.T("Zu spät, die Premiere steht an.", "Too late, the premiere is coming.");
             else if (a.Screens.Count > 0 && G.Now - a.Screens.Last().Week < 3) why = Loc.T("Drei Wochen Abstand zur letzten Vorführung.", "Three weeks after the last screening.");
@@ -190,12 +190,79 @@ namespace Realwirtschaft
             var e = Adaptations.Evaluate(a, a.NoiseQ, a.NoiseA, q, au);
             double err = a.Screens.Count == 0 ? 4 : 2.5;
             var s = new TestScreen { Week = G.Now, Err = err, Q = G.Clamp(e.Q + G.Rand(-err, err) * 0.8, 5, 98), A = G.Clamp(e.Aud + G.Rand(-err, err) * 0.8, 5, 98) };
-            // Das Testpublikum lobt und bemängelt, was in der Rechnung wirklich am stärksten zählt
-            string[] seen = { "dir", "writer", "script", "cast", "chem", "music", "dept", "loc", "fid", "tone", "sequel", "return", "genre" };
-            var l = q.Concat(au.Where(x => x.Key == "return" || x.Key == "fid" || x.Key == "tone")).Where(x => seen.Contains(x.Key)).GroupBy(x => x.Key).Select(g => new Part { Key = g.Key, V = g.Sum(x => x.V) }).ToList();
-            s.Praise = string.Join(",", l.Where(x => x.V >= 1).OrderByDescending(x => x.V).Take(3).Select(x => x.Key));
-            s.Blame = string.Join(",", l.Where(x => x.V <= -1).OrderBy(x => x.V).Take(3).Select(x => x.Key));
+            // Das Testpublikum lobt, was in der Rechnung am stärksten zählt, und bemängelt, was am weitesten von „richtig gut“ weg ist
+            s.Praise = string.Join(",", Praised(q, au)); s.Blame = string.Join(",", Weak(a, q, au).Take(MaxTests).Select(x => x.Key));
             a.Screens.Add(s);
+        }
+
+        static List<string> Praised(List<Part> q, List<Part> au)
+        {
+            string[] seen = { "dir", "writer", "script", "cast", "chem", "music", "dept", "loc", "fid", "tone", "sequel", "return", "genre" };
+            return q.Concat(au.Where(x => x.Key == "return" || x.Key == "fid" || x.Key == "tone")).Where(x => seen.Contains(x.Key)).GroupBy(x => x.Key).Select(g => new Part { Key = g.Key, V = g.Sum(x => x.V) })
+                .Where(x => x.V >= 1).OrderByDescending(x => x.V).Take(3).Select(x => x.Key).ToList();
+        }
+
+        // ------------------------------------------------------------ Schwächen beheben (seit 1.19.4)
+        /// <summary>Was sich im Schnitt noch beheben lässt, das Schwächste zuerst. <c>V</c> ist der Abstand zu einem richtig guten Wert. Gelobtes und schon Behobenes fehlt.</summary>
+        static List<Part> Weak(Adaptation a, List<Part> q, List<Part> au)
+        {
+            bool anim = a.Format == 1 || a.Format == 3; var good = Praised(q, au); var l = new List<Part>();
+            void Goal(string key, double goal, bool on = true) { double gap = goal - q.Where(x => x.Key == key).Sum(x => x.V); if (on && gap >= 0.5 && !good.Contains(key) && !a.Fixes.Contains(key)) l.Add(new Part { Key = key, V = gap }); }
+            Goal("dir", 9); Goal("writer", 6.5); Goal("script", 9, a.Src == 1); Goal("cast", 7); Goal("chem", 3.5, a.Cast.Count(c => c.Kind == 0) > 1);
+            Goal("music", 3.5); Goal("dept", anim ? 10 : 6.5, anim || a.Genre >= 0 && UsesVfx(a.Genre)); Goal("loc", 3.5, !anim); Goal("fid", 2, a.Fidelity == 0 && (a.Src == 0 || a.Src == 2));
+            return l.OrderByDescending(x => x.V).ToList();
+        }
+
+        static string FixName(string key, bool anim)
+        {
+            switch (key)
+            {
+                case "dir": return Loc.T("Tempo anziehen", "Tighten the pacing");
+                case "writer": return Loc.T("Dialoge neu aufnehmen", "Re-record dialogue");
+                case "script": return Loc.T("Handlung klarer erzählen", "Tell the story more clearly");
+                case "cast": return Loc.T("Rollen besser zur Geltung bringen", "Give the roles more room");
+                case "chem": return Loc.T("Gemeinsame Szenen nachlegen", "Add scenes for the leads together");
+                case "music": return Loc.T("Filmmusik überarbeiten", "Rework the score");
+                case "dept": return anim ? Loc.T("Animation ausbessern", "Polish the animation") : Loc.T("Effekte nachbessern", "Polish the effects");
+                case "loc": return Loc.T("Schauplätze aufwerten", "Improve the settings");
+                default: return Loc.T("Näher an die Vorlage rücken", "Move closer to the source");
+            }
+        }
+
+        /// <summary>Die drei größten Schwächen als Eingriff. Wie viel es bringt, hängt davon ab, wie groß die Schwäche ist.</summary>
+        public static List<Tweak> Fixes(Adaptation a)
+        {
+            if (a.Genre < 0 || a.Screens.Count == 0) return new List<Tweak>();
+            var q = new List<Part>(); var au = new List<Part>(); Adaptations.Evaluate(a, 0, 0, q, au); bool anim = a.Format == 1 || a.Format == 3;
+            return Weak(a, q, au).Take(MaxTests).Select(w =>
+            {
+                double g = G.Clamp(1.2 + w.V * 0.35, 1.6, 3.4), gq = w.Key == "fid" ? g * 0.5 : g, ga = w.Key == "fid" ? g * 1.5 : g * 0.6; bool big = w.Key == "dept" || w.Key == "loc" || w.Key == "chem";
+                return new Tweak { Key = w.Key, Name = FixName(w.Key, anim), Info = Loc.T("Das hat das Testpublikum bemängelt. Je größer die Schwäche, desto mehr bringt es.", "The test audience criticised this. The bigger the weakness, the more it helps."), Cost = a.Budget * (big ? 0.015 : 0.01), From = 0.6, To = 0.95, NeedTest = true, Fx = x => { x.QAdj += gq; x.AAdj += ga; } };
+            }).ToList();
+        }
+
+        /// <summary>So viele Schwächen lassen sich gerade noch beheben: eine je Testvorführung.</summary>
+        public static int FixesFree(Adaptation a) => Math.Max(0, a.Screens.Count - a.Fixes.Count);
+
+        /// <summary>null = geht; sonst der Grund.</summary>
+        public static string FixBlock(Adaptation a)
+        {
+            if (a.Status != 1 || !a.Own) return Loc.T("Nur während der Produktion.", "Only during production.");
+            if (Progress(a) > 0.95 || G.Now >= a.ReleaseWeek - 2) return Loc.T("dafür ist es zu spät", "too late for that");
+            if (a.Screens.Count == 0) return Loc.T("erst nach einer Testvorführung", "only after a test screening");
+            if (FixesFree(a) == 0) return Loc.T("nach der nächsten Testvorführung", "after the next test screening");
+            return null;
+        }
+
+        public static string DoFix(Adaptation a, string key)
+        {
+            string e = FixBlock(a); if (e != null) return e;
+            var t = Fixes(a).FirstOrDefault(x => x.Key == key); if (t == null) return Loc.T("Das ist schon behoben.", "That is already fixed.");
+            if (!Film.Afford(t.Cost * (1 - a.CoShare))) return Need(t.Cost);
+            Adaptations.OwnCost(a, t.Cost, "film.budget");
+            t.Fx(a); a.Fixes.Add(key);
+            a.Log.Add(G.MonthYear(G.Now) + ": " + t.Name);
+            return null;
         }
 
         // ------------------------------------------------------------ Eingriffe
@@ -213,7 +280,7 @@ namespace Realwirtschaft
                 new Tweak { Key = "days", Name = anim ? Loc.T("Mehr Zeit für die Animation", "More time for the animation") : Loc.T("Zusätzliche Drehtage", "Extra shooting days"), Info = Loc.T("Mehr Sorgfalt statt Hetze.", "Care instead of haste."), Cost = b * 0.05, From = 0.18, To = 0.6, Weeks = 3, Fx = x => x.QAdj += 2 },
                 new Tweak { Key = "fx", Name = Loc.T("Effekte aufwerten", "Upgrade the effects"), Info = Loc.T("Mehr Schauwerte für Genres, in denen sie zählen.", "More spectacle for genres where it matters."), Cost = b * 0.06, From = 0.3, To = 0.85, Fits = x => x.Genre >= 0 && UsesVfx(x.Genre) && !anim, Fx = x => { x.QAdj += 1; x.AAdj += 2; } },
                 new Tweak { Key = "premium", Name = PremiumName(), Info = Loc.T("Größere Bilder, teurere Karten: mehr Einspiel.", "Bigger pictures, pricier tickets: more box office."), Cost = b * 0.05, To = 0.85, Film = true, Fits = x => !x.Premium, Fx = x => x.Premium = true },
-                new Tweak { Key = "reshoot", Name = Loc.T("Nachdreh", "Reshoots"), Info = Loc.T("Schwache Szenen neu drehen. Hilft am meisten, wenn der Film noch nicht funktioniert.", "Shoot weak scenes again. Helps most when the film doesn't work yet."), Cost = b * 0.09, From = 0.6, To = 0.95, Weeks = 6, NeedTest = true, Fx = x => { x.QAdj += s < 60 ? 6 : s < 75 ? 3.5 : 1.5; x.AAdj += s < 60 ? 3 : s < 75 ? 2 : 1; } },
+                new Tweak { Key = "reshoot", Name = Loc.T("Nachdreh", "Reshoots"), Info = Loc.T("Schwache Szenen neu drehen. Hilft am meisten, wenn der Film noch nicht funktioniert: Was beim Dreh unglücklich lief, zählt danach nur noch halb.", "Shoot weak scenes again. Helps most when the film doesn't work yet: whatever went wrong on set counts only half afterwards."), Cost = b * 0.09, From = 0.6, To = 0.95, Weeks = 6, NeedTest = true, Fx = x => { SoftenLuck(x); x.QAdj += s < 60 ? 6 : s < 75 ? 3.5 : 1.5; x.AAdj += s < 60 ? 3 : s < 75 ? 2 : 1; } },
                 new Tweak { Key = "cutA", Name = Loc.T("Schnitt fürs Publikum", "Cut for the audience"), Info = Loc.T("Schneller und gefälliger: Das Publikum freut sich, die Kritik weniger.", "Faster and more pleasing: audiences like it, critics less so."), Cost = b * 0.006, From = 0.6, To = 0.95, Fits = x => !x.Tweaks.Contains("cutQ"), Fx = x => { x.QAdj -= 1.5; x.AAdj += 4.5; } },
                 new Tweak { Key = "cutQ", Name = Loc.T("Schnitt für die Kritik", "Cut for the critics"), Info = Loc.T("Länger und mutiger: gut für Festivals und Preise, etwas weniger Zuschauer.", "Longer and bolder: good for festivals and awards, slightly fewer viewers."), Cost = b * 0.006, From = 0.6, To = 0.95, Fits = x => !x.Tweaks.Contains("cutA"), Fx = x => { x.QAdj += 3; x.AAdj -= 2; x.BoxAdj -= 0.04; } },
             };

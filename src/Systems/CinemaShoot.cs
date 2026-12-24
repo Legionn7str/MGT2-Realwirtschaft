@@ -136,7 +136,7 @@ namespace Realwirtschaft
                     e.Title = Loc.T("Testvorführung", "Test screening");
                     string mood = s >= 78 ? Loc.T("Das Testpublikum ist begeistert.", "The test audience is thrilled.") : s >= 62 ? Loc.T("Das Testpublikum ist zufrieden, der Mittelteil zieht sich.", "The test audience is satisfied, the middle drags.") : s >= 45 ? Loc.T("Durchwachsene Reaktionen, das Ende kommt schlecht an.", "Mixed reactions, the ending lands badly.") : Loc.T("Ein Desaster: Viele gehen vor dem Abspann.", "A disaster: many leave before the credits.");
                     e.Text = mood + " " + Loc.T($"Hochgerechnet liegt der Film bei etwa {s - 4:0}–{s + 4:0} von 100.", $"Projected, the film scores about {s - 4:0}–{s + 4:0} out of 100.");
-                    O("Nachdreh (sechs Wochen später)", "Reshoots (six weeks later)", b * 0.09, s < 72 ? 1.5 : 0.3, () => { Delay(a, 6); a.QAdj += s < 60 ? 6 : 3.5; a.AAdj += s < 60 ? 3 : 2; a.Tweaks.Add("reshoot"); });
+                    O("Nachdreh (sechs Wochen später)", "Reshoots (six weeks later)", b * 0.09, s < 72 ? 1.5 : 0.3, () => { Delay(a, 6); a.QAdj += s < 60 ? 6 : 3.5; a.AAdj += s < 60 ? 3 : 2; SoftenLuck(a); a.Tweaks.Add("reshoot"); });
                     O("Umschneiden", "Re-edit", b * 0.012, 0.8, () => { double x = G.Rand(-1.5, 4); a.QAdj += x; a.AAdj += x * 0.6; });
                     O("So lassen", "Leave it", 0, s >= 72 ? 1 : 0, null);
                     return e;
@@ -252,7 +252,7 @@ namespace Realwirtschaft
         {
             var js = Newtonsoft.Json.JsonConvert.SerializeObject(a);
             var b = Newtonsoft.Json.JsonConvert.DeserializeObject<Adaptation>(js, new Newtonsoft.Json.JsonSerializerSettings { ObjectCreationHandling = Newtonsoft.Json.ObjectCreationHandling.Replace });
-            b.Id = M.NextId++; b.PartOf = a.Id; b.Title = a.Title + Loc.T(" – Teil 2", " – Part Two"); b.ReleaseWeek = a.ReleaseWeek + 48; b.Rolled = false; b.Spent = b.Income = 0; b.Budget *= 0.6; b.Halfway = true; b.TieInGameId = -1; b.Fest = ""; b.Screens = new List<TestScreen>(); b.Tweaks = new List<string>();
+            b.Id = M.NextId++; b.PartOf = a.Id; b.Title = a.Title + Loc.T(" – Teil 2", " – Part Two"); b.ReleaseWeek = a.ReleaseWeek + 48; b.Rolled = false; b.Spent = b.Income = 0; b.Budget *= 0.6; b.Halfway = true; b.TieInGameId = -1; b.Fest = ""; b.Screens = new List<TestScreen>(); b.Tweaks = new List<string>(); b.Fixes = new List<string>(); b.Softened = false;
             b.EventWeeks = new List<int> { -1 }; b.Log = new List<string> { G.MonthYear(G.Now) + ": " + Loc.T($"Aus dem Rohschnitt von „{a.Title}“ entstanden", $"born from the rough cut of \"{a.Title}\"") };
             a.Title += Loc.T(" – Teil 1", " – Part One"); a.AAdj -= 1; a.Hype += 4;
             M.Adaptations.Add(b);
