@@ -572,6 +572,9 @@ Netflix Animation|3|2017|0|0.65|1.0
         /// <param name="tq">Aufschlüsselung der Kritik (seit 1.18.3): Jeder Posten wird beim Rechnen mitgeschrieben, damit Anzeige und Rechnung nie auseinanderlaufen.</param>
         /// <param name="ta">dasselbe fürs Publikum</param>
         /// <param name="tm">Faktoren für die Zuschauerzahl</param>
+        /// <summary>Bremse für sehr gute Filme: Dieser Anteil jedes Punkts über 64 geht verloren (bis 1.19.4 die Hälfte).</summary>
+        public static double QBrake = 0.35;
+
         public static Eval Evaluate(Adaptation a, double noiseQ, double noiseA, List<Part> tq = null, List<Part> ta = null, List<Part> tm = null)
         {
             var e = new Eval();
@@ -593,7 +596,7 @@ Netflix Animation|3|2017|0|0.65|1.0
                      + Part.Add(tq, "base", 0.35 * 18 - 9) + Part.Add(tq, "rep", (pq - 0.35) * 18, Film.HasStudio && a.Own ? Loc.T($"Ruf {FS.Studio.Reputation:0} von 100", $"reputation {FS.Studio.Reputation:0} of 100") : null)
                      + Part.Add(tq, "base", ctrl) + Part.Add(tq, "cofin", a.CoFinance > 0 ? 2 : 0) + Film.TeamQ(a, fb, tq)
                      + Part.Add(tq, "fid", fid == 0 ? -2 : fid == 2 ? 2 : 0, fidWhy) + (a.Own ? Part.Add(tq, "size", a.BudgetLevel * 1.5, LevelName(a.BudgetLevel)) + Part.Add(tq, "base", -1.5) + Cinema.ExtraQ(a, tq) : 0) + Part.Add(tq, "shoot", a.QAdj);
-            if (a.Own && a.Genre >= 0 && q > 64) q += Part.Add(tq, "cap", (64 - q) * 0.5);   // von gut zu herausragend ist es ein weiter Weg
+            if (a.Own && a.Genre >= 0 && q > 64) q += Part.Add(tq, "cap", (64 - q) * QBrake);   // von gut zu herausragend ist es ein weiter Weg
             q += Part.Add(tq, "form", noiseQ * e.Sd);
             e.Mism = ToneMismatch(a, ip, out _);
             if (e.Mism) q += Part.Add(tq, "tone", -3, Loc.T("passt nicht zur Altersfreigabe des Spiels", "doesn't fit the game's age rating"));
