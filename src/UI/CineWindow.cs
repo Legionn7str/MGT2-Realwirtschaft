@@ -15,6 +15,7 @@ namespace Realwirtschaft.UI
 
         FilmPackage _p = new FilmPackage();
         string _pick = "";          // offene Talentauswahl
+        FilmPackage _before;        // Planung vor der Fortsetzung: Deren Besetzung soll nicht in andere Stoffe rutschen
         object _forState;           // Planung gilt nur für den geladenen Spielstand
         protected override void OnClosed() { _pick = ""; }
         static string _kindName(int k) => k == 0 ? Loc.T("Hauptrolle", "lead") : k == 1 ? Loc.T("Nebenrolle", "supporting") : Loc.T("Gastauftritt", "cameo");
@@ -29,7 +30,7 @@ namespace Realwirtschaft.UI
                 Loc.T("Talente", "Talent"), Loc.T("Bibliothek", "Library"), Loc.T("TV & Streaming", "TV & streaming"),
             }, _ => { _pick = ""; _proj = -1; });
             if (M == null || F == null || C == null) { UiKit.NoEntry(body, Loc.T("Kein Spielstand geladen.", "No save loaded.")); return; }
-            if (!ReferenceEquals(_forState, F)) { _forState = F; _p = new FilmPackage(); _pick = ""; _proj = -1; }
+            if (!ReferenceEquals(_forState, F)) { _forState = F; _p = new FilmPackage(); _before = null; _pick = ""; _proj = -1; }
             if (!Cinema.On) { UiKit.NoEntry(body, Loc.T("Filme gibt es ab den 1980ern.", "Films start in the 1980s.")); return; }
             if (!Film.HasStudio && Tab != 0 && Tab != 5)
             {
@@ -110,7 +111,7 @@ namespace Realwirtschaft.UI
             TalentList(body, 2, _p.Genre, anim, t => Cinema.FeeOf(t.Id, 0, anim) * Cinema.FeeScale(_p), Loc.T("Gage (Haupt)", "Fee (lead)"), (r, t) =>
             {
                 var cur = _p.Cast.FirstOrDefault(x => x.Id == t.Id);
-                if (cur != null) { UiKit.Button(r, _kindName(cur.Kind) + " ✕", () => { _p.Cast.Remove(cur); Rebuild(); }, 180, 24, Loc.T("Aus der Besetzung nehmen", "Remove from the cast")); return; }
+                if (cur != null) { UiKit.Button(r, _kindName(cur.Kind) + " ✕", () => { _p.Cast.Remove(cur); _p.Out.Add(cur.Id); Rebuild(); }, 180, 24, Loc.T("Aus der Besetzung nehmen", "Remove from the cast")); return; }
                 for (int k = 0; k < 3; k++)
                 {
                     int kind = k;
@@ -128,8 +129,8 @@ namespace Realwirtschaft.UI
                 var row = UiKit.HBox(parent, 26, 4);
                 foreach (var s in l.Skip(i).Take(perRow))
                 {
-                    var ss = s;
-                    UiKit.Button(row, (s.Kind == 0 ? "★ " : s.Kind == 2 ? "(" : "") + Film.TalName(s.Id) + (s.Kind == 2 ? ")" : "") + " ✕", () => { _p.Cast.Remove(ss); Rebuild(); }, width, 24, _kindName(s.Kind) + ", " + G.MoneyShort(Cinema.FeeOf(s.Id, s.Kind, anim) * Cinema.FeeScale(_p)) + Loc.T(" – Klick entfernt", " – click to remove"));
+                    var ss = s; var t = Film.Tal(s.Id); bool busy = s.Kind == 0 && !Film.Free(t); string name = (s.Kind == 0 ? "★ " : s.Kind == 2 ? "(" : "") + Film.TalName(s.Id) + (s.Kind == 2 ? ")" : "");
+                    UiKit.Button(row, (busy ? Tbl.Red(name) : name) + " ✕", () => { _p.Cast.Remove(ss); _p.Out.Add(ss.Id); Rebuild(); }, width, 24, _kindName(s.Kind) + ", " + G.MoneyShort(Cinema.FeeOf(s.Id, s.Kind, anim) * Cinema.FeeScale(_p)) + (busy ? Loc.T($", gebunden bis {G.MonthYear(t.BusyUntil)}", $", booked until {G.MonthYear(t.BusyUntil)}") : "") + Loc.T(" – Klick entfernt", " – click to remove"));
                 }
             }
         }
@@ -219,7 +220,7 @@ namespace Realwirtschaft.UI
                 {
                     var p = Cinema.AutoPackage(b.Strategy, Math.Max(b.BudgetYear, 5e6 * CpiIdx));
                     if (p == null) { Notify(Loc.T("Gerade passt nichts zu Budget und Ausrichtung.", "Nothing fits the budget and direction right now.")); return; }
-                    _p = p; Tab = 1; Rebuild(); Notify(Loc.T($"{t.Name} schlägt vor: „{p.Title}“. Du kannst alles noch ändern.", $"{t.Name} suggests: \"{p.Title}\". You can still change everything."), true);
+                    _p = p; _before = null; Tab = 1; Rebuild(); Notify(Loc.T($"{t.Name} schlägt vor: „{p.Title}“. Du kannst alles noch ändern.", $"{t.Name} suggests: \"{p.Title}\". You can still change everything."), true);
                 }, 280, 30, Loc.T("Der Vorschlag landet im Reiter „Neuer Film“, dort kannst du ihn anpassen und starten.", "The idea opens in the \"New film\" tab where you can adjust and start it."));
                 UiKit.Button(row, Loc.T("Ablösen …", "Replace …"), () => OpenPick("boss"), 110, 30);
                 Confirm(row, "fireboss", Loc.T($"Entlassen ({G.MoneyShort(Cinema.FireCost())})", $"Dismiss ({G.MoneyShort(Cinema.FireCost())})"), () => Result(Cinema.FireBoss(), Loc.T("Der Chefposten ist frei.", "The top job is vacant.")), 200, 30);
@@ -242,18 +243,22 @@ namespace Realwirtschaft.UI
         static readonly int[] Srcs = { 1, 2, 3, 0 };
         static string SrcName(int s) => s == 0 ? Loc.T("Spielmarke verfilmen", "Adapt a game brand") : s == 1 ? Loc.T("Drehbuch (neue Idee)", "Script (new idea)") : s == 2 ? Loc.T("Gekaufte Filmrechte & Klassiker", "Bought film rights & classics") : Loc.T("Eigene Filmmarke (Fortsetzung, Teamfilm)", "Own film brand (sequel, team film)");
 
-        void SetSource(int src, int id = -1, string key = "")
+        /// <param name="prev">Fortsetzung genau dieses Films; sonst zählt der letzte Teil der Marke.</param>
+        void SetSource(int src, int id = -1, string key = "", Adaptation prev = null)
         {
-            var o = _p;
+            var o = _p.PrevId >= 0 && _before != null ? _before : _p;
             _p = new FilmPackage { Src = src, Level = o.Level, Mkt = o.Mkt, Format = src == 0 && G.Year < Adaptations.FormatFrom[o.Format] ? 0 : o.Format, Style = o.Style, Loc = o.Loc, China = o.China, Dub = o.Dub, Director = o.Director, Writer = o.Writer, Composer = o.Composer, Producer = o.Producer, Cast = o.Cast };
             if (src == 0) _p.IpId = id; else if (src == 1) _p.ScriptId = id; else if (src == 2) _p.PropKey = key; else _p.BrandId = id;
             var sp = Cinema.Script(_p.ScriptId); if (sp != null && sp.WriterId >= 0) _p.Writer = sp.WriterId;
             _p.Genre = Cinema.DefaultGenre(_p); _p.Tone = Cinema.Gen(_p.Genre).Tone; _p.Title = Cinema.DefaultTitle(_p);
             _p.Fidelity = src == 2 ? 2 : 1;
+            prev = prev ?? Cinema.LastOf(_p);
+            if (prev == null) return;
+            _before = o; Cinema.TakeOver(_p, prev); _p.Title = Cinema.DefaultTitle(_p);
         }
 
         /// <summary>Direkt mit einem Stoff in die Planung springen.</summary>
-        void Plan(int src, int id = -1, string key = "") { SetSource(src, id, key); Tab = 1; SetPref("tab", 1); _pick = ""; Rebuild(); }
+        void Plan(int src, int id = -1, string key = "", Adaptation prev = null) { SetSource(src, id, key, prev); _proj = -1; Tab = 1; SetPref("tab", 1); _pick = ""; Rebuild(); }
 
         bool SourceRows(Transform c)
         {
@@ -321,10 +326,12 @@ namespace Realwirtschaft.UI
 
         void PersonRow(Transform c, string label, string what, int id, bool optional, Action clear)
         {
-            var row = UiKit.HBox(c, 28, 8);
-            UiKit.Label(row, label, 14, 170);
             var t = Film.Tal(id);
+            bool busy = t != null && (what == "director" || what == "writer") && Cinema.Blockers(_p).Contains(t);
+            var row = UiKit.HBox(c, busy ? 38 : 28, 8);
+            UiKit.Label(row, label, 14, 170);
             string txt = t == null ? (optional ? Tbl.Gray(Loc.T("niemand", "nobody")) : Tbl.Red(Loc.T("fehlt noch", "missing"))) : "<b>" + t.Name + "</b> " + Tbl.Gray(Loc.T($"Können {t.Skill:0} · {G.MoneyShort((what == "writer" ? Cinema.WriterFee(_p) : Cinema.FeeOf(id, -1)) * Cinema.FeeScale(_p))}", $"skill {t.Skill:0} · {G.MoneyShort((what == "writer" ? Cinema.WriterFee(_p) : Cinema.FeeOf(id, -1)) * Cinema.FeeScale(_p))}")) + (Cinema.Fit(id, _p.Genre, Cinema.Animated(_p)) > 0 ? Tbl.Green(" ✓") : "");
+            if (busy) txt += "\n" + Tbl.Red(Loc.T($"gebunden bis {G.MonthYear(t.BusyUntil)}", $"booked until {G.MonthYear(t.BusyUntil)}"));
             UiKit.Label(row, txt, 13, 300);
             UiKit.Button(row, Loc.T("Wählen", "Choose"), () => OpenPick(what), 90, 26);
             if (t != null) UiKit.Button(row, "✕", () => { clear(); Rebuild(); }, 34, 26);
@@ -378,6 +385,7 @@ namespace Realwirtschaft.UI
             UiKit.Button(cr, Loc.T("Lücken automatisch füllen", "Fill gaps automatically"), () => { Cinema.AutoCast(_p, true); Rebuild(); }, 220, 30, Loc.T("Besetzt freie Plätze passend zu Genre, Größe und Budget. Deine Auswahl bleibt.", "Fills open slots to match genre, size and budget. Your picks stay."));
             if (_p.Cast.Count > 0) UiKit.Button(cr, Loc.T("Leeren", "Clear"), () => { _p.Cast.Clear(); Rebuild(); }, 90, 30);
             CastChips(c, Cinema.Animated(_p), 4, 172);
+            SequelNote(c);
 
             UiKit.Header(c, Loc.T("Start & Partner", "Release & partners"), "iconMarketing");
             if (_p.Format <= 1)

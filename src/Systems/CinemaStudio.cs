@@ -148,7 +148,7 @@ namespace Realwirtschaft
                 Talent best = null; double bs = -1e9;
                 foreach (var t in F.Talents)
                 {
-                    if (t.Role != role || not != null && not.Contains(t.Id) || !Film.Free(t) || t.Id == C.Boss.TalentId && role != 0) continue;
+                    if (t.Role != role || not != null && not.Contains(t.Id) || p.Out.Contains(t.Id) || !Film.Free(t) || t.Id == C.Boss.TalentId && role != 0) continue;
                     double fee = FeeOf(t.Id, role == 2 ? 0 : -1, anim && role == 2); if (fee > maxFee) continue;
                     double s = (role == 2 ? t.Skill * 0.6 + t.Fame * 0.9 : t.Skill * 1.2 + t.Fame * 0.2) + Fit(t.Id, p.Genre, anim) * 16 - fee / Math.Max(1, maxFee) * 8 + G.Rand(0, 14);
                     if (role == 0 && anim && !Film.TagsOf(t).Contains("V")) s -= 40;
@@ -166,7 +166,20 @@ namespace Realwirtschaft
             if (p.Composer < 0) p.Composer = Best(3, b * 0.03, null);
             if (p.Producer < 0) p.Producer = Best(4, b * 0.035, null);
             var used = new HashSet<int>(p.Cast.Select(c => c.Id));
-            if (br != null) foreach (int id in br.Stars) if (!used.Contains(id) && Film.Free(Film.Tal(id)) && Count(p, 0) < MaxLead) { p.Cast.Add(new CastSlot { Id = id, Kind = 0 }); used.Add(id); }
+            // Fortsetzung: Wer beim Vorgänger dabei war, spielt wieder mit. Beim Auffüllen von Hand bleiben Gestrichene draußen.
+            var prev = keep ? null : LastOf(p);
+            if (prev != null)
+            {
+                p.PrevId = prev.Id;
+                foreach (var c in CastOf(prev))
+                {
+                    int kind = c.Kind; var t = Film.Tal(c.Id);
+                    if (t == null || used.Contains(c.Id) || kind == 0 && !Film.Free(t) || Count(p, kind) >= (kind == 0 ? MaxLead : kind == 1 ? MaxSupport : MaxCameo)) continue;
+                    if (FeeOf(c.Id, 0, anim) > b * (kind == 0 ? 0.16 : kind == 1 ? 0.05 : 0.2)) continue;      // inzwischen zu teuer für diese Größe
+                    p.Cast.Add(new CastSlot { Id = c.Id, Kind = kind }); used.Add(c.Id);
+                }
+            }
+            if (br != null) foreach (int id in br.Stars) if (!used.Contains(id) && !p.Out.Contains(id) && Film.Free(Film.Tal(id)) && Count(p, 0) < MaxLead) { p.Cast.Add(new CastSlot { Id = id, Kind = 0 }); used.Add(id); }
             foreach (int bid in p.TeamUp) { var tb = Brand(bid); if (tb == null) continue; foreach (int id in tb.Stars.Take(1)) if (!used.Contains(id) && Film.Free(Film.Tal(id)) && Count(p, 0) < MaxLead) { p.Cast.Add(new CastSlot { Id = id, Kind = 0 }); used.Add(id); } }
             int leads = p.TeamUp.Count > 0 || p.Level == 4 ? MaxLead : 1 + (p.Level + 1) / 2, sup = 2 + p.Level * 2, cam = p.Level >= 3 ? 2 : 0;
             while (Count(p, 0) < leads) { int id = Best(2, b * (Count(p, 0) == 0 ? 0.16 : 0.08), used); if (id < 0) break; p.Cast.Add(new CastSlot { Id = id, Kind = 0 }); used.Add(id); }
@@ -289,9 +302,14 @@ namespace Realwirtschaft
             if (!a.Own || a.Status != 2 || a.InRun || a.Ver < 112 || a.Quality < 0) return 0;
             bool film = a.Format <= 1;
             if (film && a.Window < 4) return 0;
-            double yrs = (G.Now - a.ReleaseWeek) / 48.0;
-            double b = film ? a.Gross * 0.009 : a.Budget * 0.03;
-            return b * (0.5 + a.Audience / 100.0) * (a.Cult ? 2 : 1) * (a.FestWin ? 1.15 : 1) * Math.Max(0.25, Math.Pow(0.93, yrs)) * MediaFactor(G.YearF) * (1 - a.CoShare) * (1 - a.Royalty);
+            return LibAt(a, a.Gross, G.Now);
+        }
+        /// <summary>Bibliothekseinnahmen im Jahr ab einer bestimmten Woche.</summary>
+        static double LibAt(Adaptation a, double gross, int week)
+        {
+            double yrs = (week - a.ReleaseWeek) / 48.0;
+            double b = a.Format <= 1 ? gross * 0.009 : a.Budget * 0.03;
+            return b * (0.5 + a.Audience / 100.0) * (a.Cult ? 2 : 1) * (a.FestWin ? 1.15 : 1) * Math.Max(0.25, Math.Pow(0.93, yrs)) * MediaFactor(week == G.Now ? G.YearF : week / 48.0) * (1 - a.CoShare) * (1 - a.Royalty);
         }
         public static double PackIncome(LibPack p) => p.Income * Math.Max(0.5, Math.Pow(0.975, G.Year - p.Year)) * (Econ.Cpi() / Econ.Cpi(p.Year)) * MediaFactor(G.YearF) / MediaFactor(p.Year);
         public static double LibraryIncome() => (Adaptations.All.Sum(LibIncome) + C.Packs.Sum(PackIncome)) * (1 + C.Dist * 0.06);

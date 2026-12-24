@@ -141,7 +141,8 @@ Netflix Animation|3|2017|0|0.65|1.0
 
         static double CpiIdx => Econ.Cpi() / Econ.Cpi(2020);
         /// <summary>Eigener Anteil an Heimkino, Pay-TV und Free-TV nach Herstellung, Vertrieb und Beteiligungen.</summary>
-        public static double AncShare => G.Year < 2009 ? 0.4 : 0.55;   // Kassetten und DVDs kosten Herstellung und Handelsspanne
+        public static double AncShare => AncShareIn(G.Year);
+        static double AncShareIn(int y) => y < 2009 ? 0.4 : 0.55;   // Kassetten und DVDs kosten Herstellung und Handelsspanne
 
         /// <summary>Streamingkriege: 2019–2022 zahlen die Dienste Rekordsummen für Serien, danach wird gespart.</summary>
         public static double StreamingWar(int format) => format < 2 ? 1 : G.Year >= 2019 && G.Year <= 2022 ? 1.5 : G.Year >= 2023 ? 1.1 : 1;
@@ -730,8 +731,7 @@ Netflix Animation|3|2017|0|0.65|1.0
             if (a.Own)
             {
                 double part = a.Rent > 0 ? a.Rent : 0.5;
-                double rent = gross * part - gross * (a.Foreign ? 0.03 : a.Royalty);
-                Income(a, rent, "film.boxoffice");
+                Income(a, gross * RentShare(a), "film.boxoffice");
                 FS.BoxOfficeTotal += gross * part * (1 - a.CoShare);
             }
             else if (a.Backend > 0) Income(a, gross * a.Backend, "adapt.backend");
@@ -740,12 +740,12 @@ Netflix Animation|3|2017|0|0.65|1.0
         static void RunFilm(Adaptation a)
         {
             a.RunWeek++;
-            a.WeekGross = a.Opening * Math.Pow(1 - a.Legs, a.RunWeek);
+            a.WeekGross = GrossInWeek(a, a.RunWeek);
             a.Gross += a.WeekGross;
             FilmWeekIncome(a, a.WeekGross);
             var c = Film.Mirror(a);
             if (c != null) { c.Week = a.RunWeek; c.WeekGross = a.WeekGross; c.Total = a.Gross; }
-            if (a.WeekGross < a.Opening * 0.02 || a.RunWeek >= 20)
+            if (RunOver(a, a.RunWeek))
             {
                 a.InRun = false;
                 if (c != null) c.Done = true;
@@ -760,7 +760,7 @@ Netflix Animation|3|2017|0|0.65|1.0
                     a.Cult = true;
                     a.Log.Add(G.MonthYear(G.Now) + ": " + Loc.T("Im Kino gefloppt – aber auf dem Weg zum Kultfilm", "flopped in cinemas – but on its way to cult status"));
                 }
-                a.Window = 0; a.NextWindowWeek = G.Now + 12;
+                a.Window = 0; a.NextWindowWeek = G.Now + WindowGap(0);
                 if (a.Own) Cinema.OnRunEnd(a);
                 if (c != null) Cinema.Record(c);
                 string sum = Loc.T($"„{a.Title}“ verlässt die Kinos: {G.MoneyShort(a.Gross)} eingespielt (Budget {G.MoneyShort(a.Budget)}).", $"\"{a.Title}\" leaves cinemas: {G.MoneyShort(a.Gross)} grossed (budget {G.MoneyShort(a.Budget)}).");
@@ -772,9 +772,9 @@ Netflix Animation|3|2017|0|0.65|1.0
         public static double HomeVideoFactor(int y) => y < 1985 ? 0.3 : y < 1998 ? 0.7 : y < 2009 ? 0.8 : y < 2015 ? 0.45 : y < 2020 ? 0.25 : 0.15;
         public static double PayTvFactor(int y) => y >= 2019 ? 0.2 : y >= 2012 ? 0.12 : 0.1;
         public const double FreeTvFactor = 0.07;
-        public static string WindowName(int w)
+        public static string WindowName(int w) => WindowName(w, G.Year);
+        public static string WindowName(int w, int y)
         {
-            int y = G.Year;
             switch (w)
             {
                 case 1: return y < 1998 ? Loc.T("Videokassette", "VHS") : y < 2009 ? "DVD" : y < 2015 ? Loc.T("DVD & Blu-ray", "DVD & Blu-ray") : Loc.T("Digital & Blu-ray", "Digital & Blu-ray");
@@ -784,31 +784,81 @@ Netflix Animation|3|2017|0|0.65|1.0
             }
         }
 
+        // ----- Die Auswertung in Einzelteilen: Buchung und Vorschau (Pending) rechnen mit denselben Formeln
+        /// <summary>Dein Anteil an der Kinokasse nach Abzug des Rechteinhabers.</summary>
+        static double RentShare(Adaptation a) => (a.Rent > 0 ? a.Rent : 0.5) - (a.Foreign ? 0.03 : a.Royalty);
+        /// <summary>Was aus den Kinos bisher bei dir angekommen ist.</summary>
+        public static double BoxShare(Adaptation a) => a.Gross * RentShare(a) * (1 - a.CoShare);
+        static double GrossInWeek(Adaptation a, int week) => a.Opening * Math.Pow(1 - a.Legs, week);
+        static bool RunOver(Adaptation a, int week) => GrossInWeek(a, week) < a.Opening * 0.02 || week >= 20;
+        /// <summary>Wochen bis zum nächsten Fenster: Kino → Heimkino → Pay-TV/Streaming → Free-TV.</summary>
+        static int WindowGap(int w) => w == 0 ? 12 : w == 1 ? 36 : 60;
+        static double WindowSales(Adaptation a, int w, double gross, int y) => w == 1 ? gross * HomeVideoFactor(y) * (a.Cult ? 2.5 : 1) : w == 2 ? gross * PayTvFactor(y) : gross * FreeTvFactor;
+        static double WindowMine(Adaptation a, int w, double sales, int y)
+        {
+            if (!a.Own) return sales * a.Backend + sales * 0.5 * a.CoFinance;
+            double m = sales * AncShareIn(y) * (a.Foreign ? 0.97 : 1 - a.Royalty);
+            return w == 2 && Cinema.OutletFor(a) != null ? m * 0.25 : m;      // läuft im eigenen Kanal statt bei anderen: weniger Geld sofort, dafür Zuschauer
+        }
+
+        /// <summary>Eine Einnahme, die noch kommt. Key: cinema, extra, w1–w3, rerun.</summary>
+        public class Due { public string Key; public int Week; public double Mine, Sales; }
+
+        /// <summary>
+        /// Was ein erschienener eigener Film noch einbringt (seit 1.19.2), nach Terminen sortiert: Rest der Kinolaufzeit, Merch und
+        /// Soundtrack, Heimkino, Pay-TV, Free-TV. Die Filmbibliothek danach steht extra (<see cref="Cinema.LibLater"/>).
+        /// </summary>
+        public static List<Due> Pending(Adaptation a)
+        {
+            var l = new List<Due>();
+            if (a == null || !a.Own || a.Status != 2 || a.Ver < 112) return l;
+            double part = 1 - a.CoShare, gross = a.Gross, extra = 0;
+            for (int s = Math.Max(0, G.Now - a.ReleaseWeek + 1); s < ExtraWeeks; s++) { ExtrasAt(a, s, out double m, out double so); extra += m + so; }
+            if (!IsFilm(a))
+            {
+                if (a.InRun) l.Add(new Due { Key = "rerun", Week = a.ReleaseWeek + (a.Binge ? 10 : Math.Max(1, a.Episodes - 1)), Mine = SeriesRerun(a) * part });
+                if (extra >= 1000) l.Add(new Due { Key = "extra", Week = a.ReleaseWeek + ExtraWeeks, Mine = extra });
+                return l.OrderBy(d => d.Week).ToList();
+            }
+            int next = a.NextWindowWeek, w = a.Window + 1;
+            if (a.InRun)
+            {
+                int k = a.RunWeek; double rest = 0;
+                do { k++; rest += GrossInWeek(a, k); } while (!RunOver(a, k));
+                gross += rest; int end = a.ReleaseWeek + k;
+                l.Add(new Due { Key = "cinema", Week = end, Mine = rest * RentShare(a) * part, Sales = rest });
+                next = end + WindowGap(0); w = 1;
+            }
+            if (extra >= 1000) l.Add(new Due { Key = "extra", Week = a.ReleaseWeek + ExtraWeeks, Mine = extra });
+            if (next >= 0)
+                for (; w <= 3; w++)
+                {
+                    int week = Math.Max(next, G.Now + 1), y = week / 48; double sales = WindowSales(a, w, gross, y);
+                    l.Add(new Due { Key = "w" + w, Week = week, Mine = WindowMine(a, w, sales, y) * part, Sales = sales });
+                    next = week + WindowGap(w);
+                }
+            return l.OrderBy(d => d.Week).ToList();
+        }
+
         /// <summary>Verwertungskette nach dem Kino: Heimkino, Pay-TV/Streaming, Free-TV.</summary>
         static void AncillaryWindows(Adaptation a)
         {
             if (a.InRun || a.Window >= 4 || a.NextWindowWeek < 0 || G.Now < a.NextWindowWeek) return;
             a.Window++;
-            double rev = a.Window == 1 ? a.Gross * HomeVideoFactor(G.Year) * (a.Cult ? 2.5 : 1)
-                       : a.Window == 2 ? a.Gross * PayTvFactor(G.Year)
-                       : a.Gross * FreeTvFactor;
-            double mine = a.Own ? rev * AncShare * (a.Foreign ? 0.97 : 1 - a.Royalty) : rev * a.Backend + rev * 0.5 * a.CoFinance;
-            if (a.Own && a.Window == 2)
-            {
-                // Eigener Sender oder Streamingdienst: Der Film läuft dort statt bei anderen – weniger Geld sofort, dafür Zuschauer
-                var o = Cinema.OutletFor(a);
-                if (o != null) { Cinema.OutletAdd(o, a, rev * 1.4); mine *= 0.25; }
-            }
+            double rev = WindowSales(a, a.Window, a.Gross, G.Year), mine = WindowMine(a, a.Window, rev, G.Year);
+            if (a.Own && a.Window == 2) { var o = Cinema.OutletFor(a); if (o != null) Cinema.OutletAdd(o, a, rev * 1.4); }
             Income(a, mine, a.Own ? "film.ancillary" : "adapt.backend");
-            a.Ancillary += rev; FS.AncillaryTotal += mine;
+            double got = a.Own ? mine * (1 - a.CoShare) : mine;      // Koproduzenten bekommen ihren Teil
+            a.Ancillary += rev; FS.AncillaryTotal += got;
             if (a.Window == 1 && a.Cult)
             {
                 var ip = G.Game(a.IpGameId);
                 if (ip && !a.Foreign) { try { ip.AddIpPoints(40); } catch { } }
                 News.Add(Loc.T($"Kultfilm: „{a.Title}“ wird auf {WindowName(1)} zum Renner, nachdem er im Kino unterging.", $"Cult classic: \"{a.Title}\" becomes a hit on {WindowName(1)} after sinking in cinemas."), News.Own, G.PlayerId, true);
             }
-            a.Log.Add(G.MonthYear(G.Now) + ": " + WindowName(a.Window) + " " + G.MoneyShort(rev) + Loc.T($" (dein Anteil {G.MoneyShort(mine)})", $" (your share {G.MoneyShort(mine)})"));
-            a.NextWindowWeek = a.Window == 1 ? G.Now + 36 : a.Window == 2 ? G.Now + 60 : -1;
+            else if (a.Own && got >= 1) News.Add(Loc.T($"„{a.Title}“: {WindowName(a.Window)} bringt dir {G.MoneyShort(got)}.", $"\"{a.Title}\": {WindowName(a.Window)} earns you {G.MoneyShort(got)}."), News.Own, G.PlayerId);
+            a.Log.Add(G.MonthYear(G.Now) + ": " + WindowName(a.Window) + " " + G.MoneyShort(rev) + Loc.T($" (dein Anteil {G.MoneyShort(got)})", $" (your share {G.MoneyShort(got)})"));
+            a.NextWindowWeek = a.Window < 3 ? G.Now + WindowGap(a.Window) : -1;
             if (a.Window >= 3) a.Window = 4;
         }
 
@@ -838,7 +888,7 @@ Netflix Animation|3|2017|0|0.65|1.0
             else
             {
                 // Zweitverwertung eigener Serien (Ausland, Free-TV, Box-Sets)
-                Income(a, a.Budget * 0.15 * (0.5 + a.Audience / 100.0), "film.ancillary");
+                Income(a, SeriesRerun(a), "film.ancillary");
             }
             a.Cliff = G.Chance(0.4);
             string sum = Loc.T($"„{a.Title}“ Staffel {a.Season} ist durch: {G.Num(a.Viewers)} Abrufstunden" + (a.Cliff ? ", Ende mit Cliffhanger." : "."), $"\"{a.Title}\" season {a.Season} is over: {G.Num(a.Viewers)} hours viewed" + (a.Cliff ? ", ending on a cliffhanger." : "."));
@@ -916,24 +966,26 @@ Netflix Animation|3|2017|0|0.65|1.0
         // ===================================================================== Merch, Soundtrack, Spiel zum Film
         static double MerchScale(Adaptation a) => IsFilm(a) ? Math.Max(a.Target, a.Gross) * 0.02 : Math.Max(a.Target, a.Viewers) * 0.04 * CpiIdx;
 
-        static void Extras(Adaptation a)
+        const int ExtraWeeks = 30;
+        static double SeriesRerun(Adaptation a) => a.Budget * 0.15 * (0.5 + a.Audience / 100.0);
+        /// <summary>Dein Anteil an Merch und Soundtrack in der angegebenen Woche nach dem Start.</summary>
+        static void ExtrasAt(Adaptation a, int since, out double merch, out double sound)
         {
-            int since = G.Now - a.ReleaseWeek;
-            if (since < 0 || since >= 30) return;
+            merch = sound = 0;
+            if (since < 0 || since >= ExtraWeeks) return;
             double qf = G.Clamp((a.Audience - 40) / 40.0, 0, 1.5);
             double tf = a.Tone == 0 ? 1.5 : a.Tone == 2 ? 0.6 : 1.0;
-            if (!a.Foreign && qf > 0)
-            {
-                double m = MerchScale(a) * qf * tf / 30.0 * (a.Own ? Cinema.MerchFactor(a) : 1);
-                if (m > 0) { G.EarnGame(m, 11, "adapt.merch"); a.Merch += m; a.Income += m; FS.MerchTotal += m; if (a.Own) FS.YearIncome += m; else { M.AdaptIncomeYear += m; M.AdaptIncomeTotal += m; } }
-            }
-            if (since < 20)
-            {
-                double share = a.Own ? 1 : a.Control >= 1 ? 0.5 : 0.25;
-                double s = MerchScale(a) * (a.SoundHit ? 0.5 : 0.15) / 20.0 * share * (1 + Cinema.SoundBonus(a) * 2);
-                if (a.Own) s *= 1 - a.CoShare;
-                if (s > 0) { G.Earn(s, Book.IpIncome, "adapt.soundtrack"); a.Soundtrack += s; a.Income += s; FS.SoundtrackTotal += s; if (a.Own) FS.YearIncome += s; else { M.AdaptIncomeYear += s; M.AdaptIncomeTotal += s; } }
-            }
+            if (!a.Foreign && qf > 0) merch = Math.Max(0, MerchScale(a) * qf * tf / 30.0 * (a.Own ? Cinema.MerchFactor(a) : 1));
+            if (since >= 20) return;
+            double share = a.Own ? 1 : a.Control >= 1 ? 0.5 : 0.25;
+            sound = Math.Max(0, MerchScale(a) * (a.SoundHit ? 0.5 : 0.15) / 20.0 * share * (1 + Cinema.SoundBonus(a) * 2) * (a.Own ? 1 - a.CoShare : 1));
+        }
+
+        static void Extras(Adaptation a)
+        {
+            ExtrasAt(a, G.Now - a.ReleaseWeek, out double m, out double s);
+            if (m > 0) { G.EarnGame(m, 11, "adapt.merch"); a.Merch += m; a.Income += m; FS.MerchTotal += m; if (a.Own) FS.YearIncome += m; else { M.AdaptIncomeYear += m; M.AdaptIncomeTotal += m; } }
+            if (s > 0) { G.Earn(s, Book.IpIncome, "adapt.soundtrack"); a.Soundtrack += s; a.Income += s; FS.SoundtrackTotal += s; if (a.Own) FS.YearIncome += s; else { M.AdaptIncomeYear += s; M.AdaptIncomeTotal += s; } }
         }
 
         static void TieInPremiere(Adaptation a)

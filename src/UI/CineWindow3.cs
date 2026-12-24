@@ -251,7 +251,7 @@ namespace Realwirtschaft.UI
             if (!can) UiKit.Para(l, Tbl.Gray(why), 12);
 
             UiKit.Header(l, Loc.T("Team", "Team"), "iconPersonal");
-            UiKit.Para(l, Adaptations.TeamLine(a), 12);
+            CastLines(l, a);
             UiKit.Header(l, Loc.T("Drehtagebuch", "Production diary"), "iconPress");
             foreach (var s in a.Log.AsEnumerable().Reverse().Take(14)) UiKit.Para(l, Tbl.Gray(s), 12);
 

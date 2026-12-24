@@ -587,6 +587,8 @@ namespace Realwirtschaft
         {
             if (p.Src == 1) return Script(p.ScriptId)?.Title ?? "";
             if (p.Src == 2) return RealFilms.FindProp(p.PropKey)?.Name ?? "";
+            var prev = p.PrevId >= 0 && p.TeamUp.Count == 0 && p.Format <= 1 && (p.Src == 0 || p.Src == 3) ? Adaptations.Get(p.PrevId) : null;
+            if (prev != null && Adaptations.IsFilm(prev)) return SequelTitle(p, prev);
             if (p.Src == 3)
             {
                 var b = Brand(p.BrandId); if (b == null) return "";

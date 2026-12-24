@@ -70,11 +70,13 @@ namespace Realwirtschaft
         public bool Premium, Dub = true, TwoParts;
         public string CoName = "";
         public double CoShare;
+        public int PrevId = -1;             // Fortsetzung: Vorgänger, von dem Besetzung und Team stammen (seit 1.19.2)
+        public List<int> Out = new List<int>();   // von Hand gestrichen: Das Auffüllen holt sie nicht zurück
         /// <summary>Eigenständige Kopie für „Was wäre, wenn“-Rechnungen.</summary>
         public FilmPackage Copy()
         {
             var c = (FilmPackage)MemberwiseClone();
-            c.TeamUp = new List<int>(TeamUp); c.Cast = Cast.ConvertAll(x => new CastSlot { Id = x.Id, Kind = x.Kind, Fee = x.Fee });
+            c.TeamUp = new List<int>(TeamUp); c.Out = new List<int>(Out); c.Cast = Cast.ConvertAll(x => new CastSlot { Id = x.Id, Kind = x.Kind, Fee = x.Fee });
             return c;
         }
     }

@@ -17,7 +17,8 @@ namespace Realwirtschaft.UI
             {
                 var pa = Adaptations.Get(_proj);
                 if (pa != null && pa.Own && pa.Status == 1) { ProjView(body, pa); return; }
-                _proj = -1;      // erschienen oder eingestellt: zurück zur Liste
+                if (pa != null && pa.Own && pa.Status == 2) { DoneView(body, pa); return; }      // auch, wenn der Film gerade erst herausgekommen ist
+                _proj = -1;      // eingestellt: zurück zur Liste
             }
             UiKit.Scroll(body, out var c, 4);
             var prod = M.Adaptations.Where(a => a.Own && a.Status == 1).OrderBy(a => a.ReleaseWeek).ToList();
@@ -46,34 +47,33 @@ namespace Realwirtschaft.UI
                 foreach (var a in run)
                 {
                     var r = UiKit.Row(c, 40, null, true, Tip(a));
-                    UiKit.Label(r, "<b>" + a.Title + "</b>\n" + Tbl.Gray(a.Format <= 1 ? Loc.T($"Kinowoche {a.RunWeek + 1}, Platz {Film.Rank(a.Id)}", $"cinema week {a.RunWeek + 1}, #{Film.Rank(a.Id)}") : a.SoldTo), 13, 360);
+                    UiKit.Label(r, "<b>" + a.Title + "</b>\n" + Tbl.Gray(a.Format <= 1 ? Loc.T($"Kinowoche {a.RunWeek + 1}, Platz {Film.Rank(a.Id)}", $"cinema week {a.RunWeek + 1}, #{Film.Rank(a.Id)}") : a.SoldTo), 13, 290);
                     UiKit.Label(r, Loc.T($"Kritik {a.Quality:0} %\nPublikum {a.Audience:0} %", $"Critics {a.Quality:0}%\nAudience {a.Audience:0}%"), 13, 120);
                     UiKit.Label(r, a.Format <= 1 ? G.MoneyShort(a.Gross) + Tbl.Gray(Loc.T(" eingespielt\n", " grossed\n")) + G.MoneyShort(a.WeekGross) + Tbl.Gray(Loc.T(" diese Woche", " this week")) : G.Num(a.Viewers) + Loc.T(" Std. gesehen", " h watched"), 13, 200);
-                    UiKit.Label(r, Tbl.Gray(RegionLine(a)), 12, 330);
-                    UiKit.Label(r, G.Colored(G.MoneyShort(Profit(a)), Profit(a)) + Tbl.Gray(Loc.T(" bisher", " so far")), 13, -1);
+                    UiKit.Label(r, Tbl.Gray(RegionLine(a)), 12, 300);
+                    MoneyCells(r, a);
+                    UiKit.Space(r, -1, -1, 1);
+                    OpenFilm(r, a);
                 }
             }
 
             var done = M.Adaptations.Where(a => a.Own && a.Status == 2 && !a.InRun).OrderByDescending(a => a.ReleaseWeek).ToList();
             UiKit.Header(c, Loc.T($"Fertig ({done.Count})", $"Finished ({done.Count})"), "iconMadGamesAwards");
             if (done.Count == 0) UiKit.NoEntry(c, Loc.T("Noch kein eigener Film erschienen.", "No own film released yet."));
-            else Tbl.Head(c, Loc.T("Titel", "Title"), 320, Loc.T("Start", "Release"), 90, Loc.T("Kritik/Publikum", "Critics/audience"), 110, Loc.T("Einspiel / Budget", "Gross / budget"), 180, Loc.T("Ergebnis", "Result"), 100);
+            else Tbl.Head(c, Loc.T("Titel", "Title"), 270, Loc.T("Start", "Release"), 80, Loc.T("Kritik/Publikum", "Critics/audience"), 100, Loc.T("Einspiel / Budget", "Gross / budget"), 180, Loc.T("Bisher", "So far"), 100, Loc.T("Kommt noch", "Still to come"), 120, Loc.T("Am Ende etwa", "In the end about"), 110);
             foreach (var a in done.Take(40))
             {
-                var r = UiKit.Row(c, 28, null, false, Tip(a) + (a.Region != null ? "\n" + RegionLine(a) : ""));
+                var r = UiKit.Row(c, 40, null, false, DueTip(a));
                 string tags = (a.Cult ? Tbl.Green(Loc.T(" · Kult", " · cult")) : "") + (a.FestWin ? Tbl.Green(Loc.T(" · Festivalsieger", " · festival winner")) : "") + (a.TeamUp.Count > 0 ? Tbl.Gray(Loc.T(" · Teamfilm", " · team film")) : "");
-                Tbl.Cell(r, "<b>" + a.Title + "</b>" + (a.Season > 1 ? Loc.T($" (St. {a.Season})", $" (S{a.Season})") : "") + tags, 320);
-                Tbl.Cell(r, G.MonthYear(a.ReleaseWeek), 90);
-                Tbl.Cell(r, a.Quality >= 0 ? $"{a.Quality:0} / {a.Audience:0} %" : "–", 110);
+                string sub = Cinema.CanCampaign(a) ? Tbl.Green(Loc.T("Preiskampagne möglich", "awards push possible")) : Tbl.Gray((a.Genre >= 0 ? Cinema.GenreName(a.Genre) + " · " : "") + Adaptations.FormatName(a.Format));
+                Tbl.Cell(r, "<b>" + a.Title + "</b>" + (a.Season > 1 ? Loc.T($" (St. {a.Season})", $" (S{a.Season})") : "") + tags + "\n" + sub, 270);
+                Tbl.Cell(r, G.MonthYear(a.ReleaseWeek), 80);
+                Tbl.Cell(r, a.Quality >= 0 ? $"{a.Quality:0} / {a.Audience:0} %" : "–", 100);
                 Tbl.Cell(r, a.Format <= 1 ? G.MoneyShort(a.Gross) + Tbl.Gray(" / " + G.MoneyShort(a.Budget)) : G.Num(a.Viewers) + Loc.T(" Std.", " h"), 180);
-                Tbl.Cell(r, G.Colored(G.MoneyShort(Profit(a)), Profit(a)), 100);
-                if (a.Original && Cinema.Brand(a.BrandId) != null) UiKit.Button(r, Loc.T("Fortsetzung", "Sequel"), () => Plan(3, a.BrandId), 110, 24);
-                else if (!a.Original) UiKit.Button(r, Loc.T("Fortsetzung", "Sequel"), () => Plan(0, a.IpGameId), 110, 24);
-                if (Cinema.CanCampaign(a))
-                {
-                    UiKit.Button(r, Loc.T($"Preiskampagne ({G.MoneyShort(Cinema.AwardCost(0))})", $"Awards push ({G.MoneyShort(Cinema.AwardCost(0))})"), () => Result(Cinema.AwardCampaign(a, 0), Loc.T("Kampagne läuft.", "Campaign running.")), 200, 24, Loc.T("Vorführungen und Anzeigen für die Jurys: bessere Chancen bei allen Preisen der laufenden Saison.", "Screenings and ads for the juries: better odds at all awards this season."));
-                    UiKit.Button(r, Loc.T($"Groß ({G.MoneyShort(Cinema.AwardCost(1))})", $"Big ({G.MoneyShort(Cinema.AwardCost(1))})"), () => Result(Cinema.AwardCampaign(a, 1), Loc.T("Kampagne läuft.", "Campaign running.")), 130, 24);
-                }
+                MoneyCells(r, a);
+                UiKit.Space(r, -1, -1, 1);
+                OpenFilm(r, a);
+                if (CanSequel(a)) UiKit.Button(r, Loc.T("Fortsetzung", "Sequel"), () => PlanSequel(a), 110, 28, Loc.T("Plant den nächsten Teil. Alle Darsteller und das Team sind schon ausgewählt.", "Plans the next entry. The whole cast and team are already selected."));
             }
             if (C.Log.Count > 0) { UiKit.Header(c, Loc.T("Studiotagebuch", "Studio diary"), "iconPress"); foreach (var s in C.Log.AsEnumerable().Reverse().Take(12)) UiKit.Label(c, Tbl.Gray(s), 12); }
         }
