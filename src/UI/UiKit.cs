@@ -33,7 +33,7 @@ namespace Realwirtschaft.UI
         {
             if (!Ready) return;
             Ready = false; Canvas = null; _lib = null; _sprites.Clear();
-            MainBar.Reset(); Windows.Reset();
+            MainBar.Reset(); Windows.Reset(); FilmBar.Reset();
         }
 
         public static void EnsureInit()
@@ -65,6 +65,9 @@ namespace Realwirtschaft.UI
             Strip(go);
             return go;
         }
+
+        /// <summary>Eigene Vorlage aus einem Spielteil: Kopie ohne Spiellogik, inaktiv in der Ablage.</summary>
+        public static GameObject Template(GameObject src, string name) => _lib ? Lib(src, name) : null;
 
         /// <summary>Entfernt Spiel-Skripte, die Texte oder Logik überschreiben würden.</summary>
         public static void Strip(GameObject go)

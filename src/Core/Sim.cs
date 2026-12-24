@@ -335,7 +335,7 @@ namespace Realwirtschaft
         public static void Update()
         {
             if (!G.TryFind()) { UI.UiKit.Reset(); return; }
-            if (G.M.multiplayer) { UI.MainBar.SetVisible(false); return; }
+            if (G.M.multiplayer) { UI.MainBar.SetVisible(false); UI.FilmBar.Hide(); return; }
             if (!G.InGame) return;
             // Kein State.Ensure() hier: Im Lade- oder Neues-Spiel-Menü ist das Startmenü schon ausgeblendet,
             // der Spielstand aber noch nicht da. Der Zustand entsteht über Load/InitNewGame (oder den ersten Wochentakt).
@@ -344,6 +344,7 @@ namespace Realwirtschaft
             UI.UiKit.EnsureInit();
             UI.MainBar.EnsureInjected();
             UI.Windows.Update();
+            try { UI.FilmBar.Tick(); } catch (Exception e) { Plugin.Err("FilmBar.Tick", e); }
             try { Teams.Tick(); } catch (Exception e) { Plugin.Err("Teams.Tick", e); }
             try { SoftwareAuto.Tick(); } catch (Exception e) { Plugin.Err("SoftwareAuto.Tick", e); }
             try { FreePlace.Tick(); } catch (Exception e) { Plugin.Err("FreePlace.Tick", e); }

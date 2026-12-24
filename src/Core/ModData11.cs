@@ -25,6 +25,7 @@ namespace Realwirtschaft
         public double MerchTotal, SoundtrackTotal, ParkTotal, AncillaryTotal, StudioCostTotal, BoxOfficeTotal;
         public double YearIncome, YearCost;
         public CineState Cine = new CineState();                                   // seit 1.18: ausgebautes Filmstudio
+        public bool BarOff, BarOwnOnly;                                            // Filmleiste am linken Rand (seit 1.19.3): ausgeblendet, ohne Partnerfilme
     }
 
     public class Talent

@@ -863,15 +863,26 @@ Netflix Animation|3|2017|0|0.65|1.0
         }
 
         // ===================================================================== Serien
+        /// <summary>Abrufstunden einer Woche ohne die kleine Wochenschwankung.</summary>
+        static double ViewsPlan(Adaptation a, int week)
+        {
+            if (a.Binge) return a.Target * a.Legs * Math.Pow(1 - a.Legs, week);
+            double trend = 1 + (a.Audience - 60) / 200.0 * week / Math.Max(1, a.Episodes);
+            return a.Target / Math.Max(1, a.Episodes) * trend * (week == a.Episodes - 1 ? 1.2 : 1);
+        }
+
+        /// <summary>Einspiel (Film) oder Abrufstunden (Serie) je Woche seit dem Start, älteste zuerst. Wochen vor 1.19.3 kommen bei Serien aus der Formel.</summary>
+        public static List<double> WeekHistory(Adaptation a)
+        {
+            var l = new List<double>(); int n = a.RunWeek + 1, miss = n - a.Views.Count;
+            for (int w = 0; w < n; w++) l.Add(IsFilm(a) ? GrossInWeek(a, w) : w < miss ? ViewsPlan(a, w) : a.Views[w - miss]);
+            return l;
+        }
+
         static void SeriesWeek(Adaptation a)
         {
-            double v;
-            if (a.Binge) v = a.Target * a.Legs * Math.Pow(1 - a.Legs, a.RunWeek);
-            else
-            {
-                double trend = 1 + (a.Audience - 60) / 200.0 * a.RunWeek / Math.Max(1, a.Episodes);
-                v = a.Target / Math.Max(1, a.Episodes) * trend * (a.RunWeek == a.Episodes - 1 ? 1.2 : 1) * G.Rand(0.95, 1.05);
-            }
+            double v = ViewsPlan(a, a.RunWeek) * (a.Binge ? 1 : G.Rand(0.95, 1.05));
+            a.Views.Add(v);
             a.WeekViews = v; a.Viewers += v; a.PeakViews = Math.Max(a.PeakViews, v);
             bool end = a.Binge ? (a.RunWeek >= 10 || v < a.Target * 0.01) : a.RunWeek >= a.Episodes - 1;
             if (end) SeasonEnd(a);

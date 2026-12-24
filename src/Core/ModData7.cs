@@ -96,6 +96,11 @@ namespace Realwirtschaft
         // seit 1.18.3: Projektansicht – Testvorführungen und Eingriffe während der Produktion
         public List<TestScreen> Screens = new List<TestScreen>();
         public List<string> Tweaks = new List<string>();  // schon genutzte Eingriffe
+
+        // seit 1.19.3: Filmleiste am linken Rand
+        public List<double> Views = new List<double>();   // Abrufstunden je Woche (Serien; bei Filmen ergibt sich der Verlauf aus der Formel)
+        public bool TabMin;                               // Karte eingeklappt
+
         /// <summary>Flache Kopie für „Was wäre, wenn“ – Listen werden geteilt, also nur Zahlen ändern.</summary>
         public Adaptation Shallow() => (Adaptation)MemberwiseClone();
     }

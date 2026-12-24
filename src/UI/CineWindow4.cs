@@ -22,7 +22,7 @@ namespace Realwirtschaft.UI
         static string DueWhen(Adaptations.Due d) => d.Key[0] == 'w' || d.Key == "rerun" ? G.MonthYear(d.Week) : Loc.T("bis ", "until ") + G.MonthYear(d.Week);
 
         /// <summary>Tooltip einer Zeile: die ausstehenden Einnahmen mit Termin.</summary>
-        static string DueTip(Adaptation a)
+        internal static string DueTip(Adaptation a)
         {
             var l = Adaptations.Pending(a);
             if (l.Count > 0) return Loc.T("Das kommt noch:\n", "Still to come:\n") + string.Join("\n", l.Select(d => $"{DueName(d)}, {DueWhen(d)}: {G.MoneyShort(d.Mine)}"));
@@ -38,6 +38,9 @@ namespace Realwirtschaft.UI
             Tbl.Cell(r, more >= 1000 ? Tbl.Green("+" + G.MoneyShort(more)) : Tbl.Gray(Cinema.LibIncome(a) > 0 ? Loc.T("Bibliothek", "library") : "–"), 120);
             Tbl.Cell(r, "<b>" + G.Colored(G.MoneyShort(now + more), now + more) + "</b>", 110);
         }
+
+        /// <summary>Öffnet das Fenster direkt beim Film (Klick in der Filmleiste).</summary>
+        public void ShowFilm(int id) { SetTab(2); Open(); _pick = ""; _proj = id; Rebuild(); }
 
         void OpenFilm(Transform r, Adaptation a) { int id = a.Id; UiKit.Button(r, Loc.T("Ansehen", "View"), () => { _proj = id; Rebuild(); }, 110, 28, Loc.T("Darsteller, Team, Einnahmen, Preise und die ganze Geschichte des Films.", "Cast, team, income, awards and the film's whole history.")); }
 

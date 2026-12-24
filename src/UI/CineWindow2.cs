@@ -9,7 +9,7 @@ namespace Realwirtschaft.UI
     public partial class CineWindow
     {
         // ================================================================== Produktionen
-        static double Profit(Adaptation a) => a.Income - a.Spent;
+        internal static double Profit(Adaptation a) => a.Income - a.Spent;
 
         void ProdTab(RectTransform body)
         {

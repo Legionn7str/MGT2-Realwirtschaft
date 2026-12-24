@@ -217,7 +217,7 @@ namespace Realwirtschaft.UI
         }
 
         // ================================================================== Laufendes Projekt
-        static bool Waiting(Adaptation a) => State.S.Decisions.Any(d => d.Type == "film_shoot" && d.A == a.Id);
+        internal static bool Waiting(Adaptation a) => State.S.Decisions.Any(d => d.Type == "film_shoot" && d.A == a.Id);
 
         void ProjView(RectTransform body, Adaptation a)
         {
