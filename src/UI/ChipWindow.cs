@@ -6,26 +6,36 @@ using UnityEngine.UI;
 
 namespace Realwirtschaft.UI
 {
-    /// <summary>Halbleitersparte: Übersicht, Chips, neuer Entwurf, Fertigung, Absatz, Lizenzen.</summary>
-    public class ChipWindow : ModWindow
+    /// <summary>
+    /// Halbleitersparte (seit 1.19 neu aufgebaut): Lohnt es sich?, Meine Chips, Neuer Chip, Fertigung, Kunden &amp; Konsolen, Lizenzen,
+    /// Team &amp; Begriffe. Zweiter Teil in ChipWindow2.cs.
+    /// </summary>
+    public partial class ChipWindow : ModWindow
     {
-        protected override string Title => Loc.T("Halbleiter", "Semiconductors");
+        protected override string Title => Founded ? C.Name + " – " + Loc.T("Halbleiter", "Semiconductors") : Loc.T("Halbleiter", "Semiconductors");
         protected override string IconName => "iconHardwareCPU";
+        protected override Vector2 Size => new Vector2(1320, 850);
         static ChipState C => State.S.X.Chip;
-
-        // Formular „Neuer Entwurf“
-        int _type = 0, _node = -1; double _target = 1.0, _budgetF = 1.0, _weeksF = 1.0; string _name = "";
-        Text _fc, _fcNotes;
-        // Formular „Fabrik“
-        int _fabNode = -1, _fabSize = 1; string _fabName = "";
+        static bool Founded { get { try { return Chips.Founded; } catch { return false; } } }
         string _divName = "";
-        readonly Dictionary<int, int> _pick = new Dictionary<int, int>();
+
+        static readonly Color Green = new Color(0.86f, 0.95f, 0.84f), Yellow = new Color(1f, 0.95f, 0.78f), Red = new Color(1f, 0.87f, 0.83f), Neutral = new Color(0.95f, 0.96f, 0.98f), Blue = new Color(0.84f, 0.92f, 1f);
+        static Color LightColor(int l) => l == 2 ? Green : l == 1 ? Yellow : Red;
+        static string Dot(int l) => l == 2 ? "<color=#2E9E2E>●</color> " : l == 1 ? "<color=#D09000>●</color> " : "<color=#C03020>●</color> ";
+        static string Money(double v) => G.Colored(G.MoneyShort(v), v);
+        static string Plus(double v) => G.Colored((v >= 0 ? "+" : "−") + G.MoneyShort(Math.Abs(v)), v);
+        static string PriceC(double v) => G.Colored((v < 0 ? "−" : "") + G.Price(Math.Abs(v)), v);
+        static string When(double year) => year < 0 ? "–" : G.MonthName(1 + (int)((year % 1) * 12)) + " " + (int)year;
+        static string TypeIcon(int t) => t == 1 ? "iconHardwareGPU" : t == 2 ? "iconHardwareSound" : "iconHardwareCPU";
+        void Go(int tab) { Tab = tab; SetPref("tab", tab); Rebuild(); }
 
         protected override void Build(RectTransform body)
         {
             if (!Cfg.Chips.Value) { UiKit.Label(body, Tbl.Red(Loc.T("In der Konfiguration deaktiviert (Systeme/Halbleiter).", "Disabled in config (Systeme/Halbleiter).")), 14); return; }
             if (!C.Founded) { Founding(body); return; }
-            TabBar(body, new[] { Loc.T("Übersicht", "Overview"), Loc.T("Chips", "Chips"), Loc.T("Neuer Entwurf", "New design"), Loc.T("Fertigung", "Manufacturing"), Loc.T("Absatz & Konsolen", "Sales & consoles"), Loc.T("Lizenzen", "Licensing") });
+            Chips.EnsureBooks();
+            if (Tab < 0 || Tab > 6) Tab = 0;
+            TabBar(body, new[] { Loc.T("Lohnt es sich?", "Does it pay?"), Loc.T("Meine Chips", "My chips"), Loc.T("Neuer Chip", "New chip"), Loc.T("Fertigung", "Manufacturing"), Loc.T("Kunden & Konsolen", "Customers & consoles"), Loc.T("Lizenzen", "Licensing"), Loc.T("Team & Begriffe", "Team & terms") });
             switch (Tab)
             {
                 case 0: Overview(body); break;
@@ -33,300 +43,221 @@ namespace Realwirtschaft.UI
                 case 2: NewDesign(body); break;
                 case 3: Manufacturing(body); break;
                 case 4: Sales(body); break;
-                default: Licensing(body); break;
+                case 5: Licensing(body); break;
+                default: Team(body); break;
             }
         }
 
-        // ------------------------------------------------------------------ Gründung
+        // ================================================================== Gründung
         void Founding(RectTransform body)
         {
             UiKit.Header(body, Loc.T("Eigene Halbleitersparte gründen", "Found a semiconductor division"), "iconHardwareCPU");
-            UiKit.Para(body, Loc.T("Mit einer Chipsparte entwirfst du eigene Prozessoren, Grafikchips, Soundchips und später Systems-on-Chip. Gefertigt wird beim Auftragsfertiger (ab 1987 wie bei TSMC, davor nur teure Restkapazität großer Hersteller) oder in eigenen Fabriken. Die Chips verkaufst du am PC-Markt, baust sie in eigene Konsolen ein, lieferst sie an andere Konsolenhersteller oder lizenzierst die Designs.\n\nDie Leistung zählt gegenüber der Marktspitze: Die Konkurrenz wird nach dem Mooreschen Gesetz alle ein bis zwei Jahre doppelt so schnell. Entwürfe kosten je nach Fertigungsknoten von unter einer Million (1976) bis über 500 Millionen Dollar (5 nm), eine eigene Fabrik heute 15–20 Milliarden.",
-                                   "A chip division lets you design your own processors, graphics chips, sound chips and later systems on chip. Manufacturing happens at a foundry (from 1987 like TSMC, before that only expensive spare capacity at big makers) or in your own fabs. You sell chips on the PC market, put them in your own consoles, supply other console makers or license the designs.\n\nPerformance counts against the market leader: the competition doubles in speed every one to two years (Moore's law). Designs cost from under one million (1976) to over 500 million dollars (5 nm); an own fab costs 15–20 billion today."), 13);
+            UiKit.Para(body, Loc.T("Mit einer Chipsparte entwirfst du eigene Prozessoren, Grafik- und Soundchips. Sie bringt auf drei Wegen Geld: Du verkaufst die Chips an PC-Käufer, du baust sie in deine eigenen Konsolen ein (dann kostet jede Konsole weniger) oder du belieferst andere Hersteller. Gefertigt wird bei einem Auftragsfertiger, später auf Wunsch in deiner eigenen Fabrik.",
+                "A chip division lets you design your own processors, graphics and sound chips. It earns money in three ways: you sell the chips to PC buyers, you put them into your own consoles (then every console costs less) or you supply other makers. A foundry makes them, later your own fab if you like."), 14);
+            Steps(body);
             var r = UiKit.HBox(body, 30, 8);
             UiKit.Label(r, Loc.T("Name der Sparte", "Division name"), 14, 200);
             if (string.IsNullOrEmpty(_divName)) _divName = G.CompanyName + " Semiconductor";
             UiKit.Input(r, _divName, s => _divName = s ?? "", 360, 30);
             UiKit.KV(body, Loc.T("Gründungskosten", "Founding cost"), "<b>" + G.MoneyShort(Chips.FoundCost()) + "</b>", 200);
             UiKit.KV(body, Loc.T("Grundteam pro Monat", "Core team per month"), G.MoneyShort(Chips.StaffMonthly()), 200);
-            UiKit.KV(body, Loc.T("Neuester Fertigungsknoten", "Newest process node"), ChipTech.NodeName(ChipTech.Leading(G.YearF)), 200);
+            UiKit.Para(body, Tbl.Gray(Loc.T("Rechne damit, dass die ersten zwei Jahre Geld kosten: Der erste Chip muss erst entwickelt werden.", "Expect the first two years to cost money: the first chip has to be developed first.")), 13);
             UiKit.BigButton(body, Loc.T("Halbleitersparte gründen", "Found semiconductor division"), "iconHardwareCPU", () => Result(Chips.Found(_divName), Loc.T("Sparte gegründet.", "Division founded.")), 340, 40);
         }
 
-        // ------------------------------------------------------------------ Übersicht
+        /// <summary>Der Weg eines Chips in vier Bildern.</summary>
+        static void Steps(Transform parent)
+        {
+            var row = UiKit.HBox(parent, -1, 6);
+            void Box(string n, string title, string text, Color c) { var b = UiKit.Panel(row, c, 8); UiKit.Label(b, "<b>" + n + " " + title + "</b>", 13); UiKit.Para(b, text, 12); }
+            Box("1", Loc.T("Entwerfen", "Design"), Loc.T("Dein Team entwickelt 1–2 Jahre. Kostet jede Woche Geld.", "Your team develops for 1–2 years. Costs money every week."), Blue);
+            Box("2", Loc.T("Testchip", "Test chip"), Loc.T("Läuft das erste Muster nicht, wird nachgebessert: 2–4 Monate mehr.", "If the first sample fails it is reworked: 2–4 more months."), Yellow);
+            Box("3", Loc.T("Fertigen", "Make"), Loc.T("Viele Chips liegen auf einer Siliziumscheibe. Kleine Chips sind billiger.", "Many chips sit on one silicon disc. Small chips are cheaper."), Neutral);
+            Box("4", Loc.T("Verdienen", "Earn"), Loc.T("Verkaufen, in eigene Konsolen einbauen oder andere beliefern.", "Sell, fit into own consoles or supply others."), Green);
+        }
+
+        // ================================================================== Lohnt es sich?
         void Overview(RectTransform body)
         {
-            double y = G.YearF;
             var cols = UiKit.HBox(body, -1, 16); UiKit.LE(cols, -1, -1, 1, 1);
-            var left = UiKit.VBox(cols, 4, 0, 480, 0);
-            var right = UiKit.VBox(cols, 4);
-            UiKit.Header(left, C.Name, "iconHardwareCPU");
-            UiKit.KV(left, Loc.T("Gegründet", "Founded"), (C.FoundedWeek / 48).ToString(), 240);
-            UiKit.KV(left, Loc.T("Erfahrung des Teams", "Team experience"), C.Skill.ToString("0"), 240);
-            UiKit.KV(left, Loc.T("Fertige Chips", "Finished chips"), C.Completed.ToString(), 240);
-            UiKit.KV(left, Loc.T("Bekanntheit am PC-Markt", "PC market brand"), G.Pct(C.Brand, 0), 240);
-            UiKit.Separator(left);
-            UiKit.KV(left, Loc.T("Umsatz dieses Jahr", "Revenue this year"), G.MoneyShort(C.RevenueYear), 240);
-            UiKit.KV(left, Loc.T("Ergebnis dieses Jahr", "Result this year"), G.Colored(G.MoneyShort(C.ProfitYear), C.ProfitYear), 240);
-            UiKit.KV(left, Loc.T("Umsatz Vorjahr", "Revenue last year"), G.MoneyShort(C.RevenueLastYear), 240);
-            UiKit.KV(left, Loc.T("Ergebnis Vorjahr", "Result last year"), G.Colored(G.MoneyShort(C.ProfitLastYear), C.ProfitLastYear), 240);
-            UiKit.Separator(left);
-            UiKit.KV(left, Loc.T("Zuteilung Auftragsfertiger", "Foundry allocation"), G.Num(Chips.FoundryAllocWeek() * 4) + Loc.T(" Wafer/Monat", " wafers/month"), 240);
-            UiKit.KV(left, Loc.T("Davon genutzt", "Used"), G.Num(C.WafersWeek * 4) + Loc.T(" Wafer/Monat", " wafers/month"), 240);
-            if (C.ShortageWeek > 1) UiKit.KV(left, Loc.T("Nicht lieferbar (Woche)", "Undeliverable (week)"), Tbl.Red(G.Num(C.ShortageWeek) + Loc.T(" Chips", " chips")), 240);
-            if (ChipTech.Shortage(y)) UiKit.Label(left, Tbl.Red(Loc.T("Chipkrise: Zuteilungen −30 %, Waferpreise +15 %.", "Chip shortage: allocations −30%, wafer prices +15%.")), 13);
-            if (y < 1987) UiKit.Label(left, Tbl.Gray(Loc.T("Vor 1987 gibt es keine reinen Auftragsfertiger: Restkapazität kostet 60 % mehr.", "Before 1987 there are no pure foundries: spare capacity costs 60% more.")), 12);
+            var l = UiKit.ScrollCol(cols, 660, 0); var r = UiKit.ScrollCol(cols);
+            var books = Chips.Books(); string verdict = Chips.Verdict(out int light);
+            var box = UiKit.Panel(l, LightColor(light), 12);
+            UiKit.Para(box, "<b>" + verdict + "</b>", 15);
+            double save = books.Sum(b => b.Save), outside = books.Sum(b => b.Out);
+            if (books.Count > 0) UiKit.Para(box, Loc.T($"Davon stecken {Plus(outside)} in deiner Bilanz und {Plus(save)} in billigeren Konsolen.", $"Of that {Plus(outside)} show in your books and {Plus(save)} in cheaper consoles."), 13);
 
-            UiKit.Header(right, Loc.T("Marktspitze und Konkurrenz", "Market leaders and rivals"), "iconMarketAnalyse");
-            foreach (int t in new[] { 0, 1, 2, 3 })
+            // --- Woher es kommt: dieses Jahr, letztes Jahr, seit Gründung
+            UiKit.Header(l, Loc.T("Woher das Geld kommt und wohin es geht", "Where the money comes from and goes"), "iconFinanzverlauf");
+            void Line(string name, double a, double b, double c, bool bold = false, string tip = null)
             {
-                if (!ChipTech.TypeAvailable(t, y, out _)) continue;
-                string best = ChipTech.BestRival(t);
-                UiKit.KV(right, ChipTech.TypeName(t), (best != "" ? "<b>" + best + "</b> · " : "") + ChipTech.Incumbents(t, y), 200, 13);
+                var row = UiKit.HBox(l, 21, 4); string B(string s) => bold ? "<b>" + s + "</b>" : s;
+                UiKit.Label(row, B(name), 13, -1); foreach (double v in new[] { a, b, c }) UiKit.Label(row, Math.Abs(v) < 1 ? Tbl.Gray("–") : B(Money(v)), 13, 112, TextAnchor.MiddleRight);
+                if (tip != null) UiKit.Tooltip(row.gameObject, tip);
             }
-            UiKit.KV(right, Loc.T("Neuester Knoten", "Newest node"), ChipTech.NodeName(ChipTech.Leading(y)), 200, 13);
-            if (C.RevHist.Count > 1)
-                UiKit.LineChart(right, C.RevHist, 520, 200, UiKit.Blue, Loc.T("Umsatz und Ergebnis je Monat", "Revenue and result per month"), C.ProfitHist, UiKit.Green);
+            var h = UiKit.HBox(l, 20, 4); UiKit.Label(h, "", 12, -1);
+            foreach (var t in new[] { G.Year + Loc.T(" bisher", " so far"), (G.Year - 1).ToString(), Loc.T("seit Gründung", "since founding") }) UiKit.Label(h, Tbl.Gray(t), 12, 112, TextAnchor.MiddleRight);
+            var fl = Chips.Flows();
+            foreach (var f in fl.Where(f => f.Key != "save").OrderByDescending(f => f.All)) Line(f.Name, f.Now, f.Last, f.All);
+            UiKit.Separator(l);
+            double S(Func<Chips.Flow, double> g, bool withSave) => fl.Where(f => withSave || f.Key != "save").Sum(g);
+            Line(Loc.T("Ergebnis in deiner Bilanz", "Result in your books"), S(f => f.Now, false), S(f => f.Last, false), S(f => f.All, false), true);
+            var sv = fl.FirstOrDefault(f => f.Key == "save");
+            if (sv != null) Line("+ " + sv.Name, sv.Now, sv.Last, sv.All, false, Loc.T("Ein eigener Chip ist billiger als ein gekaufter. Dieser Vorteil steckt in den niedrigeren Herstellkosten deiner Konsolen und taucht deshalb nicht bei den Halbleitern auf.", "An own chip is cheaper than a bought one. This benefit is hidden in the lower production cost of your consoles and therefore doesn't show under semiconductors."));
+            Line(Loc.T("Unterm Strich", "All in all"), S(f => f.Now, true), S(f => f.Last, true), S(f => f.All, true), true);
+            double nbv = C.Fabs.Where(f => f.Status <= 1).Sum(f => f.Status == 0 ? f.Cost : Chips.FabNbv(f));
+            if (nbv > 0) UiKit.Para(l, Tbl.Gray(Loc.T($"Deine Fabriken sind außerdem noch {G.MoneyShort(nbv)} wert. Der Bau zählt nicht als Ausgabe, sondern Jahr für Jahr als Wertverlust.", $"Your fabs are also still worth {G.MoneyShort(nbv)}. Building them doesn't count as an expense but as wear year by year.")), 12);
+
+            // --- Verlauf
+            var done = books.Where(b => !b.Live || books.Count == 1).ToList();
+            if (books.Count >= 2) UiKit.LineChart(l, books.Select(b => (float)b.Sum).ToList(), 630, 170, UiKit.Blue, Loc.T("Aufgelaufen seit der Gründung (blau mit, grün ohne Ersparnis)", "Accumulated since founding (blue with, green without savings)"), books.Select(b => (float)b.SumOut).ToList(), UiKit.Green, books.First().Y.ToString(), books.Last().Y.ToString(), v => G.MoneyShort(v));
+            UiKit.Header(l, Loc.T("Jahr für Jahr", "Year by year"), "iconFinanzJahr");
+            var th = UiKit.HBox(l, 20, 4); int[] w = { 54, 90, 90, 90, 96, 90, 96 }; string[] tn = { Loc.T("Jahr", "Year"), Loc.T("Einnahmen", "Income"), Loc.T("Ausgaben", "Expenses"), Loc.T("Bilanz", "Books"), Loc.T("Ersparnis", "Savings"), Loc.T("Jahr gesamt", "Year total"), Loc.T("aufgelaufen", "accumulated") };
+            for (int i = 0; i < tn.Length; i++) UiKit.Label(th, "<b>" + tn[i] + "</b>", 12, w[i], i == 0 ? TextAnchor.MiddleLeft : TextAnchor.MiddleRight);
+            foreach (var b in books.AsEnumerable().Reverse())
+            {
+                var row = UiKit.HBox(l, 20, 4); string[] v = { b.Y + (b.Live ? "*" : ""), G.MoneyShort(b.Rev), G.MoneyShort(b.Cost), Money(b.Out), Math.Abs(b.Save) < 1 ? "–" : Money(b.Save) + (b.Est ? "°" : ""), "<b>" + Money(b.Net) + "</b>", Money(b.Sum) };
+                for (int i = 0; i < v.Length; i++) UiKit.Label(row, v[i], 12, w[i], i == 0 ? TextAnchor.MiddleLeft : TextAnchor.MiddleRight);
+            }
+            UiKit.Para(l, Tbl.Gray(Loc.T("* läuft noch.", "* still running.") + (books.Any(b => b.Est && b.Save != 0) ? Loc.T("  ° nachträglich auf die Jahre verteilt, die Gesamtsumme stimmt genau.", "  ° split across the years afterwards, the total is exact.") : "")), 12);
+
+            // --- rechts: Empfehlungen
+            Tips(r);
+            Pipeline(r);
+            UiKit.Header(r, Loc.T("Der Weg eines Chips", "The life of a chip"), "iconInfo"); StepsSmall(r);
         }
 
-        // ------------------------------------------------------------------ Chips
+        static void StepsSmall(Transform r)
+        {
+            UiKit.Para(r, Loc.T("<b>Entwerfen</b> (1–2 Jahre) → <b>Testchip</b> (klappt er nicht, dauert es 2–4 Monate länger) → <b>Fertigen</b> (beim Auftragsfertiger oder in eigener Fabrik) → <b>Verdienen</b> (PC-Markt, eigene Konsolen, andere Hersteller). Chips veralten schnell: Nach zwei bis drei Jahren braucht jeder einen Nachfolger.",
+                "<b>Design</b> (1–2 years) → <b>test chip</b> (if it fails, 2–4 more months) → <b>make</b> (at a foundry or in an own fab) → <b>earn</b> (PC market, own consoles, other makers). Chips age quickly: after two to three years each needs a successor."), 12);
+        }
+
+        void Tips(Transform r)
+        {
+            UiKit.Header(r, Loc.T("Was du jetzt tun kannst", "What you can do now"), "iconNewAufgaben");
+            var tips = Chips.Tips();
+            if (tips.Count == 0) { UiKit.Para(r, Tbl.Gray(Loc.T("Alles gut eingestellt. Mehr ist gerade nicht herauszuholen.", "Everything is well set. There is nothing more to gain right now.")), 13); return; }
+            bool all = Pref("alltips", 0) == 1;
+            foreach (var t in all ? tips : tips.Take(6).ToList())
+            {
+                var tt = t; var p = UiKit.Panel(r, Neutral, 10); var row = UiKit.HBox(p, 34, 8);
+                UiKit.Label(row, "<b>" + t.Text + "</b>", 13, -1);
+                if (t.Month >= 1) UiKit.Label(row, (t.Rough ? Loc.T("etwa ", "about ") : "") + Plus(t.Month) + "\n" + Tbl.Gray(Loc.T("im Monat", "a month")), 12, 112, TextAnchor.MiddleRight);
+                UiKit.Button(row, t.Button, () => DoTip(tt), 138, 28);
+                UiKit.Para(p, Tbl.Gray(t.Why), 12);
+            }
+            if (tips.Count > 6) UiKit.Button(r, all ? Loc.T("Nur die wichtigsten zeigen", "Show only the most important") : Loc.T($"Alle {tips.Count} Vorschläge zeigen", $"Show all {tips.Count} suggestions"), () => { SetPref("alltips", all ? 0 : 1); Rebuild(); }, 260, 26);
+            UiKit.Para(r, Tbl.Gray(Loc.T("Ausgerechnet mit denselben Formeln wie im Spiel. Werte mit „etwa“ hängen auch vom Glück ab.", "Calculated with the same formulas as the game. Values with \"about\" also depend on luck.")), 12);
+        }
+
+        void DoTip(Chips.Tip t)
+        {
+            if (t.Do != null) { string e = t.Do(); Chips.Touch(); Result(e, Loc.T("Erledigt.", "Done.")); return; }
+            if (t.Goto.StartsWith("design:")) { int id = int.Parse(t.Goto.Substring(7)); if (id >= 0) PlanSuccessor(id); else Go(2); return; }
+            if (t.Goto.StartsWith("fab:")) { double.TryParse(t.Goto.Substring(4), System.Globalization.NumberStyles.Any, System.Globalization.CultureInfo.InvariantCulture, out double n); _fabNodeNm = n; _fabSize = 0; Go(3); return; }
+            Go(t.Goto == "customers" ? 4 : t.Goto == "team" ? 6 : 0);
+        }
+
+        /// <summary>Laufende Entwürfe mit Fortschritt.</summary>
+        void Pipeline(Transform r)
+        {
+            var l = C.Designs.Where(d => d.Status <= 1).OrderBy(d => d.StartWeek + d.Weeks + d.ExtraWeeks).ToList(); if (l.Count == 0) return;
+            UiKit.Header(r, Loc.T("In Entwicklung", "In development"), "iconDevelopment");
+            foreach (var d in l) DesignRow(r, d);
+        }
+
+        void DesignRow(Transform r, ChipDesign d)
+        {
+            var dd = d; int end = d.StartWeek + d.Weeks + d.ExtraWeeks; double p = Chips.Progress(d);
+            var row = UiKit.HBox(r, 30, 8);
+            UiKit.Icon(row, UiKit.Sprite(TypeIcon(d.Type)), 22);
+            UiKit.Label(row, "<b>" + d.Name + "</b>\n" + Tbl.Gray(d.Shrink ? Loc.T("verkleinerte Fassung", "shrunk version") : Loc.T($"erwartet {G.Pct(ChipTech.Rel(d, end / 48.0), 0)} Leistung", $"expected {G.Pct(ChipTech.Rel(d, end / 48.0), 0)} performance")), 12, -1);
+            UiKit.Bar(row, (float)p, d.Status == 1 ? new Color(0.9f, 0.55f, 0.3f) : new Color(0.35f, 0.65f, 0.95f), d.Status == 1 ? Loc.T("wird nachgebessert", "being reworked") : d.TapedOut ? Loc.T("Testchip läuft", "test chip works") : Loc.T($"Entwurf {p * 100:0} %", $"design {p * 100:0}%"), 150, 20);
+            UiKit.Label(row, Loc.T("fertig ", "done ") + G.MonthYear(end), 12, 112);
+            Confirm2(row, "cancel" + d.Id, Loc.T("Abbrechen", "Cancel"), () => { Chips.Cancel(dd); Chips.Touch(); Rebuild(); }, 96, Loc.T($"Die ausgegebenen {G.MoneyShort(d.Spent)} sind dann verloren.", $"The {G.MoneyShort(d.Spent)} spent would be lost."));
+        }
+
+        string _confirm = "";
+        /// <summary>Knopf, der beim ersten Klick nachfragt.</summary>
+        void Confirm2(Transform row, string key, string text, Action act, float w, string tip)
+        {
+            bool ask = _confirm == key;
+            UiKit.Button(row, ask ? Loc.T("Wirklich?", "Really?") : text, () => { if (!ask) { _confirm = key; Rebuild(); return; } _confirm = ""; act(); }, w, 26, tip);
+        }
+
+        // ================================================================== Meine Chips
+        int _rivalType = -1;
         void ChipList(RectTransform body)
         {
-            double y = G.YearF;
-            Tbl.Head(body, Loc.T("Chip", "Chip"), 170, Loc.T("Typ", "Type"), 60, Loc.T("Knoten", "Node"), 70, Loc.T("Status", "Status"), 130, Loc.T("Leistung", "Perf."), 70, Loc.T("Stückkosten", "Unit cost"), 90, Loc.T("Preis", "Price"), 80, Loc.T("Anteil", "Share"), 70, Loc.T("Stück/Woche", "Units/wk"), 90, Loc.T("Umsatz ges.", "Revenue"), 100, Loc.T("Quelle", "Source"), 110);
-            UiKit.Scroll(body, out var c, 2);
-            var list = C.Designs.Where(d => d.Status != 3).OrderBy(d => d.Status == 4 ? 1 : 0).ThenByDescending(d => d.Id).ToList();
-            if (list.Count == 0) UiKit.NoEntry(c, Loc.T("Noch keine Chips. Starte einen Entwurf im Reiter „Neuer Entwurf“.", "No chips yet. Start a design in the \"New design\" tab."));
-            foreach (var d in list)
-            {
-                var r = Tbl.Row(c, d.Status == 2);
-                Tbl.Cell(r, "<b>" + d.Name + "</b>", 170); Tbl.Cell(r, ChipTech.TypeShort(d.Type), 60); Tbl.Cell(r, ChipTech.NodeName(d.Node), 70);
-                string st = d.Status == 0 ? Loc.T($"Entwurf {Chips.Progress(d) * 100:0} %", $"Design {Chips.Progress(d) * 100:0}%") + (d.TapedOut ? " · Tape-out" : "")
-                          : d.Status == 1 ? Tbl.Red(Loc.T($"Respin {Chips.Progress(d) * 100:0} %", $"Respin {Chips.Progress(d) * 100:0}%"))
-                          : d.Status == 2 ? Tbl.Green(Loc.T("in Produktion", "in production")) : Tbl.Gray(Loc.T("ausgelaufen", "discontinued"));
-                Tbl.Cell(r, st, 130);
-                double rel = ChipTech.Rel(d, d.Status <= 1 ? (d.StartWeek + d.Weeks + d.ExtraWeeks) / 48.0 : y);
-                Tbl.Cell(r, (d.Status <= 1 ? "~" : "") + G.Pct(rel, 0), 70, true);
-                Tbl.Cell(r, G.Price(Chips.UnitCost(d)), 90, true);
-                Tbl.Cell(r, d.Status == 2 ? G.Price(ChipTech.Price(d, y)) : "–", 80, true);
-                Tbl.Cell(r, d.Share > 0.0005 ? G.Pct(d.Share, 1) : "–", 70, true);
-                Tbl.Cell(r, d.UnitsWeek > 0 ? G.Num(d.UnitsWeek) : "–", 90, true);
-                Tbl.Cell(r, G.MoneyShort(d.Revenue), 100, true);
-                var fab = Chips.FabOf(d);
-                Tbl.Cell(r, fab != null ? fab.Name : Loc.T("Auftragsfertiger", "Foundry"), 110);
-
-                var a = UiKit.HBox(c, 26, 6, TextAnchor.MiddleLeft, 8);
-                UiKit.Space(a, 16);
-                var dd = d;
-                if (d.Status <= 1)
-                {
-                    UiKit.Label(a, Tbl.Gray(Loc.T($"Budget {G.MoneyShort(d.Budget)} · ausgegeben {G.MoneyShort(d.Spent)} · Fläche {d.Area:0} mm²", $"Budget {G.MoneyShort(d.Budget)} · spent {G.MoneyShort(d.Spent)} · area {d.Area:0} mm²")), 12, 520);
-                    UiKit.Button(a, Loc.T("Abbrechen", "Cancel"), () => { Chips.Cancel(dd); Rebuild(); }, 110, 24);
-                    continue;
-                }
-                if (d.Status != 2) continue;
-                UiKit.Button(a, ChipTech.TierName(d.PriceTier), () => { dd.PriceTier = (dd.PriceTier + 1) % 3; Rebuild(); }, 130, 24, Loc.T("Preisstufe am PC-Markt wechseln", "Change PC market price tier"));
-                UiKit.Button(a, d.PcMarket ? Loc.T("PC-Markt: an", "PC market: on") : Loc.T("PC-Markt: aus", "PC market: off"), () => { dd.PcMarket = !dd.PcMarket; Rebuild(); }, 130, 24);
-                var fabs = C.Fabs.Where(f => (f.Status == 1 || f.Status == 2) && Math.Abs(f.Node - d.Node) < 1e-6).ToList();
-                if (fabs.Count > 0)
-                    UiKit.Button(a, Loc.T("Quelle wechseln", "Switch source"), () =>
-                    {
-                        int i = fabs.FindIndex(f => f.Id == dd.FabId);
-                        int next = i + 1 >= fabs.Count ? -1 : fabs[i + 1].Id;
-                        Result(Chips.SetSource(dd, next), Loc.T("Fertigung umgestellt.", "Source switched."));
-                    }, 130, 24);
-                UiKit.Button(a, Loc.T("Auslaufen lassen", "Discontinue"), () => { Chips.Retire(dd); Rebuild(); }, 130, 24);
-                UiKit.Label(a, Tbl.Gray(Loc.T($"Ausbeute {G.Pct(ChipTech.Yield(d.Node, y, d.Area), 0)} · {d.Area:0} mm² · {G.Num(d.UnitsTotal)} Stück", $"Yield {G.Pct(ChipTech.Yield(d.Node, y, d.Area), 0)} · {d.Area:0} mm² · {G.Num(d.UnitsTotal)} units")), 12, -1);
-            }
-        }
-
-        // ------------------------------------------------------------------ Neuer Entwurf
-        void NewDesign(RectTransform body)
-        {
-            double y = G.YearF;
             var cols = UiKit.HBox(body, -1, 16); UiKit.LE(cols, -1, -1, 1, 1);
-            var left = UiKit.VBox(cols, 6, 0, 600, 0);
-            var right = UiKit.VBox(cols, 5);
-            var types = new[] { 0, 1, 2, 3 }.Where(t => ChipTech.TypeAvailable(t, y, out _)).ToList();
-            if (!types.Contains(_type)) _type = types.Count > 0 ? types[0] : 0;
-            DropRow(left, Loc.T("Chiptyp", "Chip type"), types.Select(ChipTech.TypeName).ToList(), Math.Max(0, types.IndexOf(_type)), v => { _type = types[v]; Rebuild(); }, 200, 360);
-            var nodes = ChipTech.Available(y, false).Union(Chips.OwnFabNodes()).Distinct().OrderByDescending(n => n).ToList();
-            if (_node < 0 || _node >= nodes.Count) _node = nodes.Count - 1;
-            DropRow(left, Loc.T("Fertigungsknoten", "Process node"), nodes.Select(n => ChipTech.NodeName(n) + (Chips.OwnFabNodes().Contains(n) ? Loc.T(" (eigene Fabrik)", " (own fab)") : "")).ToList(), _node, v => { _node = v; UpdateForecast(nodes); }, 200, 360);
-            SliderRow(left, Loc.T("Zielleistung", "Target performance"), 0.7f, 1.4f, (float)_target, false, v => G.Pct(v, 0) + Loc.T(" der Marktspitze", " of the leader"), v => { _target = v; UpdateForecast(nodes); }, 200, 220);
-            double refB = ChipTech.RefDesignCost(_type, nodes[_node], _target);
-            int refW = ChipTech.RefWeeks(_type, y);
-            SliderRow(left, Loc.T("Entwicklungsbudget", "Design budget"), Mathf.Log(0.4f), Mathf.Log(2.5f), Mathf.Log((float)_budgetF), false, v => G.MoneyShort(ChipTech.RefDesignCost(_type, nodes[_node], _target) * Math.Exp(v)) + $"  ({Math.Exp(v) * 100:0} %)", v => { _budgetF = Math.Exp(v); UpdateForecast(nodes); }, 200, 220);
-            SliderRow(left, Loc.T("Entwicklungszeit", "Design time"), 0.6f, 1.6f, (float)_weeksF, false, v => G.Weeks((int)Math.Round(refW * v)) + $"  ({v * 100:0} %)", v => { _weeksF = v; UpdateForecast(nodes); }, 200, 220);
-            var nr = UiKit.HBox(left, 30, 8);
-            UiKit.Label(nr, Loc.T("Name", "Name"), 14, 200);
-            if (string.IsNullOrEmpty(_name)) _name = Chips.DefaultName(_type);
-            UiKit.Input(nr, _name, s => _name = s ?? "", 360, 30);
-            UiKit.BigButton(left, Loc.T("Entwurf starten", "Start design"), "iconHardwareCPU", () =>
+            var l = UiKit.ScrollCol(cols, 850, 0, 8); var r = UiKit.ScrollCol(cols);
+            var act = C.Designs.Where(d => d.Status == 2).Select(Chips.Check).OrderByDescending(h => h.Month).ToList();
+            UiKit.Header(l, Loc.T($"Im Einsatz ({act.Count})", $"In use ({act.Count})"), "iconHardwareCPU");
+            if (act.Count == 0) UiKit.NoEntry(l, Loc.T("Noch keine fertigen Chips. Im Reiter „Neuer Chip“ bekommst du drei fertige Vorschläge.", "No finished chips yet. The \"New chip\" tab gives you three ready-made proposals."));
+            foreach (var h in act) Card(l, h);
+            var dev = C.Designs.Where(d => d.Status <= 1).ToList();
+            if (dev.Count > 0) { UiKit.Header(l, Loc.T($"In Entwicklung ({dev.Count})", $"In development ({dev.Count})"), "iconDevelopment"); foreach (var d in dev) DesignRow(l, d); }
+            var old = C.Designs.Where(d => d.Status == 4).OrderByDescending(d => d.Id).ToList();
+            if (old.Count > 0)
             {
-                double n = nodes[_node];
-                string e = Chips.StartDesign(_name, _type, n, _target, ChipTech.RefDesignCost(_type, n, _target) * _budgetF, Math.Max(8, (int)Math.Round(ChipTech.RefWeeks(_type, G.YearF) * _weeksF)));
-                if (e == null) { _name = ""; Tab = 1; }
-                Result(e, Loc.T("Entwurf gestartet.", "Design started."));
-            }, 300, 38);
-            UiKit.Para(left, Tbl.Gray(Loc.T("Das Budget wird wöchentlich gezahlt. Bei 85 % folgt das Tape-out: Ein Designfehler kostet einen Respin (8–16 Wochen, neue Masken). Mehr Zielleistung bedeutet eine größere Chipfläche, also weniger Chips je Wafer und schlechtere Ausbeute.",
-                                               "The budget is paid weekly. At 85% comes the tape-out: a bug forces a respin (8–16 weeks, new masks). Higher target performance means a bigger die, so fewer chips per wafer and lower yield.")), 12);
+                UiKit.Header(l, Loc.T($"Frühere Chips ({old.Count})", $"Former chips ({old.Count})"), "iconArchiv");
+                foreach (var d in old) { var row = UiKit.HBox(l, 20, 6); UiKit.Label(row, d.Name, 12, 220); UiKit.Label(row, Tbl.Gray(ChipTech.TypeShort(d.Type) + ", " + ChipTech.NodeName(d.Node)), 12, 130); UiKit.Label(row, Loc.T("hat unterm Strich ", "brought in total ") + Plus(Chips.Life(d)) + Loc.T(" gebracht", ""), 12, -1); }
+            }
 
-            UiKit.Header(right, Loc.T("Prognose", "Forecast"), "iconMarktforschung");
-            _fc = UiKit.Para(right, "", 14);
-            UiKit.Header(right, Loc.T("Einschätzung der Ingenieure", "Engineers' assessment"), "iconInfo");
-            _fcNotes = UiKit.Para(right, "", 13);
-            UpdateForecast(nodes);
+            // --- Konkurrenz
+            var types = new[] { 0, 1, 2, 3 }.Where(t => ChipTech.MarketUnits(t, G.YearF) > 0).ToList();
+            if (!types.Contains(_rivalType)) _rivalType = act.Count > 0 && types.Contains(act[0].D.Type) ? act[0].D.Type : types.FirstOrDefault();
+            UiKit.Header(r, Loc.T("Wie gut sind deine Chips?", "How good are your chips?"), "iconMarketAnalyse");
+            UiKit.Dropdown(UiKit.HBox(r, 30, 8), types.Select(ChipTech.TypeName).ToList(), Math.Max(0, types.IndexOf(_rivalType)), v => { _rivalType = types[v]; Rebuild(); }, 260);
+            UiKit.Para(r, Tbl.Gray(Loc.T("100 % ist der schnellste Chip am Markt.", "100% is the fastest chip on the market.")), 12);
+            foreach (var x in Chips.Rivals(_rivalType))
+            {
+                var row = UiKit.HBox(r, 24, 6);
+                UiKit.Label(row, x.Mine ? "<b>" + x.Name + "</b>" : x.Name, 12, -1);
+                UiKit.Bar(row, (float)Math.Min(1, x.Rel / 1.6), x.Mine ? new Color(0.30f, 0.70f, 0.35f) : new Color(0.62f, 0.68f, 0.76f), G.Pct(x.Rel, 0), 150, 18);
+                UiKit.Label(row, Tbl.Gray(x.Year.ToString()), 12, 40, TextAnchor.MiddleRight);
+            }
+            UiKit.Para(r, Tbl.Gray(Loc.T("Starke Konkurrenten: ", "Strong rivals: ") + ChipTech.Incumbents(_rivalType, G.YearF)), 12);
+            UiKit.Para(r, Loc.T($"Weltmarkt: {G.Num(ChipTech.MarketUnits(_rivalType, G.YearF))} Stück im Jahr zu etwa {G.Price(ChipTech.Asp(_rivalType, G.YearF))}. Dein Anteil: {G.Pct(C.Designs.Where(d => d.Type == _rivalType && d.Status == 2).Sum(d => d.Share), 1)}.", $"World market: {G.Num(ChipTech.MarketUnits(_rivalType, G.YearF))} units a year at about {G.Price(ChipTech.Asp(_rivalType, G.YearF))}. Your share: {G.Pct(C.Designs.Where(d => d.Type == _rivalType && d.Status == 2).Sum(d => d.Share), 1)}."), 12);
         }
 
-        void UpdateForecast(List<double> nodes)
+        /// <summary>Steckbrief eines Chips: was er kostet, bringt, wo er steckt und was zu tun ist.</summary>
+        void Card(Transform l, Chips.Health h)
         {
-            if (!_fc || nodes == null || nodes.Count == 0) return;
-            double n = nodes[G.Clamp(_node, 0, nodes.Count - 1)];
-            double b = ChipTech.RefDesignCost(_type, n, _target) * _budgetF;
-            int w = Math.Max(8, (int)Math.Round(ChipTech.RefWeeks(_type, G.YearF) * _weeksF));
-            var f = Chips.Predict(_type, n, _target, b, w);
-            _fc.text = Loc.T(
-                $"Leistung zum Start: <b>{G.Pct(f.RelLow, 0)} – {G.Pct(f.RelHigh, 0)}</b> der Marktspitze\nFertig etwa {G.MonthName(1 + (int)((f.ReleaseYear % 1) * 12))} {(int)f.ReleaseYear}\nChipfläche {f.Area:0} mm², Ausbeute {G.Pct(f.Yield, 0)}\nStückkosten etwa <b>{G.Price(f.UnitCost)}</b>, Marktpreis etwa {G.Price(f.Price)}\nBruttomarge etwa <b>{G.Pct(f.Margin, 0)}</b>\nRisiko Respin: {G.Pct(f.Respin, 0)}\nBudget {G.MoneyShort(b)} ({G.Pct(f.BudgetRatio, 0)} des Richtwerts), Zeit {G.Weeks(w)}",
-                $"Performance at launch: <b>{G.Pct(f.RelLow, 0)} – {G.Pct(f.RelHigh, 0)}</b> of the leader\nReady about {G.MonthName(1 + (int)((f.ReleaseYear % 1) * 12))} {(int)f.ReleaseYear}\nDie area {f.Area:0} mm², yield {G.Pct(f.Yield, 0)}\nUnit cost about <b>{G.Price(f.UnitCost)}</b>, market price about {G.Price(f.Price)}\nGross margin about <b>{G.Pct(f.Margin, 0)}</b>\nRespin risk: {G.Pct(f.Respin, 0)}\nBudget {G.MoneyShort(b)} ({G.Pct(f.BudgetRatio, 0)} of guide), time {G.Weeks(w)}");
-            _fcNotes.text = f.Notes.Count == 0 ? Loc.T("Solider Plan.", "Solid plan.") : "• " + string.Join("\n• ", f.Notes);
-        }
+            var d = h.D; var p = UiKit.Panel(l, LightColor(h.Light), 12);
+            var top = UiKit.HBox(p, 28, 8);
+            UiKit.Icon(top, UiKit.Sprite(TypeIcon(d.Type)), 26);
+            UiKit.Label(top, "<b>" + d.Name + "</b>" + Tbl.Gray("   " + ChipTech.TypeName(d.Type) + ", " + ChipTech.NodeName(d.Node) + (d.Focus > 0 ? ", " + Chips.FocusName(d.Focus) : "") + (d.Gen > 1 ? Loc.T($", {d.Gen}. Generation", $", generation {d.Gen}") : "")), 15, -1);
+            UiKit.Label(top, "<b>" + Plus(h.Month) + "</b> " + Loc.T("im Monat", "a month"), 14, 190, TextAnchor.MiddleRight);
+            UiKit.Para(p, Dot(h.Light) + "<b>" + h.Text + "</b>", 13);
+            var cols = UiKit.HBox(p, -1, 12);
+            var a = UiKit.VBox(cols, 1, 0, 290, 0); var b = UiKit.VBox(cols, 1, 0, 290, 0); var c = UiKit.VBox(cols, 1);
+            UiKit.Label(a, Tbl.Gray(Loc.T("Ein Chip am PC-Markt", "One chip on the PC market")), 12);
+            UiKit.Label(a, Loc.T($"{G.Price(h.Price)} Preis − {G.Price(h.Cost)} Kosten", $"{G.Price(h.Price)} price − {G.Price(h.Cost)} cost"), 13);
+            UiKit.Label(a, "= <b>" + PriceC(h.Unit) + "</b> " + Loc.T("Gewinn je Stück", "profit each"), 13);
+            UiKit.Label(b, Tbl.Gray(Loc.T("Tempo gegen den besten am Markt", "Speed against the market's best")), 12);
+            UiKit.Label(b, "<b>" + G.Pct(h.Rel, 0) + "</b>" + Tbl.Gray(Loc.T($", in einem Jahr noch {G.Pct(Chips.RelNextYear(d), 0)}", $", {G.Pct(Chips.RelNextYear(d), 0)} in a year")), 13);
+            UiKit.Label(b, h.UntilYear < 0 ? Tbl.Red(Loc.T("verdient am PC-Markt nichts mehr", "earns nothing on the PC market anymore")) : Tbl.Gray(Loc.T($"lohnt sich am PC-Markt bis etwa {When(h.UntilYear)}", $"worthwhile on the PC market until about {When(h.UntilYear)}")), 12);
+            UiKit.Label(c, Tbl.Gray(Loc.T("Bisher unterm Strich", "All in all so far")), 12);
+            UiKit.Label(c, "<b>" + Plus(h.Life) + "</b>", 14);
+            UiKit.Label(c, Tbl.Gray(Loc.T($"Entwicklung {G.MoneyShort(d.Spent)}", $"development {G.MoneyShort(d.Spent)}") + (h.Life > 0 ? Loc.T(", längst bezahlt", ", long paid off") : "")), 12);
+            if (h.Uses.Count > 0) UiKit.Para(p, "• " + string.Join("\n• ", h.Uses), 12);
+            if (d.Lineup) UiKit.Para(p, Tbl.Gray(Loc.T("Modelle: ", "Models: ") + string.Join(", ", Chips.Models(d).Select(m => m.Key + " " + G.Price(m.Value)))), 12);
 
-        // ------------------------------------------------------------------ Fertigung
-        void Manufacturing(RectTransform body)
-        {
-            double y = G.YearF;
-            var cols = UiKit.HBox(body, 250, 16);
-            var left = UiKit.VBox(cols, 3, 0, 520, 0);
-            var right = UiKit.VBox(cols, 5);
-            UiKit.Header(left, Loc.T("Auftragsfertiger: Waferpreise", "Foundry wafer prices"), "iconProduktion2");
-            var h = UiKit.HBox(left, 20, 6);
-            UiKit.Label(h, "<b>" + Loc.T("Knoten", "Node") + "</b>", 12, 90); UiKit.Label(h, "<b>" + Loc.T("Wafer", "Wafer") + "</b>", 12, 100, TextAnchor.MiddleRight);
-            UiKit.Label(h, "<b>" + Loc.T("Ausbeute 100 mm²", "Yield 100 mm²") + "</b>", 12, 140, TextAnchor.MiddleRight); UiKit.Label(h, "<b>" + Loc.T("Alter", "Age") + "</b>", 12, 90, TextAnchor.MiddleRight);
-            foreach (var n in ChipTech.Available(y, false).OrderBy(x => x).Take(6))
-            {
-                var r = UiKit.HBox(left, 18, 6);
-                UiKit.Label(r, ChipTech.NodeName(n), 12, 90); UiKit.Label(r, G.Price(ChipTech.WaferPrice(n, y)), 12, 100, TextAnchor.MiddleRight);
-                UiKit.Label(r, G.Pct(ChipTech.Yield(n, y, 100), 0), 12, 140, TextAnchor.MiddleRight); UiKit.Label(r, G.Weeks((int)(ChipTech.Age(n, y) * 48)), 12, 90, TextAnchor.MiddleRight);
-            }
-            UiKit.Label(left, Tbl.Gray(Loc.T($"Zuteilung: {G.Num(Chips.FoundryAllocWeek() * 4)} Wafer/Monat. Sie wächst mit deinen Ausgaben beim Fertiger.", $"Allocation: {G.Num(Chips.FoundryAllocWeek() * 4)} wafers/month. It grows with your foundry spending.")), 12);
-
-            UiKit.Header(right, Loc.T("Neue Fabrik bauen", "Build a new fab"), "iconBuild");
-            var nodes = ChipTech.Available(y, true).OrderByDescending(n => n).ToList();
-            if (_fabNode < 0 || _fabNode >= nodes.Count) _fabNode = nodes.Count - 1;
-            DropRow(right, Loc.T("Knoten", "Node"), nodes.Select(ChipTech.NodeName).ToList(), _fabNode, v => { _fabNode = v; Rebuild(); }, 140, 300);
-            DropRow(right, Loc.T("Größe", "Size"), new[] { 0, 1, 2 }.Select(ChipTech.FabSizeName).ToList(), _fabSize, v => { _fabSize = v; Rebuild(); }, 140, 300);
-            double fn = nodes[_fabNode];
-            double cost = ChipTech.FabCost(y, _fabSize, fn);
-            UiKit.Label(right, Loc.T($"Kosten {G.MoneyShort(cost)} · Bauzeit {G.Weeks(ChipTech.FabBuildWeeks(fn, y))} · Fixkosten etwa {G.MoneyShort(cost * 0.011)}/Monat · Abschreibung über 5 Jahre",
-                                     $"Cost {G.MoneyShort(cost)} · build time {G.Weeks(ChipTech.FabBuildWeeks(fn, y))} · fixed costs about {G.MoneyShort(cost * 0.011)}/month · depreciated over 5 years"), 12);
-            UiKit.Label(right, Tbl.Gray(Loc.T("Eigene Wafer kosten nur rund 30 % des Fertigerpreises, aber die Fixkosten laufen immer. Freie Kapazität verkaufst du an andere Chipfirmen.", "Own wafers cost only about 30% of the foundry price, but fixed costs always run. Spare capacity is sold to other chip firms.")), 12);
-            var br = UiKit.HBox(right, 32, 8);
-            UiKit.Input(br, _fabName, s => _fabName = s ?? "", 220, 30, Loc.T("Name (optional)", "Name (optional)"));
-            UiKit.Button(br, Loc.T("Fabrik bauen", "Build fab"), () => { string e = Chips.BuildFab(fn, _fabSize, _fabName); if (e == null) _fabName = ""; Result(e, Loc.T("Bau gestartet.", "Construction started.")); }, 160, 30);
-
-            UiKit.Separator(body);
-            Tbl.Head(body, Loc.T("Fabrik", "Fab"), 180, Loc.T("Knoten", "Node"), 70, Loc.T("Status", "Status"), 150, Loc.T("Kapazität", "Capacity"), 100, Loc.T("Eigene", "Own"), 90, Loc.T("Fremd", "3rd party"), 90, Loc.T("Buchwert", "Book value"), 100, "", 320);
-            UiKit.Scroll(body, out var c, 2);
-            if (C.Fabs.Count == 0) UiKit.NoEntry(c, Loc.T("Noch keine eigenen Fabriken. Alle Chips kommen vom Auftragsfertiger.", "No own fabs yet. All chips come from the foundry."));
-            foreach (var f in C.Fabs)
-            {
-                var r = Tbl.Row(c, f.Status == 1);
-                Tbl.Cell(r, "<b>" + f.Name + "</b>", 180); Tbl.Cell(r, ChipTech.NodeName(f.Node), 70);
-                string st = f.Status == 0 ? Loc.T($"im Bau, fertig in {G.Weeks(f.ReadyWeek - G.Now)}", $"building, ready in {G.Weeks(f.ReadyWeek - G.Now)}") : f.Status == 1 ? Tbl.Green(Loc.T("in Betrieb", "operating"))
-                          : f.Status == 2 ? Loc.T($"ausgegliedert ({G.Pct(f.Stake, 0)} Anteil)", $"spun off ({G.Pct(f.Stake, 0)} stake)") : Tbl.Gray(Loc.T("stillgelegt", "closed"));
-                Tbl.Cell(r, st, 150); Tbl.Cell(r, G.Num(f.Capacity), 100, true);
-                Tbl.Cell(r, f.Status >= 1 ? G.Num(f.UsedWeek * 4) : "–", 90, true); Tbl.Cell(r, f.Status == 1 ? G.Num(f.ExternalWeek * 4) : "–", 90, true);
-                Tbl.Cell(r, G.MoneyShort(f.Status == 2 ? Chips.FabNbv(f) * f.Stake : f.Status == 0 ? f.Cost : Chips.FabNbv(f)), 100, true);
-                var ff = f;
-                if (f.Status == 1)
-                {
-                    UiKit.Button(r, Loc.T("49 % verkaufen", "Sell 49%"), () => Result(Chips.SpinOff(ff, 0.49), Loc.T("Ausgegliedert.", "Spun off.")), 105, 24, Loc.T($"Wert etwa {G.MoneyShort(Chips.SpinValue(f))}", $"Value about {G.MoneyShort(Chips.SpinValue(f))}"));
-                    UiKit.Button(r, Loc.T("85 % verkaufen", "Sell 85%"), () => Result(Chips.SpinOff(ff, 0.85), Loc.T("Ausgegliedert.", "Spun off.")), 105, 24, Loc.T($"Wert etwa {G.MoneyShort(Chips.SpinValue(f))}", $"Value about {G.MoneyShort(Chips.SpinValue(f))}"));
-                }
-                if (f.Status <= 1) UiKit.Button(r, Loc.T("Stilllegen", "Close"), () => Result(Chips.CloseFab(ff), Loc.T("Stillgelegt.", "Closed.")), 100, 24);
-            }
-        }
-
-        // ------------------------------------------------------------------ Absatz
-        void Sales(RectTransform body)
-        {
-            double y = G.YearF;
-            UiKit.Header(body, Loc.T("PC- und Mobilmarkt", "PC and mobile market"), "iconMarketAnalyse");
-            Tbl.Head(body, Loc.T("Segment", "Segment"), 200, Loc.T("Markt/Jahr", "Market/yr"), 110, Loc.T("Ø Preis", "Avg price"), 90, Loc.T("Dein Anteil", "Your share"), 100, Loc.T("Spitzenmodell", "Leading model"), 220, Loc.T("Platzhirsche", "Incumbents"), 260);
-            foreach (int t in new[] { 0, 1, 2, 3 })
-            {
-                if (ChipTech.MarketUnits(t, y) <= 0) continue;
-                var r = Tbl.Row(body);
-                double share = C.Designs.Where(d => d.Type == t && d.Status == 2).Sum(d => d.Share);
-                Tbl.Cell(r, ChipTech.TypeName(t), 200); Tbl.Cell(r, G.Num(ChipTech.MarketUnits(t, y)), 110, true); Tbl.Cell(r, G.Price(ChipTech.Asp(t, y)), 90, true);
-                Tbl.Cell(r, share > 0.0005 ? "<b>" + G.Pct(share, 1) + "</b>" : "–", 100, true); Tbl.Cell(r, ChipTech.BestRival(t), 220); Tbl.Cell(r, Tbl.Gray(ChipTech.Incumbents(t, y)), 260);
-            }
-
-            UiKit.Header(body, Loc.T("Lieferverträge mit Konsolenherstellern", "Supply contracts with console makers"), "iconKonsoleSells");
-            if (C.Contracts.Count == 0) UiKit.Label(body, Tbl.Gray(Loc.T("Noch keine. Kündigt ein NPC-Hersteller eine Konsole an, gibt es 6–18 Monate vor dem Start eine Ausschreibung, wenn du einen passenden fertigen Chip hast.", "None yet. When an NPC maker plans a console there is a tender 6–18 months before launch if you have a suitable finished chip.")), 12);
-            foreach (var k in C.Contracts)
-            {
-                var d = C.Designs.FirstOrDefault(x => x.Id == k.DesignId);
-                var r = Tbl.Row(body, k.Active);
-                Tbl.Cell(r, "<b>" + k.Platform + "</b>", 200); Tbl.Cell(r, k.Partner, 170); Tbl.Cell(r, d != null ? d.Name : "?", 160);
-                Tbl.Cell(r, G.Price(k.Price) + Loc.T(" je Konsole", " per console"), 150); Tbl.Cell(r, G.Num(k.Units) + Loc.T(" Stück", " units"), 120, true);
-                Tbl.Cell(r, G.MoneyShort(k.Revenue), 110, true); Tbl.Cell(r, k.Shortfall > 0 ? Tbl.Red(Loc.T($"{G.Num(k.Shortfall)} nicht geliefert", $"{G.Num(k.Shortfall)} not delivered")) : (k.Active ? "" : Tbl.Gray(Loc.T("beendet", "ended"))), 170);
-            }
-
-            UiKit.Header(body, Loc.T("Eigene Konsolen", "Own consoles"), "iconKonsolenEntwicklung");
-            var finished = C.Designs.Where(d => d.Status == 2).ToList();
-            var consoles = Chips.OwnConsoles().ToList();
-            if (consoles.Count == 0) UiKit.Label(body, Tbl.Gray(Loc.T("Du hast noch keine eigene Konsole oder Handheld.", "You don't have an own console or handheld yet.")), 12);
-            UiKit.Scroll(body, out var c, 2);
-            foreach (var p in consoles)
-            {
-                var r = Tbl.Row(c);
-                Tbl.Cell(r, "<b>" + p.GetName() + "</b>", 200);
-                Tbl.Cell(r, p.isUnlocked ? Loc.T($"im Handel, {G.Num(p.units)} verkauft", $"on sale, {G.Num(p.units)} sold") : Loc.T("in Entwicklung", "in development"), 180);
-                int cost = 0; try { cost = p.GetAktuellProductionsCosts(); } catch { }
-                Tbl.Cell(r, Loc.T("Stückkosten ", "Unit cost ") + G.Price(cost), 150);
-                var assigned = C.OwnConsoles.Where(o => o.PlatformId == p.myID).ToList();
-                double sf = ConsoleChips.SalesFactor(p);
-                Tbl.Cell(r, (assigned.Count == 0 ? Tbl.Gray(Loc.T("Fremdchips", "third-party chips")) : string.Join(", ", assigned.Select(o => (C.Designs.FirstOrDefault(x => x.Id == o.DesignId)?.Name ?? "?") + " (" + G.Colored((o.SavingPerUnit >= 0 ? "−" : "+") + G.Price(Math.Abs(o.SavingPerUnit)), o.SavingPerUnit) + ")")))
-                    + (Math.Abs(sf - 1) > 0.004 ? "  " + G.Colored(Loc.T("Verkäufe ", "sales ") + G.Pct(sf - 1, 0, true), sf - 1) : ""), 330);
-                if (finished.Count > 0)
-                {
-                    int pid = p.myID;
-                    if (!_pick.ContainsKey(pid)) _pick[pid] = 0;
-                    UiKit.Dropdown(r, finished.Select(d => d.Name + " (" + ChipTech.TypeShort(d.Type) + ")").ToList(), Math.Min(_pick[pid], finished.Count - 1), v => _pick[pid] = v, 170, 24);
-                    var pp = p;
-                    UiKit.Button(r, Loc.T("Einbauen", "Fit"), () => Result(Chips.AssignOwnConsole(pp, finished[Math.Min(_pick[pid], finished.Count - 1)]), Loc.T("Chip eingebaut.", "Chip fitted.")), 90, 24, Loc.T("Ersetzt den gekauften Chip dieses Typs. Ein SoC ersetzt CPU und Grafik.", "Replaces the bought chip of this type. An SoC replaces CPU and graphics."));
-                    if (assigned.Count > 0) UiKit.Button(r, Loc.T("Ausbauen", "Remove"), () => { foreach (var o in assigned) Chips.Unassign(o); Rebuild(); }, 90, 24);
-                }
-            }
-        }
-
-        // ------------------------------------------------------------------ Lizenzen
-        void Licensing(RectTransform body)
-        {
-            UiKit.Para(body, Loc.T("Ab etwa 1990 lassen sich fertige CPU-, Grafik- und SoC-Designs nach dem Vorbild von ARM lizenzieren: eine Einmalzahlung plus eine Gebühr je Chip, den der Lizenznehmer verkauft. Die Einnahmen sinken, wenn das Design altert. Eigene PC-Prozessoren zahlen umgekehrt 5 % x86-Lizenzgebühr.",
-                                   "From about 1990 finished CPU, graphics and SoC designs can be licensed ARM-style: an upfront payment plus a royalty for every chip the licensee sells. Income falls as the design ages. Your own PC processors in turn pay a 5% x86 royalty."), 12);
-            Tbl.Head(body, Loc.T("Design", "Design"), 200, Loc.T("Lizenznehmer", "Licensee"), 180, Loc.T("Einmalzahlung", "Upfront"), 120, Loc.T("Gebühr/Chip", "Royalty/chip"), 110, Loc.T("Chips", "Chips"), 120, Loc.T("Einnahmen", "Income"), 120, Loc.T("Status", "Status"), 100);
-            UiKit.Scroll(body, out var c, 2);
-            foreach (var l in C.Licenses)
-            {
-                var d = C.Designs.FirstOrDefault(x => x.Id == l.DesignId);
-                var r = Tbl.Row(c, l.Active);
-                Tbl.Cell(r, d != null ? d.Name : "?", 200); Tbl.Cell(r, l.Licensee, 180); Tbl.Cell(r, G.MoneyShort(l.Upfront), 120, true);
-                Tbl.Cell(r, G.Price(l.RoyaltyPerChip), 110, true); Tbl.Cell(r, G.Num(l.Units), 120, true); Tbl.Cell(r, G.MoneyShort(l.Revenue), 120, true);
-                Tbl.Cell(r, l.Active ? Tbl.Green(Loc.T("aktiv", "active")) : Tbl.Gray(Loc.T("ausgelaufen", "expired")), 100);
-            }
-            UiKit.Space(c, -1, 8);
-            UiKit.Label(c, "<b>" + Loc.T("Lizenzierbare Designs", "Licensable designs") + "</b>", 13);
-            foreach (var d in C.Designs.Where(x => x.Status == 2 && x.Type != 2 && !C.Licenses.Any(l => l.Active && l.DesignId == x.Id)))
-            {
-                var r = Tbl.Row(c);
-                Tbl.Cell(r, d.Name, 200); Tbl.Cell(r, ChipTech.TypeShort(d.Type), 80); Tbl.Cell(r, G.Pct(ChipTech.Rel(d, G.YearF), 0) + Loc.T(" Leistung", " perf."), 120);
-                Tbl.Cell(r, Loc.T("etwa ", "about ") + G.MoneyShort(Chips.LicenseUpfront(d)) + Loc.T(" vorab", " upfront"), 180);
-                var dd = d;
-                UiKit.Button(r, Loc.T("Lizenzieren", "License"), () => Result(Chips.License(dd), Loc.T("Lizenz vergeben.", "Licence granted.")), 130, 24);
-            }
+            var act = UiKit.HBox(p, 28, 6); var dd = d;
+            UiKit.Dropdown(act, new[] { 0, 1, 2 }.Select(i => Loc.T("Preis: ", "Price: ") + ChipTech.TierName(i)).ToList(), d.PriceTier, v => { dd.PriceTier = v; Chips.Touch(); Rebuild(); }, 170, 26);
+            UiKit.Button(act, d.PcMarket ? Loc.T("Vom PC-Markt nehmen", "Take off PC market") : Loc.T("Am PC-Markt verkaufen", "Sell on PC market"), () => { dd.PcMarket = !dd.PcMarket; Chips.Touch(); Rebuild(); }, 168, 26);
+            UiKit.Button(act, Loc.T("Nachfolger planen", "Plan successor"), () => PlanSuccessor(dd.Id), 142, 26, Loc.T("20 % billiger und 15 % schneller zu entwickeln als ein ganz neuer Chip, dazu sicherer.", "20% cheaper and 15% faster to develop than an all-new chip, and safer."));
+            Confirm2(act, "retire" + d.Id, Loc.T("Einstellen", "Discontinue"), () => { Chips.Retire(dd); Chips.Touch(); Rebuild(); }, 100, Loc.T("Der Chip wird nicht mehr verkauft und aus deinen Konsolen ausgebaut.", "The chip is no longer sold and is removed from your consoles."));
+            var sh = Chips.PlanShrink(d); var fabs = C.Fabs.Where(f => (f.Status == 1 || f.Status == 2) && Math.Abs(f.Node - d.Node) < 1e-6).ToList();
+            if (sh == null && !Chips.CanLineup(d, out _) && fabs.Count == 0) return;
+            act = UiKit.HBox(p, 28, 6);
+            if (sh != null) UiKit.Button(act, Loc.T($"Verkleinern ({G.MoneyShort(sh.Budget)})", $"Shrink ({G.MoneyShort(sh.Budget)})"), () => { string e = Chips.StartShrink(dd); Chips.Touch(); Result(e, Loc.T("Die verkleinerte Fassung ist in Arbeit.", "The shrunk version is in the works.")); }, 162, 26,
+                Loc.T($"Gleiche Leistung in {ChipTech.NodeName(sh.Node)}: {G.Price(sh.CostNew)} statt {G.Price(sh.CostNow)} je Stück, fertig in {G.Weeks(sh.Weeks)}. Über zwei Jahre {(sh.Gain >= 0 ? "+" : "−")}{G.MoneyShort(Math.Abs(sh.Gain))}. Ersetzt den alten Chip überall.", $"Same performance in {ChipTech.NodeName(sh.Node)}: {G.Price(sh.CostNew)} instead of {G.Price(sh.CostNow)} each, done in {G.Weeks(sh.Weeks)}. {(sh.Gain >= 0 ? "+" : "−")}{G.MoneyShort(Math.Abs(sh.Gain))} over two years. Replaces the old chip everywhere."));
+            if (Chips.CanLineup(d, out _)) UiKit.Button(act, Loc.T($"3 Modelle ({G.MoneyShort(Chips.LineupCost(d))})", $"3 models ({G.MoneyShort(Chips.LineupCost(d))})"), () => { string e = Chips.StartLineup(dd); Chips.Touch(); Result(e, Loc.T("Die Modellreihe ist im Handel.", "The model range is on sale.")); }, 140, 26,
+                Loc.T("Aus einem Chip werden drei Modelle: Die besten verkaufst du teurer, teilweise defekte billiger statt sie wegzuwerfen. Bringt mehr Käufer und weniger Abfall.", "One chip becomes three models: you sell the best at a premium and partly defective ones cheaply instead of scrapping them. More buyers, less waste."));
+            if (fabs.Count > 0) UiKit.Dropdown(act, new[] { Loc.T("Auftragsfertiger", "Foundry") }.Concat(fabs.Select(f => f.Name)).ToList(), fabs.FindIndex(f => f.Id == d.FabId) + 1, v => Result(Chips.SetSource(dd, v == 0 ? -1 : fabs[v - 1].Id), Loc.T("Fertigung umgestellt.", "Source switched.")), 150, 26);
         }
     }
 }

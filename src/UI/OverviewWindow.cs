@@ -256,7 +256,7 @@ namespace Realwirtschaft.UI
             // --- Bereiche: eigene Ansicht
             UiKit.Header(right, Loc.T("Wie lief es in den einzelnen Bereichen?", "How did the individual divisions do?"), "iconTochterfirma");
             int yr = r.Year;
-            UiKit.Button(right, Loc.T($"Bereiche & Abteilungen {yr} ansehen", $"See divisions & departments {yr}"), () => { _divYear = yr; _divAll = false; Tab = 3; SetPref("tab", 3); Rebuild(); }, 360, 32, Loc.T("Entwicklung, Konsolen, Halbleiter, Film, Produktion … jeweils mit Einnahmen, Ausgaben und Ergebnis.", "Development, consoles, semiconductors, film, production … each with income, expenses and result."));
+            UiKit.Button(right, Loc.T($"Bereiche & Abteilungen {yr} ansehen", $"See divisions & departments {yr}"), () => { _divYear = yr; DivMode = 0; Tab = 3; SetPref("tab", 3); Rebuild(); }, 360, 32, Loc.T("Entwicklung, Konsolen, Halbleiter, Film, Produktion … jeweils mit Einnahmen, Ausgaben und Ergebnis.", "Development, consoles, semiconductors, film, production … each with income, expenses and result."));
 
             // --- Alle Posten (Gewinn- und Verlustrechnung)
             UiKit.Separator(right);

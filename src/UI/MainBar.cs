@@ -60,7 +60,7 @@ namespace Realwirtschaft.UI
                 E("Cockpit: was ansteht", "Cockpit: what's next", W(Windows.Overview, 0)),
                 E("Wochenberichte", "Weekly reports", W(Windows.Overview, 1)),
                 E("Jahresbilanzen (Archiv)", "Annual reports (archive)", W(Windows.Overview, 2)),
-                E("Bereiche & Abteilungen Jahr für Jahr", "Divisions & departments by year", W(Windows.Overview, 3)),
+                E("Läuft die Firma gut? Bereiche & alle Jahre", "Is the company doing well? Divisions & years", W(Windows.Overview, 3)),
                 E("Spiel-Details", "Game details", K("w:GameInfo", () => Windows.GameInfo.Show(-1))),
                 E("Features dieses Spielstands", "Features of this save", W(Windows.Features)),
                 E("Mod-Diagnose", "Mod diagnostics", W(Windows.Diagnose)),
@@ -256,12 +256,13 @@ namespace Realwirtschaft.UI
             if (Cfg.Chips.Value)
                 l.Add(new BarDef { Key = "chips", Name = "RW_ButtonChips", Icon = "iconHardwareCPU", Title = Loc.T("Halbleiter", "Semiconductors"), Items = new List<KeyValuePair<string, Action>>
                 {
-                    E("Übersicht der Chipsparte", "Chip division overview", W(Windows.Semi, 0)),
+                    E("Lohnt es sich? (Bilanz & Tipps)", "Does it pay? (results & tips)", W(Windows.Semi, 0)),
                     E("Meine Chips", "My chips", W(Windows.Semi, 1)),
-                    E("Neuer Chip-Entwurf", "New chip design", W(Windows.Semi, 2)),
-                    E("Fertigung & Fabriken", "Manufacturing & fabs", W(Windows.Semi, 3)),
-                    E("Absatz, Konsolen & Verträge", "Sales, consoles & contracts", W(Windows.Semi, 4)),
+                    E("Neuen Chip entwerfen", "Design a new chip", W(Windows.Semi, 2)),
+                    E("Fertigung: Termine & Fabriken", "Manufacturing: dates & fabs", W(Windows.Semi, 3)),
+                    E("Kunden & eigene Konsolen", "Customers & own consoles", W(Windows.Semi, 4)),
                     E("Lizenzen", "Licensing", W(Windows.Semi, 5)),
+                    E("Team, Chefentwickler & Begriffe", "Team, chief architect & terms", W(Windows.Semi, 6)),
                 } });
             return l;
         }

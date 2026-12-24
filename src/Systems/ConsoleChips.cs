@@ -74,7 +74,9 @@ namespace Realwirtschaft
         }
 
         public static double Rel(ChipDesign d) { try { return G.Clamp(ChipTech.Rel(d, G.YearF), 0.3, 2.5); } catch { return 1; } }
-        public static int OwnPerf(ChipDesign d, int hwTyp, int platTyp) => (int)Math.Round(Math.Max(1, RefPerf(hwTyp, platTyp)) * Rel(d));
+        /// <summary>Stromsparende Chips laufen im Handheld schneller, weil Akku und Kühlung weniger bremsen (seit 1.19).</summary>
+        public static double PlatFactor(ChipDesign d, int platTyp) => platTyp == 2 && d.Focus == 2 ? 1.1 : 1;
+        public static int OwnPerf(ChipDesign d, int hwTyp, int platTyp) => (int)Math.Round(Math.Max(1, RefPerf(hwTyp, platTyp)) * Rel(d) * PlatFactor(d, platTyp));
         public static int FitCost(int carrier) { var h = HW; return h && carrier >= 0 ? (int)Math.Round(h.GetDevCosts(carrier) * 0.25) : 0; }
 
         static int CompOf(Menu_Dev_Konsole m, int hwTyp) => hwTyp == 0 ? m.component_cpu : hwTyp == 1 ? m.component_gfx : hwTyp == 4 ? m.component_sfx : -1;
@@ -248,7 +250,7 @@ namespace Realwirtschaft
                 foreach (var oc in C.OwnConsoles.Where(o => o.PlatformId == p.myID && o.BeforeLaunch))
                 {
                     var d = Design(oc.DesignId); if (d == null) continue;
-                    double rel = ChipTech.Rel(d, launch);
+                    double rel = ChipTech.Rel(d, launch) * PlatFactor(d, p.typ);
                     sum += Weight(d.Type) * G.Clamp(rel - 1, -0.5, 1.0) * 0.5;
                 }
                 f = G.Clamp(1 + sum, 0.8, 1.4);

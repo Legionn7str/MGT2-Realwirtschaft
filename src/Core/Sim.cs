@@ -27,6 +27,7 @@ namespace Realwirtschaft
             AgeRating.RegisterHandlers();
             Legal.RegisterHandlers();
             Chips.RegisterHandlers();
+            Chips.OpenWindow = () => UI.Nav.Open("w:Semi:3");
             Outsource.RegisterHandlers();
             Stores.RegisterHandlers();
             Auctions.RegisterHandlers();

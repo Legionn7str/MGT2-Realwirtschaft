@@ -238,11 +238,20 @@ namespace Realwirtschaft
         {
             double rel = Rel(d, year);
             if (rel < 0.35) return 0;
-            double att = Math.Pow(rel, 3.5) * TierAttract[G.Clamp(d.PriceTier, 0, 2)] * (0.25 + 0.75 * brand);
+            double att = Math.Pow(rel, 3.5) * TierAttract[G.Clamp(d.PriceTier, 0, 2)] * (0.25 + 0.75 * brand) * (d.Lineup ? 1.15 : 1) * (d.Focus == 2 && d.Type == 3 ? 1.25 : 1);
             double s = 0.75 * att / (att + 2.5);
             if (d.Type == 3) s *= 0.3;   // Mobilfunk-SoCs: starke Platzhirsche, Modem fehlt
             return s;
         }
+
+        /// <summary>
+        /// Weltmarkt der Auftragsfertigung in Dollar pro Jahr. TSMC begann 1987 mit wenigen Millionen Umsatz, 1995 war es etwa eine Milliarde.
+        /// Eine einzelne neue Fabrik bekommt davon höchstens rund 8 % (seit 1.19, vorher waren Fremdaufträge schon 1987 unbegrenzt).
+        /// </summary>
+        public static double FoundryMarket(double year) => year < 1987 ? 0 : year > 2025 ? 130e9 * Econ.Cpi(year) : Interp(year, new double[] { 1987, 1990, 1995, 2000, 2005, 2010, 2020, 2025 }, new double[] { 0.04e9, 0.4e9, 4e9, 12e9, 20e9, 30e9, 75e9, 130e9 });
+        /// <summary>Wafer im Monat, die eine Fabrik an fremde Firmen verkaufen kann.</summary>
+        public static double ExternWafers(double capacity, double node, double year, double mood) => year < 1987 ? 0 :
+            Math.Min(capacity * G.Clamp(0.35 + 0.25 * mood + (Shortage(year) ? 0.4 : 0) - Age(node, year) * 0.03, 0.1, 0.95), FoundryMarket(year) * 0.08 / 12 / (WaferPrice(node, year) * 0.85));
 
         /// <summary>Eingebettete und mobile Chips, für Lizenzgebühren (Stück pro Jahr).</summary>
         public static double EmbeddedUnits(double year) => year < 1990 ? 0 : 1e9 * Interp(year, new double[] { 1990, 2000, 2010, 2020, 2025 }, new double[] { 0.5, 2, 6, 25, 30 });

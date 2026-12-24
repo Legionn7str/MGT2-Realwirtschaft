@@ -245,6 +245,47 @@ namespace Realwirtschaft
             return _cache;
         }
 
+        // ================================================================== Urteile über alle Jahre (seit 1.19)
+        /// <summary>Was die Halbleiter den Konsolen insgesamt erspart haben (0 für alle anderen Bereiche).</summary>
+        public static double Savings(string key) { if (key != "chips") return 0; try { var c = State.S.X.Chip; return c != null && c.Founded ? c.SaveYear.Values.Sum() : 0; } catch { return 0; } }
+        static double SavingsIn(string key, int y) { if (key != "chips") return 0; try { return State.S.X.Chip.SaveYear.TryGetValue(y, out double v) ? v : 0; } catch { return 0; } }
+
+        /// <summary>Kurzes Urteil über einen Bereich. Ampel: 2 gut, 1 mittel, 0 schlecht.</summary>
+        public static string Verdict(List<Year> years, Def d, out int light)
+        {
+            var done = years.Where(y => !y.Live).ToList(); if (done.Count == 0) done = years;
+            var act = done.Where(y => { var l = y.Get(d.Key); return l.Income != 0 || l.Expense != 0; }).ToList(); light = 1;
+            if (act.Count == 0) return Loc.T("gerade erst angefangen", "just getting started");
+            var last = done.Last(); var prev = act.Where(y => y != last).ToList(); prev = prev.Skip(Math.Max(0, prev.Count - 3)).ToList();
+            if (d.Service)
+            {
+                double Share(Year y) => y.Income > 0 ? -y.Get(d.Key).Net / y.Income : 0; double now = Share(last), old = prev.Count > 0 ? prev.Average(Share) : now;
+                light = now <= old * 1.15 + 0.002 ? 2 : now <= old * 1.6 + 0.01 ? 1 : 0;
+                if (now < 0) return d.Key == "tax" ? Loc.T("zuletzt mehr erstattet als gezahlt", "lately more refunded than paid") : Loc.T("bringt sogar etwas ein", "even earns a little");
+                if (now < 0.001) return Loc.T("kostet fast nichts", "costs almost nothing");
+                return Loc.T($"kostet {now * 100:0.0} $ von 100 $ Umsatz", $"costs ${now * 100:0.0} of every $100 revenue") + (light == 2 ? "" : Loc.T($", früher {old * 100:0.0} $", $", was ${old * 100:0.0}"));
+            }
+            double N(Year y) => y.Get(d.Key).Net + SavingsIn(d.Key, y.Y); double all = years.Sum(N), nowNet = N(last), run = nowNet + last.Get(d.Key).OneOff, before = prev.Count > 0 ? prev.Average(N) : nowNet;
+            if (all > 0 && nowNet > 0) { light = 2; return nowNet > before * 1.2 && before > 0 ? Loc.T("läuft gut und wächst", "doing well and growing") : nowNet < before * 0.6 ? Loc.T("läuft gut, zuletzt aber schwächer", "doing well, but weaker lately") : Loc.T("läuft gut", "doing well"); }
+            if (all > 0) return run > 0 ? Loc.T("im Plus, zuletzt viel investiert", "in the black, heavy investment lately") : Loc.T("insgesamt im Plus, zuletzt Verlust", "in the black overall, a loss lately");
+            if (nowNet > 0) return Loc.T("holt die Anlaufkosten gerade wieder herein", "is recovering its start-up costs");
+            if (run > 0) return Loc.T("verdient Geld, die Käufe sind aber noch nicht wieder drin", "earns money, but the purchases aren't recovered yet");
+            // Kleine Vorläufer zählen nicht: Der Aufbau beginnt, wenn zum ersten Mal ernsthaft Geld fließt
+            double big = act.Max(y => y.Get(d.Key).Expense) * 0.05; if (act.Count(y => y.Get(d.Key).Expense >= big) <= 3) return Loc.T("noch im Aufbau, die Einnahmen kommen erst", "still being built up, income is yet to come");
+            light = 0; return Loc.T("macht Verlust", "makes a loss");
+        }
+
+        /// <summary>Läuft die ganze Firma gut? Über alle Jahre und zuletzt.</summary>
+        public static string CompanyVerdict(List<Year> years, out int light)
+        {
+            var done = years.Where(y => !y.Live).ToList(); if (done.Count == 0) done = years; double all = years.Sum(y => y.Net), last = done.Last().Net, l3 = done.Skip(Math.Max(0, done.Count - 3)).Average(y => y.Net), one = done.Last().Lines.Sum(l => l.OneOff); int since = years[0].Y;
+            string sum = Loc.T($"Seit {since} hat deine Firma {G.MoneyShort(Math.Abs(all))} {(all >= 0 ? "verdient" : "verloren")}, nach allen Kosten und Steuern.", $"Since {since} your company has {(all >= 0 ? "earned" : "lost")} {G.MoneyShort(Math.Abs(all))} after all costs and taxes.");
+            if (all > 0 && last > 0) { light = 2; return Loc.T("Ja, es läuft gut. ", "Yes, it's going well. ") + sum; }
+            if (all > 0 && last + one > 0) { light = 1; return Loc.T("Im Kern läuft es gut. ", "At its core it's going well. ") + sum + Loc.T($" {done.Last().Y} war nur wegen großer Käufe ({G.MoneyShort(one)}) im Minus.", $" {done.Last().Y} was only negative because of big purchases ({G.MoneyShort(one)})."); }
+            if (all > 0) { light = l3 > 0 ? 1 : 0; return Loc.T("Insgesamt ja, zuletzt aber nicht. ", "Overall yes, but not lately. ") + sum + Loc.T($" {done.Last().Y} hast du {G.MoneyShort(-last)} verloren.", $" In {done.Last().Y} you lost {G.MoneyShort(-last)}."); }
+            light = last > 0 ? 1 : 0; return (last > 0 ? Loc.T("Es geht aufwärts. ", "Things are looking up. ") : Loc.T("Nein, gerade nicht. ", "No, not right now. ")) + sum;
+        }
+
         // ================================================================== Auftragsarbeiten der Abteilung zurechnen, die sie macht
         public static void Contract(taskContractWork t)
         {

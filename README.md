@@ -7,7 +7,7 @@ Seit 1.8 ist die Leiste nach Fragen sortiert. In jedem Menü gliedern blaue Zwis
 
 | Reiter | Inhalt |
 |---|---|
-| **Übersicht** (Statistik-Symbol, seit 1.8) | Cockpit: was ansteht · Wochenberichte · Jahresbilanzen (Archiv) · Bereiche & Abteilungen Jahr für Jahr · Spiel-Details · Features dieses Spielstands |
+| **Übersicht** (Statistik-Symbol, seit 1.8) | Cockpit: was ansteht · Wochenberichte · Jahresbilanzen (Archiv) · Läuft die Firma gut? Bereiche & alle Jahre · Spiel-Details · Features dieses Spielstands |
 | **Finanzen** (Aktien-Symbol) | *Börse*: Aktienmarkt · Mein Depot & Leerverkäufe · CEOs & Vorstände · Wirtschaftsnachrichten · *Kapital*: Meine Firma an der Börse · Finanzierungsrunden · Bank & Kredite · Prognose, Rating & Anleihen · Crowdfunding & Publishing · *Staat & Markt*: Steuern · Branchenranking & Konjunktur |
 | **Konzern** (Tochterfirmen-Symbol) | *Firmen*: Tochterfirmen-Aufträge · Studios gründen · Tochter an die Börse bringen · Vorstand & Führungskräfte · Konzernabteilungen · *Personal*: Personal & Tarif · Belegschaft · *Recht*: Recht & Jugendschutz |
 | **Spiele & Vertrieb** (Spiele-Symbol, seit 1.8) | *Planung*: Releasekalender · *Vertrieb*: PC-Stores · Meine Spiele in den Stores · Eigener Store · Lokalisierung & Märkte (seit 1.15) · *Publishing* (seit 1.13): Publishing-Börse · Meine Publishing-Deals · Externe Fertigung · *Plattformen*: Plattform-Deals & Abodienste · Gamepass-Lizenzen · *Sportlizenzen* (seit 1.15): Lizenzmarkt & Ausschreibungen · Meine Sportlizenzen · *Nach dem Release*: Katalog & Updates · MMO-Pflege & Patches (seit 1.15) · *Free-to-Play* (seit 1.16): F2P-Zentrale · Monetarisierung · Live-Betrieb, Banner & Abschalten · Spieler gewinnen & Regionen · Markt, Regeln & Ruf · Live-Service & Seasons · Steam-Sales · Mod-Support & Workshop · IPs kaufen & verkaufen (Spielmenü) |
@@ -15,7 +15,7 @@ Seit 1.8 ist die Leiste nach Fragen sortiert. In jedem Menü gliedern blaue Zwis
 | **Fans & Medien** (Messe-Symbol) | *Medien*: Streamer & Let's Plays · Reviews & Early Access · Fan-Convention · *Spielemagazine* (seit 1.14): Pressespiegel · Neuerscheinungen & Bestenliste · Magazine & Testseiten · Vorschauen & Titelstorys · *E-Sport*: Übersicht & Weltmarkt · Turniere · Ligen · Szene & Lizenzen · Eigenes Team |
 | **Film & Serien** (Klappen-Symbol, eigener Reiter seit 1.18.1) | *Eigenes Filmstudio*: Studio, Chef & Abteilungen · Neuer Film · Eigene Produktionen · Filmrechte kaufen (Marvel & Co.) · Drehbücher, Marken & Universen · Talente & Verträge · Filmbibliothek · Eigener Sender & Streaming · *Filmbranche & Lizenzen*: Verfilmungen durch Partner · Verfilmung in Lizenz vergeben · Spiele zu fremden Filmen · Kinocharts, Starttermine & Rekorde · Freizeitparks & Merch · Filmpreise |
 | **Produktion** (Grafikstudio-Symbol) | *Studio* (seit 1.9): Entwicklerteams · Räume den Teams zuordnen · Kopierschutz kaufen · Anti-Cheat kaufen · *Auslagerung*: Übersicht & Kosten · Dienstleister-Markt · Laufende Aufträge · Server & Live-Betrieb · Tochterstudios helfen mit · IP-Aufträge an Fremdstudios · Support & Fanshop · Werbeagenturen · Alle Verträge · *Hardware* (seit 1.11): Eigene Controller · Neuen Controller entwickeln · *Technik*: KI-Werkzeuge |
-| **Halbleiter** (CPU-Symbol) | Übersicht der Chipsparte · Meine Chips · Neuer Chip-Entwurf · Fertigung & Fabriken · Absatz, Konsolen & Verträge · Lizenzen |
+| **Halbleiter** (CPU-Symbol) | Lohnt es sich? (Bilanz & Tipps) · Meine Chips · Neuen Chip entwerfen · Fertigung: Termine & Fabriken · Kunden & eigene Konsolen · Lizenzen · Team, Chefentwickler & Begriffe |
 
 Entscheidungen (Meilensteine, Shitstorms, Gewerkschaft, Betriebsprüfung …) erscheinen als Ereignisfenster im Spielstil.
 
@@ -178,6 +178,20 @@ Entscheidungen (Meilensteine, Shitstorms, Gewerkschaft, Betriebsprüfung …) er
 ---
 
 ## 22. Halbleiter: eigene Chips entwerfen, fertigen und verkaufen
+
+**Seit 1.19 neu aufgebaut**
+- **Lohnt es sich?** Ergebnis der Sparte seit der Gründung, Jahr für Jahr, samt dem Geld, das eigene Chips deinen Konsolen sparen (das steht in keiner Bilanz bei den Halbleitern). Dazu Vorschläge mit ausgerechneter Wirkung, die du mit einem Klick umsetzt.
+- **Steckbrief** mit Ampel für jeden Chip: Preis, Kosten und Gewinn je Stück, wo er steckt, was er insgesamt gebracht hat, bis wann er sich lohnt, dazu eine Rangliste gegen die Konkurrenz.
+- **Neuer Chip**: Du sagst, was es ist und wofür (PC-Markt, eigene Konsolen, beides), und bekommst drei fertige Vorschläge. Selbst einstellen geht weiterhin, neu mit **Schwerpunkten** (Höchstleistung, stromsparend, günstig).
+- **Chip-Familien**: Nachfolger sind 20 % billiger, 15 % schneller fertig und sicherer. **Verkleinern** bringt denselben Chip in neuere Fertigung und ersetzt den alten überall.
+- **Modellreihe**: drei Modelle aus einem Chip, mit mehr Käufern und weniger Ausschuss.
+- **Neue Fertigung**: Meldung am Tag, an dem sie kommt, Vorwarnung ein Jahr vorher und eine Liste mit allen Terminen.
+- **Fabrikrechner**: zeigt für drei Größen, ob und wann eine eigene Fabrik bezahlt ist. Fremdaufträge richten sich jetzt nach der echten Marktgröße (1987 winzig, ab Mitte der 1990er groß).
+- **Kunden ansprechen**: kommende Konsolen anderer Hersteller und bis zu vier PC-Hersteller mit Zwei-Jahres-Verträgen.
+- **Chefentwickler**: bekannte Chip-Entwickler ihrer Zeit oder Nachwuchs, bis zu 7 % schnellere Chips und weniger Risiko.
+- **Begriffe**: Alle Fachwörter sind im Reiter „Team & Begriffe“ in einfachen Sätzen erklärt.
+
+**Grundlagen**
 - **Chipsparte gründen** (abstrakt, ohne Räume im Studio): Gründungskosten und ein Grundteam, das monatlich bezahlt wird. Das Team sammelt mit jedem fertigen Chip Erfahrung.
 - **Entwurf** wie ein Auftrag: Typ (CPU ab 1976, Grafik ab 1982, Sound 1980–2011, System-on-Chip ab 2005), **Fertigungsknoten** (3 µm 1976 … 1,5 µm 1982 … 350 nm 1995 … 90 nm 2004 … 7 nm 2018 … 2 nm 2025), **Zielleistung** gegenüber der Marktspitze, Budget und Zeit. Die Prognose zeigt Leistung, Chipfläche, Ausbeute, Stückkosten, Marktpreis, Bruttomarge und Respin-Risiko.
 - **Tape-out** bei 85 %: Ein Designfehler erzwingt einen Respin (8–16 Wochen, neue Masken). Neueste Knoten, kurze Zeitpläne und hohe Ziele erhöhen das Risiko.
@@ -311,6 +325,7 @@ Entscheidungen (Meilensteine, Shitstorms, Gewerkschaft, Betriebsprüfung …) er
 - **Cockpit** (Übersicht → Cockpit): Kasse, Firmenwert, Aktienkurs, Spiele, Mitarbeiter und das Jahresergebnis bis heute auf einen Blick. Darunter steht, **was ansteht** (offene Angebote, Nachschussforderungen, Messen ohne Ankündigung, fertige Spiele, schwache Starts, auslaufende Raten …), dazu die nächsten Termine und Schnellzugriffe. Jede Zeile führt per Klick ins passende Fenster.
 - **Wochenberichte**: Jede Woche entsteht ein Bericht mit Geldbewegung, Einnahmen, Ausgaben, Kurs und drei Abschnitten: Wichtig, Deine Spiele (Topseller, Releases) und Meldungen. Alte Berichte lassen sich jederzeit wieder öffnen (Jahr wählen, vor/zurück blättern), jede Zeile ist ein Link ins passende Fenster. Die Ticker-Meldungen der Mod landen gebündelt im Bericht statt einzeln auf dem Bildschirm (Schalter `Systeme/TickerImWochenbericht`). Berichte älter als zehn Jahre werden auf das Wichtigste gekürzt.
 - **Jahresbilanzen**: Zum Jahreswechsel archiviert die Mod die komplette Jahresbilanz – **alle Posten des Spiels und alle Unterposten der Mod**, dazu Kennzahlen (Kasse, Firmenwert, Kurs, Marktkapitalisierung, Schulden, Mitarbeiter, Releases, Awards, Fans, Durchschnittswertung, Steuern, Rang) und die Top-Spiele. Ein Diagramm zeigt Umsatz und Ergebnis über alle Jahre, jede Kennzahl steht mit der Änderung zum Vorjahr da. Das Archiv bleibt für immer im Spielstand: 2050 lässt sich die Bilanz von 2000 noch öffnen. Das laufende Jahr erscheint als vorläufige Bilanz. Archiviert wird ab der Installation von 1.8, ältere Jahre gibt es nicht.
+- **Läuft die Firma gut?** (seit 1.19): die ganze Firma seit ihrer Gründung mit Urteil, Ampel für jeden Bereich, bestem und schwächstem Jahr und dem aufgelaufenen Ergebnis. Startansicht von „Bereiche & Abteilungen“.
 - **Bereiche & Abteilungen** (seit 1.18.4): Einnahmen, Ausgaben und Ergebnis je Firmenbereich für jedes archivierte Jahr, auch rückwirkend.
   - **Geschäftsbereiche**: Spieleentwicklung & Verkauf, Konsolen & Zubehör, Halbleiter, Film & Serien, Publishing & Lizenzen, eigener Store & Abodienst, Merchandise, E-Sport & Events, Tochterfirmen, Kapital & Beteiligungen.
   - **Abteilungen für alle**: Forschung, Produktion & Lager, Marketing & PR, Kundenservice, Server & Technik, Verwaltung & Gebäude, Steuern.

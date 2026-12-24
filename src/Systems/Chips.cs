@@ -8,17 +8,20 @@ namespace Realwirtschaft
     /// Halbleitersparte: Chips entwerfen, beim Auftragsfertiger oder in eigenen Fabriken fertigen, am PC-Markt verkaufen,
     /// in eigene Konsolen einbauen, an NPC-Konsolenhersteller liefern, Designs lizenzieren, Fabriken ausgliedern.
     /// </summary>
-    public static class Chips
+    public static partial class Chips
     {
         static ModState S => State.S;
         static ChipState C => State.S.X.Chip;
         public static bool On => S != null && Cfg.Chips.Value;
         public static bool Founded => On && C.Founded;
+        /// <summary>Öffnet das Halbleiterfenster (gesetzt von der Oberfläche).</summary>
+        public static Action OpenWindow;
 
         public static void RegisterHandlers()
         {
             Decisions.Register("chip_tender", OnTender);
             Decisions.Register("chip_patent", OnPatent);
+            Decisions.Register("chip_node", (d, o) => { if (o == 0) OpenWindow?.Invoke(); });
         }
 
         // ================================================================== Buchungen mit Spartenergebnis
@@ -50,62 +53,77 @@ namespace Realwirtschaft
             public List<string> Notes = new List<string>();
         }
 
-        static double Quality(int type, double node, double target, double budget, int weeks, double year, out double b, out double t)
+        /// <summary>Richtwerte für Kosten und Zeit. Ein Nachfolger nutzt Technik des Vorgängers weiter: 20 % billiger, 15 % schneller.</summary>
+        public static double RefCost(int type, double node, double target, int parent = -1) => ChipTech.RefDesignCost(type, node, target) * (parent >= 0 ? 0.8 : 1);
+        public static int RefTime(int type, double year, int parent = -1) => Math.Max(10, (int)Math.Round(ChipTech.RefWeeks(type, year) * (parent >= 0 ? 0.85 : 1)));
+
+        static readonly double[] FocusPerf = { 1, 1.06, 0.98, 0.96 }, FocusArea = { 1, 1.12, 0.97, 0.84 };
+        public static string FocusName(int f) => f == 1 ? Loc.T("Höchstleistung", "Top performance") : f == 2 ? Loc.T("Stromsparend", "Low power") : f == 3 ? Loc.T("Günstig herzustellen", "Cheap to make") : Loc.T("Ausgewogen", "Balanced");
+        public static string FocusInfo(int f) => f == 1 ? Loc.T("+6 % Leistung, aber ein größerer und teurerer Chip.", "+6% performance, but a bigger, pricier chip.")
+            : f == 2 ? Loc.T("In Handhelds 10 % schneller, ab 1992 zahlen PC-Käufer 4 % mehr (Laptops). 2 % weniger Leistung.", "10% faster in handhelds, from 1992 PC buyers pay 4% more (laptops). 2% less performance.")
+            : f == 3 ? Loc.T("16 % kleinerer Chip, also billiger. 4 % weniger Leistung.", "16% smaller chip, so cheaper. 4% less performance.") : Loc.T("Keine besonderen Stärken oder Schwächen.", "No particular strengths or weaknesses.");
+
+        static double Quality(int type, double node, double target, double budget, int weeks, double year, out double b, out double t, int focus = 0, int parent = -1)
         {
-            b = budget / Math.Max(1, ChipTech.RefDesignCost(type, node, target));
-            t = weeks / (double)Math.Max(1, ChipTech.RefWeeks(type, year));
+            b = budget / Math.Max(1, RefCost(type, node, target, parent));
+            t = weeks / (double)Math.Max(1, RefTime(type, year, parent));
             double be = G.Clamp(0.7 + 0.3 * Math.Sqrt(b), 0.7, 1.12);
             double te = G.Clamp(0.75 + 0.25 * Math.Pow(t, 0.7), 0.7, 1.06);
             double se = 0.85 + C.Skill / 100.0 * 0.25;
-            return ChipTech.NodeFactor(node, year) * be * te * se;
+            return ChipTech.NodeFactor(node, year) * be * te * se * FocusPerf[G.Clamp(focus, 0, 3)] * ChiefPerf(type);
         }
 
-        static double RespinChance(double node, double target, double t, double year)
+        static double RespinChance(double node, double target, double t, double year, int type = -1, int parent = -1, bool shrink = false)
         {
+            if (shrink) return 0.08;
             double p = 0.12 + Math.Max(0, target - 1) * 0.6 - (C.Skill - 50) / 400.0;
             if (ChipTech.Age(node, year) < 1) p += 0.1;
             if (t < 0.8) p += 0.15;
+            p -= ChiefSafety(type);
+            if (parent >= 0) p *= 0.6;
             return G.Clamp(p, 0.03, 0.6);
         }
 
-        public static Forecast Predict(int type, double node, double target, double budget, int weeks)
+        public static Forecast Predict(int type, double node, double target, double budget, int weeks, int focus = 0, int parent = -1)
         {
             var f = new Forecast();
             double y = G.YearF;
             f.ReleaseYear = y + weeks / 48.0;
-            double q = Quality(type, node, target, budget, weeks, y, out f.BudgetRatio, out f.TimeRatio);
+            double q = Quality(type, node, target, budget, weeks, y, out f.BudgetRatio, out f.TimeRatio, focus, parent);
             f.Rel = target * q;
             f.RelLow = f.Rel * 0.92; f.RelHigh = f.Rel * 1.08;
-            f.Area = ChipTech.Area(type, target, node, y);
+            f.Area = Math.Max(4, ChipTech.Area(type, target, node, y) * FocusArea[G.Clamp(focus, 0, 3)]);
             f.Yield = ChipTech.Yield(node, f.ReleaseYear, f.Area);
             f.UnitCost = ChipTech.WaferPrice(node, f.ReleaseYear) / ChipTech.GoodDies(node, f.ReleaseYear, f.Area) + ChipTech.PackTest(type, f.ReleaseYear) + ChipTech.Overhead(type, f.ReleaseYear);
-            var tmp = new ChipDesign { Type = type, Score = ChipTech.MarketBest(type, f.ReleaseYear) * f.Rel, PriceTier = 1 };
-            f.Price = ChipTech.Price(tmp, f.ReleaseYear);
+            var tmp = new ChipDesign { Type = type, Score = ChipTech.MarketBest(type, f.ReleaseYear) * f.Rel, PriceTier = 1, Focus = focus };
+            f.Price = PcPrice(tmp, f.ReleaseYear);
             f.Margin = f.Price > 0 ? 1 - f.UnitCost / f.Price : 0;
-            f.Respin = RespinChance(node, target, f.TimeRatio, y);
+            f.Respin = RespinChance(node, target, f.TimeRatio, y, type, parent);
             if (f.BudgetRatio < 0.7) f.Notes.Add(Loc.T("Budget knapp: das Team muss Abstriche machen.", "Tight budget: the team will cut corners."));
             if (f.BudgetRatio > 1.6) f.Notes.Add(Loc.T("Viel Geld bringt hier kaum noch Leistung.", "More money barely adds performance here."));
-            if (f.TimeRatio < 0.8) f.Notes.Add(Loc.T("Sehr kurze Entwicklung: hohes Risiko für Designfehler.", "Very short schedule: high risk of design bugs."));
-            if (node > ChipTech.Leading(y)) f.Notes.Add(Loc.T("Älterer Knoten: günstiger und sicherer, aber langsamer und größer.", "Older node: cheaper and safer, but slower and bigger."));
-            if (ChipTech.Age(node, y) < 1) f.Notes.Add(Loc.T("Neuester Knoten: anfangs schlechte Ausbeute, Respin-Risiko.", "Newest node: poor initial yield, respin risk."));
-            if (f.Margin < 0.3) f.Notes.Add(Loc.T("Geringe Marge: der Chip ist für seinen Preis zu groß.", "Low margin: the chip is too big for its price."));
+            if (f.TimeRatio < 0.8) f.Notes.Add(Loc.T("Sehr kurze Entwicklung: hohes Risiko, dass der erste Testchip nicht läuft.", "Very short schedule: high risk of design bugs."));
+            if (node > ChipTech.Leading(y)) f.Notes.Add(Loc.T("Ältere Fertigung: günstiger und sicherer, aber langsamer und größer.", "Older node: cheaper and safer, but slower and bigger."));
+            if (ChipTech.Age(node, y) < 1) f.Notes.Add(Loc.T("Neueste Fertigung: anfangs viel Ausschuss und mehr Risiko.", "Newest node: poor initial yield, respin risk."));
+            if (f.Margin < 0.3) f.Notes.Add(Loc.T("Wenig Gewinn je Chip: Er ist für seinen Preis zu groß.", "Low margin: the chip is too big for its price."));
             if (type == 0 && y >= 1982) f.Notes.Add(Loc.T("PC-Prozessoren zahlen 5 % x86-Lizenzgebühr.", "PC processors pay a 5% x86 royalty."));
             return f;
         }
 
-        public static string StartDesign(string name, int type, double node, double target, double budget, int weeks)
+        public static string StartDesign(string name, int type, double node, double target, double budget, int weeks, int focus = 0, int parent = -1)
         {
             if (!Founded) return Loc.T("Zuerst die Halbleitersparte gründen.", "Found the semiconductor division first.");
             if (!ChipTech.TypeAvailable(type, G.YearF, out string why)) return why;
-            if (!ChipTech.Available(G.YearF, false).Concat(OwnFabNodes()).Contains(node)) return Loc.T("Dieser Fertigungsknoten ist nicht verfügbar.", "This process node is not available.");
+            if (!ChipTech.Available(G.YearF, false).Concat(OwnFabNodes()).Contains(node)) return Loc.T("Diese Fertigung ist nicht verfügbar.", "This process node is not available.");
             if (C.Designs.Count(d => d.Status <= 1) >= 3 + C.Completed / 4) return Loc.T("Das Team arbeitet schon an zu vielen Entwürfen.", "The team is already working on too many designs.");
             if (!G.CanPay(budget / Math.Max(1, weeks) * 8)) return Loc.T("Nicht genug Geld für die ersten Wochen.", "Not enough money for the first weeks.");
             double y = G.YearF;
-            double q = Quality(type, node, target, budget, weeks, y, out _, out _) * Math.Exp(G.Gauss() * 0.05);
+            var par = C.Designs.FirstOrDefault(x => x.Id == parent && x.Type == type && x.Status >= 2 && x.Status != 3); if (par == null) parent = -1;
+            double q = Quality(type, node, target, budget, weeks, y, out _, out _, focus, parent) * Math.Exp(G.Gauss() * 0.05);
             var d = new ChipDesign
             {
                 Id = C.NextDesignId++, Name = string.IsNullOrWhiteSpace(name) ? DefaultName(type) : name.Trim(), Type = type, Node = node, Target = target,
-                Budget = budget, Weeks = weeks, StartWeek = G.Now, Quality = q, Area = ChipTech.Area(type, target, node, y),
+                Budget = budget, Weeks = weeks, StartWeek = G.Now, Quality = q, Area = Math.Max(4, ChipTech.Area(type, target, node, y) * FocusArea[G.Clamp(focus, 0, 3)]),
+                Focus = focus, ParentId = parent, Gen = par != null ? par.Gen + 1 : 1,
                 Score = ChipTech.MarketBest(type, y + weeks / 48.0) * target * q,
             };
             var fab = C.Fabs.FirstOrDefault(f => f.Status <= 2 && Math.Abs(f.Node - node) < 1e-6);
@@ -113,6 +131,16 @@ namespace Realwirtschaft
             C.Designs.Add(d);
             News.Add(Loc.T($"Chip-Entwurf „{d.Name}“ ({ChipTech.TypeShort(type)}, {ChipTech.NodeName(node)}) gestartet.", $"Chip design \"{d.Name}\" ({ChipTech.TypeShort(type)}, {ChipTech.NodeName(node)}) started."), News.Company, G.PlayerId);
             return null;
+        }
+
+        /// <summary>Name für den Nachfolger: Zahl am Ende hochzählen („GX 110“ → „GX 120“, „Core 2“ → „Core 3“).</summary>
+        public static string NextName(ChipDesign d)
+        {
+            string n = d.Name.Trim(); int i = n.Length; while (i > 0 && char.IsDigit(n[i - 1])) i--;
+            if (i == n.Length || !long.TryParse(n.Substring(i), out long v)) return n + " II";
+            long step = v >= 1000 ? 100 : v >= 100 ? 10 : 1; string res;
+            do { v += step; res = n.Substring(0, i) + v; } while (C.Designs.Any(x => x.Name == res));
+            return res;
         }
 
         public static string DefaultName(int type)
@@ -148,15 +176,15 @@ namespace Realwirtschaft
                 if (!d.TapedOut && age >= d.Weeks * 0.85)
                 {
                     d.TapedOut = true;
-                    double t = d.Weeks / (double)Math.Max(1, ChipTech.RefWeeks(d.Type, G.YearF));
-                    if (G.Chance(RespinChance(d.Node, d.Target, t, G.YearF)))
+                    double t = d.Weeks / (double)Math.Max(1, RefTime(d.Type, G.YearF, d.ParentId));
+                    if (G.Chance(RespinChance(d.Node, d.Target, t, G.YearF, d.Type, d.ParentId, d.Shrink)))
                     {
                         d.Status = 1; d.Respins++;
                         int extra = UnityEngine.Random.Range(8, 17);
                         d.ExtraWeeks += extra;
-                        News.Add(Loc.T($"Tape-out von „{d.Name}“: Designfehler im ersten Silizium. Ein Respin kostet etwa {extra} Wochen und neue Masken.", $"Tape-out of \"{d.Name}\": bug in first silicon. A respin costs about {extra} weeks and new masks."), News.Company, G.PlayerId, true);
+                        News.Add(Loc.T($"Der erste Testchip von „{d.Name}“ läuft nicht. Die Nachbesserung dauert etwa {extra} Wochen und kostet extra.", $"Tape-out of \"{d.Name}\": bug in first silicon. A respin costs about {extra} weeks and new masks."), News.Company, G.PlayerId, true);
                     }
-                    else News.Add(Loc.T($"Tape-out von „{d.Name}“ geglückt – das erste Silizium läuft.", $"Tape-out of \"{d.Name}\" succeeded – first silicon works."), News.Company, G.PlayerId);
+                    else News.Add(Loc.T($"Der erste Testchip von „{d.Name}“ läuft einwandfrei.", $"Tape-out of \"{d.Name}\" succeeded – first silicon works."), News.Company, G.PlayerId);
                 }
                 if (age >= d.Weeks + d.ExtraWeeks) Complete(d);
             }
@@ -166,7 +194,8 @@ namespace Realwirtschaft
         {
             d.Status = 2; d.ReleaseWeek = G.Now;
             C.Completed++;
-            C.Skill = Math.Min(95, C.Skill + 6 * (1 - C.Skill / 100.0) + (d.Target > 1.05 ? 1 : 0));
+            if (!d.Shrink) C.Skill = Math.Min(95, C.Skill + (C.Chief.Name != "" ? 7.5 : 6) * (1 - C.Skill / 100.0) + (d.Target > 1.05 ? 1 : 0));
+            if (d.Shrink) TakeOver(d);
             double rel = ChipTech.Rel(d, G.YearF);
             d.UnitCostLast = UnitCost(d);
             string best = ChipTech.BestRival(d.Type);
@@ -194,9 +223,11 @@ namespace Realwirtschaft
         /// <summary>Zugeteilte Kapazität beim Auftragsfertiger (Wafer pro Woche). Große Kunden bekommen mehr.</summary>
         public static double FoundryAllocWeek()
         {
-            double y = G.YearF;
+            return FoundryAllocAt(G.YearF, Math.Max(C.FoundrySpendLastYear, C.FoundrySpendYear));
+        }
+        static double FoundryAllocAt(double y, double spend)
+        {
             double wp = Math.Max(500, ChipTech.WaferPrice(ChipTech.Leading(y), y));
-            double spend = Math.Max(C.FoundrySpendLastYear, C.FoundrySpendYear);
             double monthly = y < 1987 ? 800 + spend / wp / 12 * 0.5 : 3000 + spend / wp / 12 * 1.3;
             return G.Clamp(monthly, 800, 160000) * ChipTech.AllocFactor(y) / 4.0;
         }
@@ -268,7 +299,7 @@ namespace Realwirtschaft
         public static int SlotOf(int type) => type;   // 0 CPU, 1 GPU, 2 Sound, 3 SoC
         static double SlotShare(int slot) => slot == 0 ? 0.12 : slot == 1 ? 0.16 : slot == 2 ? 0.03 : 0.26;
         public static string SlotName(int s) => ChipTech.TypeShort(s);
-        static readonly Dictionary<int, double> _consoleSaving = new Dictionary<int, double>();
+        static readonly Dictionary<int, double> _consoleSaving = new Dictionary<int, double>(), _consoleBase = new Dictionary<int, double>();
 
         public static IEnumerable<platformScript> OwnConsoles() => G.Platforms.Where(p => p.ownerID == G.PlayerId && !p.vomMarktGenommen && (p.typ == 1 || p.typ == 2));
 
@@ -320,7 +351,7 @@ namespace Realwirtschaft
         /// <summary>Ersparnis je Konsole: Anteil des Chips an den Stückkosten minus eigene Herstellkosten.</summary>
         static void UpdateConsoleSavings()
         {
-            _consoleSaving.Clear();
+            _consoleSaving.Clear(); _consoleBase.Clear();
             if (S == null || !Cfg.Chips.Value) return;
             foreach (var oc in C.OwnConsoles)
             {
@@ -332,6 +363,15 @@ namespace Realwirtschaft
                 try { baseCost = p.GetAktuellProductionsCosts(); } catch { } finally { _inBase = false; }
                 oc.SavingPerUnit = baseCost * SlotShare(oc.Slot) - UnitCost(d) * 1.03;
                 _consoleSaving[p.myID] = (_consoleSaving.TryGetValue(p.myID, out var v) ? v : 0) + oc.SavingPerUnit;
+                _consoleBase[p.myID] = baseCost;
+            }
+            // Billiger als 59 $ wird keine Konsole: nur die Ersparnis zählen, die wirklich ankommt
+            foreach (var kv in _consoleSaving.ToList())
+            {
+                double max = Math.Max(0, _consoleBase[kv.Key] - 59);
+                if (kv.Value <= max || kv.Value <= 0) continue;
+                foreach (var oc in C.OwnConsoles) if (oc.PlatformId == kv.Key && oc.SavingPerUnit > 0) oc.SavingPerUnit *= max / kv.Value;
+                _consoleSaving[kv.Key] = max;
             }
         }
 
@@ -365,6 +405,17 @@ namespace Realwirtschaft
             foreach (var k in C.Contracts.Where(x => x.Active))
             {
                 var d = C.Designs.FirstOrDefault(x => x.Id == k.DesignId);
+                if (k.Kind == 1)
+                {
+                    if (d == null || G.Now >= k.UntilWeek)
+                    {
+                        k.Active = false;
+                        News.Add(Loc.T($"Der Liefervertrag mit {k.Partner} ist ausgelaufen ({G.MoneyShort(k.Revenue)} Umsatz). Unter „Kunden“ kannst du neu anbieten.", $"The supply contract with {k.Partner} has ended ({G.MoneyShort(k.Revenue)} revenue). You can make a new offer under \"Customers\"."), News.Company, G.PlayerId, true);
+                        continue;
+                    }
+                    demands.Add(new Demand { D = d, Kind = 0, Units = k.UnitsPerWeek * Macro.Current * G.Rand(0.9, 1.1), K = k });
+                    continue;
+                }
                 var p = G.Platforms.FirstOrDefault(x => x.myID == k.PlatformId);
                 if (d == null || !p || (p.vomMarktGenommen && G.Now - k.StartWeek > 48)) { k.Active = false; continue; }
                 int last = k.LastUnits; int u = PlatformUnitsDelta(k.PlatformId, ref last); k.LastUnits = last;
@@ -376,6 +427,7 @@ namespace Realwirtschaft
                 var d = C.Designs.FirstOrDefault(x => x.Id == oc.DesignId);
                 if (d == null || d.Status != 2) continue;
                 int last = oc.LastUnits; int u = PlatformUnitsDelta(oc.PlatformId, ref last); oc.LastUnits = last;
+                oc.UnitsAvg += (u - oc.UnitsAvg) * (oc.UnitsAvg <= 0 ? 1 : 0.15);
                 if (u > 0) demands.Add(new Demand { D = d, Kind = 1, Units = u, O = oc });
             }
             // 3) PC- und Mobilmarkt
@@ -408,7 +460,7 @@ namespace Realwirtschaft
                 foreach (int kind in new[] { 0, 1, 2 })
                 {
                     var part = grp.Where(x => x.Kind == kind).ToList();
-                    double need = part.Sum(x => x.Units / ChipTech.GoodDies(x.D.Node, y, x.D.Area));
+                    double need = part.Sum(x => x.Units / Dies(x.D, y, x.Kind == 2));
                     double factor = need <= 0 ? 1 : Math.Min(1, left / need);
                     left = Math.Max(0, left - need * factor);
                     foreach (var dm in part) Deliver(dm, factor, fab, y);
@@ -423,7 +475,7 @@ namespace Realwirtschaft
         {
             var d = dm.D;
             double u = dm.Units * factor;
-            double wafers = u / ChipTech.GoodDies(d.Node, y, d.Area);
+            double wafers = u / Dies(d, y, dm.Kind == 2);
             double wp = ChipTech.WaferPrice(d.Node, y);
             double lost = dm.Units - u;
             if (lost > 0.5) C.ShortageWeek += lost;
@@ -431,7 +483,9 @@ namespace Realwirtschaft
             {
                 // Die Herstellkosten stecken schon in den Konsolen-Stückkosten. Engpass: Zukauf am Spotmarkt.
                 if (lost > 0.5) Pay(lost * UnitCost(d) * 0.5, Book.ChipCosts, "chip.spot");
-                dm.O.Units += dm.Units; dm.O.Saving += dm.O.SavingPerUnit * dm.Units;
+                double sv = dm.O.SavingPerUnit * dm.Units;
+                dm.O.Units += dm.Units; dm.O.Saving += sv; d.Save += sv; d.SaveUnits += dm.Units;
+                C.SaveYear[G.Year] = (C.SaveYear.TryGetValue(G.Year, out double sy) ? sy : 0) + sv;
                 if (fab == null) C.FoundrySpendYear += wafers * wp;
                 d.UnitsTotal += dm.Units; d.UnitsWeek += dm.Units;
                 return;
@@ -446,16 +500,18 @@ namespace Realwirtschaft
             double rev;
             if (dm.Kind == 0)
             {
-                rev = u * dm.K.Price;
-                Earn(rev, Book.ChipSales, "chip.console");
+                double price = dm.K.Price * (dm.K.Kind == 1 && G.Now - dm.K.StartWeek >= 48 ? 0.9 : 1);
+                rev = u * price;
+                Earn(rev, Book.ChipSales, dm.K.Kind == 1 ? "chip.oem" : "chip.console");
+                if (dm.K.Kind == 1 && d.Type == 0 && y >= 1982) { Pay(rev * 0.05, Book.ChipRoyalty, "chip.x86"); d.Royalty += rev * 0.05; }
                 dm.K.Units += u; dm.K.Revenue += rev;
                 if (lost > 0.5) { double pen = lost * dm.K.Price * 0.25; Pay(pen, Book.ChipPenalty, "chip.penalty"); dm.K.Shortfall += lost; }
             }
             else
             {
-                rev = u * ChipTech.Price(d, y);
+                rev = u * PcPrice(d, y);
                 Earn(rev, Book.ChipSales, d.Type == 3 ? "chip.mobile" : "chip.pc");
-                if (d.Type == 0 && y >= 1982) Pay(rev * 0.05, Book.ChipRoyalty, "chip.x86");
+                if (d.Type == 0 && y >= 1982) { Pay(rev * 0.05, Book.ChipRoyalty, "chip.x86"); d.Royalty += rev * 0.05; }
             }
             d.UnitsTotal += u; d.UnitsWeek += u; d.Revenue += rev; d.RevenueWeek += rev; d.Cost += cost;
             d.UnitCostLast = UnitCost(d, y);
@@ -474,7 +530,7 @@ namespace Realwirtschaft
                 bool npc = false; try { npc = p.OwnerIsNPC(); } catch { }
                 if (!npc) continue;
                 int rw = ReleaseWeek(p);
-                if (rw - G.Now < 24 || rw - G.Now > 72 || C.TenderWeek.ContainsKey(p.myID)) continue;
+                if (rw - G.Now < 24 || rw - G.Now > 72 || C.TenderWeek.ContainsKey(p.myID) || C.Contracts.Any(k => k.Kind == 0 && k.PlatformId == p.myID)) continue;
                 C.TenderWeek[p.myID] = G.Now;
                 if (!G.Chance(0.6)) continue;
                 double ry = rw / 48.0;
@@ -572,7 +628,7 @@ namespace Realwirtschaft
                     if (y >= 1987)
                     {
                         double free = Math.Max(0, f.Capacity - f.UsedWeek * 4);
-                        double ext = f.Capacity * G.Clamp(0.35 + 0.25 * S.Market.Mood + (ChipTech.Shortage(y) ? 0.4 : 0) - ChipTech.Age(f.Node, y) * 0.03, 0.1, 0.95);
+                        double ext = ChipTech.ExternWafers(f.Capacity, f.Node, y, S.Market.Mood);
                         double sold = Math.Min(free, ext);
                         if (sold > 0)
                         {
@@ -660,6 +716,8 @@ namespace Realwirtschaft
         public static void Weekly()
         {
             if (!Founded) return;
+            EnsureBooks();
+            NodeNews();
             WeeklyDesigns();
             WeeklyFabBuild();
             WeeklyProduction();
@@ -678,6 +736,9 @@ namespace Realwirtschaft
         {
             if (!Founded) return;
             Pay(StaffMonthly(), Book.ChipStaff, "chip.staff");
+            if (C.Chief.Name != "") Pay(C.Chief.Salary, Book.ChipStaff, "chip.chief");
+            // Verworfene Konsolen aus der Liste nehmen
+            if (G.Platforms.Any()) C.OwnConsoles.RemoveAll(o => !G.Platforms.Any(p => p.myID == o.PlatformId));
             MonthlyFabs();
             MonthlyLicenses();
             MonthlyTenders();
@@ -695,6 +756,7 @@ namespace Realwirtschaft
             if (!Founded) return;
             C.RevenueLastYear = C.RevenueYear; C.ProfitLastYear = C.ProfitYear; C.RevenueYear = 0; C.ProfitYear = 0;
             C.FoundrySpendLastYear = C.FoundrySpendYear; C.FoundrySpendYear = 0;
+            ChiefYear();
         }
 
         /// <summary>Für die Unternehmensbewertung: Anlagen im Bau voll, laufende Fabriken anteilig (ihre Gewinne stecken schon im Ertragswert).</summary>

@@ -28,7 +28,16 @@ namespace Realwirtschaft
         public double WafersWeek, WafersAllocWeek, ShortageWeek;
         public int PatentWeek = -1;
         public List<string> EventsShown = new List<string>();
+
+        // seit 1.19: ehrliche Rechnung, Chefentwickler, Kundenansprache
+        /// <summary>Ersparnis in eigenen Konsolen je Jahr – taucht in keiner Bilanz auf, weil sie nur die Konsolen billiger macht.</summary>
+        public Dictionary<int, double> SaveYear = new Dictionary<int, double>();
+        public int BooksVer, SaveEstYear = -1;  // bis zu diesem Jahr ist die Ersparnis nachträglich auf Jahre verteilt
+        public ChipChief Chief = new ChipChief();
+        public Dictionary<string, int> Pitch = new Dictionary<string, int>();   // Kunde → Woche der letzten Absage
     }
+
+    public class ChipChief { public string Name = ""; public double Skill, Salary; public int Type = -1, Since = -1; }
 
     public class ChipDesign
     {
@@ -55,6 +64,13 @@ namespace Realwirtschaft
         public double Share;                    // Anteil am PC-Markt des Typs
         public double UnitsTotal, Revenue, Cost, UnitsWeek, RevenueWeek;
         public double UnitCostLast;
+        // seit 1.19
+        public int Focus;                       // 0 ausgewogen, 1 Leistung, 2 stromsparend, 3 günstig
+        public int ParentId = -1, Gen = 1;      // Vorgänger und Generation der Chip-Familie
+        public bool Shrink;                     // gleiche Leistung, neuere Fertigung
+        public bool Lineup;                     // drei Modelle aus einem Chip
+        public double Save, SaveUnits, Royalty; // Ersparnis in eigenen Konsolen, x86-Gebühren
+        public ChipDesign Copy() => (ChipDesign)MemberwiseClone();
     }
 
     public class Fab
@@ -87,6 +103,9 @@ namespace Realwirtschaft
         public int LastUnits = -1;
         public double Units, Revenue, Shortfall;
         public bool Active = true;
+        // seit 1.19: Kind 1 = Vertrag mit einem PC-Hersteller über feste Mengen
+        public int Kind, UntilWeek = -1;
+        public double UnitsPerWeek;
     }
 
     public class OwnConsoleChip
@@ -100,6 +119,7 @@ namespace Realwirtschaft
         public int PerfDelta;                   // seit 1.17.1: Änderung der Konsolenleistung gegenüber der Trägerkomponente
         public double Units, Saving;
         public double SavingPerUnit;            // zuletzt berechnete Ersparnis je Konsole
+        public double UnitsAvg;                 // seit 1.19: geglättete Verkäufe pro Woche
     }
 
     public class ChipLicense
