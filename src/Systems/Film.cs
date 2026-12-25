@@ -231,6 +231,14 @@ namespace Realwirtschaft
                  + Part.Add(t, "cast", (s - 60) * 0.05);
         }
 
+        /// <summary>Wessen Vorlagentreue die Fans überzeugt: das Drehbuch, außer Regie oder eine Hauptrolle steht immer auf 100 (seit 1.19.6).</summary>
+        public static Talent Faithful(Adaptation a)
+        {
+            var d = Tal(a.Director); if (d != null && d.Top) return d;
+            if (a.Cast != null) foreach (var c in a.Cast) { var t = c.Kind == 0 ? Tal(c.Id) : null; if (t != null && t.Top) return t; }
+            var s = Tal(a.Star); return s != null && s.Top ? s : Tal(a.Writer);
+        }
+
         /// <summary>Zugkraft des Stars an der Kasse.</summary>
         public static double StarPull(Adaptation a)
         {

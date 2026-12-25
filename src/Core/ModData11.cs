@@ -33,7 +33,12 @@ namespace Realwirtschaft
         public int Id, Role;                // 0 Regie/Showrunner, 1 Drehbuch, 2 Schauspiel, 3 Filmmusik, 4 Produktion
         public string Name = "";
         public string Key = "";             // echte Person (RealTalents), leer = erfunden
-        public double Skill, Fame, FanLove; // FanLove: Respekt vor Vorlagen (0–100)
+        double _skill, _fame, _fanLove;
+        /// <summary>Steht immer auf dem Höhepunkt (seit 1.19.6, siehe RealTalents.Best): Alter, Flops und Preise ändern daran nichts.</summary>
+        [Newtonsoft.Json.JsonIgnore] public bool Top => RealTalents.IsTop(Key);
+        public double Skill { get => Top ? 100 : _skill; set => _skill = value; }
+        public double Fame { get => Top ? 100 : _fame; set => _fame = value; }
+        public double FanLove { get => Top ? 100 : _fanLove; set => _fanLove = value; }   // Respekt vor Vorlagen (0–100)
         public int BusyUntil = -1, Hits, Flops, Wins, Since;
         public bool Female;
         public int Born;                    // Jahrgang erfundener Leute (echte: RealTalents)

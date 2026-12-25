@@ -20,7 +20,19 @@ namespace Realwirtschaft
             public double Skill, Fame;
             public int Born;            // Jahrgang, 0 = Duo
             public string Tags = "";    // Genre-Stärken
+            public bool Top;            // immer Bestwerte
         }
+
+        /// <summary>
+        /// Lieblinge des Nutzers (seit 1.19.6): vom Karrierestart an immer 100 in Können, Bekanntheit und Vorlagentreue, dazu jedes
+        /// Genre samt Animation. Die Werte liefert <see cref="Talent"/> selbst, gespeicherte Zahlen spielen für sie keine Rolle.
+        /// </summary>
+        static readonly HashSet<string> Best = new HashSet<string>
+        {
+            "Christopher Nolan", "Robert Pattinson", "Pedro Pascal", "Hunter Schafer", "Travis Fimmel", "Viggo Mortensen", "Tom Holland", "Zendaya", "Christian Bale",
+        };
+        public const string AllTags = "ASCDTHRMFWV";
+        public static bool IsTop(string key) => !string.IsNullOrEmpty(key) && Best.Contains(key);
 
         // Name | Rolle (0 Regie/Showrunner, 1 Drehbuch/Autor, 2 Hauptrolle) | m/f | Start | Spitzenjahr | Können | Bekanntheit
         const string Data = @"
@@ -579,7 +591,7 @@ Gen Urobuchi|1|m|2004|2011|84|60
         /// <summary>Ab hier altert niemand mehr: Alter, Können und Bekanntheit bleiben auf dem Stand von 2026 (seit 1.18).</summary>
         public const int AgeStop = 2026;
         /// <summary>Hochzählen, sobald das Verzeichnis neue Leute oder Fächer bekommt: Laufende Spielstände holen sie dann sofort nach.</summary>
-        public const int Pack = 2;
+        public const int Pack = 3;
         public static List<Entry> All
         {
             get
@@ -611,6 +623,7 @@ Gen Urobuchi|1|m|2004|2011|84|60
                     var e = new Entry { Name = p[0], Role = int.Parse(p[1]), Female = p[2] == "f", Debut = int.Parse(p[3]), PeakYear = int.Parse(p[4]), Skill = double.Parse(p[5], ci), Fame = double.Parse(p[6], ci), Born = int.Parse(p[7]), Tags = p[8] };
                     _all.Add(e); by[e.Name] = e;
                 }
+                foreach (var n in Best) if (by.TryGetValue(n, out var e)) { e.Top = true; e.Skill = e.Fame = 100; e.Tags = AllTags; }
                 _byName = by;
                 return _all;
             }
@@ -626,6 +639,7 @@ Gen Urobuchi|1|m|2004|2011|84|60
         /// <summary>Bekanntheit im Jahr y: Aufbau ab dem Start, Höhepunkt, danach langsam auf mindestens 60 %.</summary>
         public static double FameAt(Entry e, double y)
         {
+            if (e.Top) return 100;
             y = Math.Min(y, AgeStop);
             double s = e.PeakYear > e.Debut ? G.Clamp((y - e.Debut) / (e.PeakYear - e.Debut), 0, 1) : 1;
             double v = e.Fame * (0.3 + 0.7 * Math.Pow(s, 1.3));
@@ -636,6 +650,7 @@ Gen Urobuchi|1|m|2004|2011|84|60
         /// <summary>Können im Jahr y: in den ersten Jahren etwas darunter, im hohen Alter leicht darunter, nie weg.</summary>
         public static double SkillAt(Entry e, double y)
         {
+            if (e.Top) return 100;
             y = Math.Min(y, AgeStop);
             double start = G.Clamp((y - e.Debut) / 6.0, 0, 1);
             double v = e.Skill - 8 * (1 - start);

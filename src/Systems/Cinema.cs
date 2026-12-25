@@ -113,7 +113,7 @@ namespace Realwirtschaft
             ['A'] = new[] { "Action", "action" }, ['S'] = new[] { "Sci-Fi/Fantasy", "sci-fi/fantasy" }, ['C'] = new[] { "Komödie", "comedy" }, ['D'] = new[] { "Drama", "drama" }, ['T'] = new[] { "Thriller", "thriller" },
             ['H'] = new[] { "Horror", "horror" }, ['R'] = new[] { "Romanze", "romance" }, ['M'] = new[] { "Musik", "music" }, ['F'] = new[] { "Familie", "family" }, ['W'] = new[] { "Western", "western" }, ['V'] = new[] { "Animation", "animation" },
         };
-        public static string TagText(string tags) => string.IsNullOrEmpty(tags) ? "–" : string.Join(", ", tags.Select(ch => TagNames.TryGetValue(ch, out var n) ? (Loc.De ? n[0] : n[1]) : ""));
+        public static string TagText(string tags) => string.IsNullOrEmpty(tags) ? "–" : tags.Length >= TagNames.Count ? Loc.T("alle Genres", "all genres") : string.Join(", ", tags.Select(ch => TagNames.TryGetValue(ch, out var n) ? (Loc.De ? n[0] : n[1]) : ""));
 
         /// <summary>Passt jemand zum Genre? 1 = Spezialist, 0 = unbekannt, −0,5 = fremdes Fach.</summary>
         public static double Fit(int talentId, int genre, bool animated)

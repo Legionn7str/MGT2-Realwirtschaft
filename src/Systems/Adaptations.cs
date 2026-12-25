@@ -606,7 +606,7 @@ Netflix Animation|3|2017|0|0.65|1.0
             Part.Add(tq, "limit", e.Q - q);
 
             // --- Publikum
-            var w = Film.Tal(a.Writer); var st = Film.Tal(a.Star);
+            var w = Film.Faithful(a); var st = Film.Tal(a.Star);
             double aud = Part.Add(ta, "crit", e.Q) + Part.Add(ta, "fid", fid == 0 ? -6 : fid == 2 ? 8 : 0, fidWhy) + (a.Original ? 0 : Part.Add(ta, "fanlove", ((w?.FanLove ?? 50) - 50) * 0.1, w == null ? null : Loc.T($"{w.Name}: Vorlagentreue {w.FanLove:0}", $"{w.Name}: respect for source {w.FanLove:0}")))
                        + Part.Add(ta, "fame", ((st?.Fame ?? 40) - 50) * 0.05, st == null ? Loc.T("kein bekannter Name", "no known name") : Loc.T($"{st.Name}: bekannt {st.Fame:0}", $"{st.Name}: fame {st.Fame:0}")) + Part.Add(ta, "tone", e.Mism ? -8 : 0, !e.Mism ? null : Loc.T("passt nicht zur Altersfreigabe des Spiels", "doesn't fit the game's age rating"))
                        + (a.Own ? Cinema.ExtraA(a, ta) : 0) + Part.Add(ta, "shoot", a.AAdj);

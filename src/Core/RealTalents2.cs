@@ -731,6 +731,7 @@ Simon Pegg|2|m|1996|2009|80|78|1970|CS
 Nick Frost|2|m|1999|2007|76|70|1972|C
 James McAvoy|2|m|1995|2016|88|80|1979|AT
 Robert Pattinson|2|m|2004|2022|84|86|1986|RT
+Travis Fimmel|2|m|2003|2014|80|66|1979|ASD
 Taylor Lautner|2|m|2001|2010|56|74|1992|A
 Rupert Grint|2|m|2001|2005|74|78|1988|F
 Robbie Coltrane|2|m|1979|2001|82|72|1950|F
