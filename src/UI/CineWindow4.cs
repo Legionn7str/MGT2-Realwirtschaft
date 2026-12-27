@@ -115,6 +115,7 @@ namespace Realwirtschaft.UI
             }
             else { UiKit.KV(l, Loc.T("Gesehen", "Watched"), G.Num(a.Viewers) + Loc.T(" Stunden", " hours"), 190); if (a.SoldTo != "") UiKit.KV(l, Loc.T("Läuft bei", "Runs on"), a.SoldTo, 190); }
 
+            SetRows(l, a);
             UiKit.Header(l, Loc.T("Dein Geld bis jetzt", "Your money so far"), "iconDollar");
             foreach (var x in Cinema.Earned(a)) Line2(l, SourceName(x.Key), G.Colored(G.MoneyShort(x.Value), x.Value));
             double mkt = film ? a.Budget * Cinema.MktPct(a.Mkt) * (1 - a.CoShare) : 0, bud = a.Budget * (1 - a.CoShare);

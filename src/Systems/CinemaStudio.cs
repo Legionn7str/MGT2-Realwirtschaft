@@ -414,18 +414,18 @@ namespace Realwirtschaft
             var pr = RealFilms.FindProp(a.PropKey);
             if (b == null)
             {
-                b = new FilmBrand { Id = C.BrandNext++, Genre = a.Genre, PropKey = a.PropKey, Name = pr != null ? pr.Name : a.PartOf < 0 ? a.Title.Replace(Loc.T(" – Teil 1", " – Part One"), "") : a.IpName, Strength = pr != null ? pr.Strength : a.Strength * 0.5 };
+                b = new FilmBrand { Id = C.BrandNext++, Genre = a.Genre, PropKey = a.PropKey, Name = pr != null ? pr.Name : a.SetName != "" ? a.SetName : a.PartOf < 0 ? a.Title.Replace(Loc.T(" – Teil 1", " – Part One"), "") : a.IpName, Strength = pr != null ? pr.Strength : a.Strength * 0.5 };
                 C.Brands.Add(b);
             }
             a.BrandId = b.Id; a.IpName = b.Name;
-            foreach (var x in Adaptations.All) if (x.PartOf == a.Id) { x.Src = 3; x.BrandId = b.Id; }
+            foreach (var x in Adaptations.All) if (x.PartOf == a.Id) { if (!x.Plan) x.Src = 3; x.BrandId = b.Id; x.IpName = b.Name; }   // geplante Teile behalten Drehbuch und Vorlage
             // Das Spiel zum ersten Film gehört ab jetzt zur neuen Marke
             var tg = a.TieInGameId >= 0 ? G.Game(a.TieInGameId) : null;
             if (tg && (tg.mainIP == tg.myID || tg.mainIP < 0) && FilmTie(tg) == null) { b.Games.Add(tg.myID); if (a.IpGameId < 0) a.IpGameId = tg.myID; }
-            double hit = 0.55 * a.Audience + 0.25 * a.Quality + 0.2 * Math.Min(100, Math.Log10(1 + Math.Max(a.Target, a.Viewers) / Math.Max(0.01, CpiIdx) / 1e5) * 25);
+            double hit = HitOf(a.Audience, a.Quality, Math.Max(a.Target, a.Viewers));
             b.Strength = G.Clamp(b.Entries == 0 && pr == null ? hit * 0.95 - 8 : b.Strength * 0.55 + hit * 0.42, 5, 100);
             b.Peak = Math.Max(b.Peak, b.Strength);
-            b.Fatigue = Math.Min(80, b.Fatigue + (G.Now - b.LastWeek < 60 ? 22 : 8));
+            b.Fatigue = Math.Min(80, b.Fatigue + (G.Now - b.LastWeek < 60 && !(a.Plan && a.Part > 1) ? 22 : 8));
             b.Entries++; b.LastWeek = G.Now;
             if (a.TeamUp.Count == 0)
             {

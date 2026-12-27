@@ -451,8 +451,8 @@ Netflix Animation|3|2017|0|0.65|1.0
             int w = ShiftTarget(a, mode);
             double c = ShiftCost(a, w);
             if (c > 0) { if (!Film.Afford(c)) return Loc.T($"Nicht genug Geld ({G.MoneyShort(c)}).", $"Not enough money ({G.MoneyShort(c)})."); OwnCost(a, c, "film.budget"); }
-            a.ReleaseWeek = w;
-            Film.Bind(a);
+            int moved = w - a.ReleaseWeek; a.ReleaseWeek = w;
+            Film.Bind(a); Cinema.ShiftNext(a, moved);
             a.Log.Add(G.MonthYear(G.Now) + ": " + Loc.T($"Start verschoben auf {G.MonthYear(w)}", $"release moved to {G.MonthYear(w)}"));
             return null;
         }
@@ -519,7 +519,8 @@ Netflix Animation|3|2017|0|0.65|1.0
         // ===================================================================== Produktion
         static void Produce(Adaptation a)
         {
-            if (!a.Halfway && G.Now >= a.StartWeek + (a.ReleaseWeek - a.StartWeek) / 2)
+            if (a.Own) Cinema.SetWeek(a);
+            if (!a.Halfway && (a.ShootEnd >= 0 ? a.CutWeek >= 0 : G.Now >= a.StartWeek + (a.ReleaseWeek - a.StartWeek) / 2))
             {
                 a.Halfway = true;
                 double co = a.Budget * a.CoFinance * 0.5;
@@ -633,8 +634,8 @@ Netflix Animation|3|2017|0|0.65|1.0
         /// <summary>Voraussichtliches Einspielergebnis (ohne Konkurrenz am Starttermin).</summary>
         public static double GrossFor(Adaptation a, Eval e, double multiple, int week)
         {
-            double t = a.Budget * multiple * (0.7 + e.Sc / 100.0) * (0.8 + e.Reach * 0.2) * e.Mul * ReleaseSeason(week);
-            return Cinema.SoftCap(t, a.Budget, 1 + Math.Max(0, e.Sc - 60) / 100.0 * 0.8 + (a.Own ? Cinema.TeamBonus(a) * 0.5 : 0));
+            double size = Cinema.Scope(a), t = size * multiple * (0.7 + e.Sc / 100.0) * (0.8 + e.Reach * 0.2) * e.Mul * ReleaseSeason(week);
+            return Cinema.SoftCap(t, size, 1 + Math.Max(0, e.Sc - 60) / 100.0 * 0.8 + (a.Own ? Cinema.TeamBonus(a) * 0.5 : 0));
         }
 
         static void Premiere(Adaptation a)

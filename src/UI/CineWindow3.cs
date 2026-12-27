@@ -48,6 +48,7 @@ namespace Realwirtschaft.UI
                 case "fanlove": return Loc.T("Respekt vor der Vorlage", "Respect for the source");
                 case "return": return Loc.T("Stammbesetzung", "Regular cast");
                 case "team": return Loc.T("Teamfilm", "Team film");
+                case "plan": return Loc.T("Vertrauen in die Reihe", "Faith in the series");
                 case "mkt": return Loc.T("Kinowerbung", "Film marketing");
                 case "style": return Loc.T("Animationsstil", "Animation style");
                 case "premium": return Loc.T("Kinofassung", "Cinema format");
@@ -69,6 +70,7 @@ namespace Realwirtschaft.UI
                 case "cap": return aud ? Loc.T("Ab 74 zählt jeder weitere Punkt nur noch gut halb.", "Above 74 each further point counts for just over half.") : Loc.T("Ab 64 zählt jeder weitere Punkt nur noch zu etwa zwei Dritteln: Von gut zu herausragend ist es ein weiter Weg.", "Above 64 each further point counts for about two thirds: from good to outstanding is a long way.");
                 case "form": return Loc.T("Was nach Drehwochen und Testvorführungen vom fertigen Film schon zu sehen ist.", "What can already be seen of the finished film after weeks of shooting and test screenings.");
                 case "size": return Loc.T("Mehr Geld heißt mehr Zeit und bessere Technik: +1,5 je Größenstufe.", "More money means more time and better technology: +1.5 per size step.");
+                case "plan": return Loc.T("Wer mehrere Filme am Stück dreht, zeigt den Fans von Anfang an einen Plan. Nach jedem Start zählt, wie der letzte Teil ankam.", "Shooting several films back to back shows fans a plan from the start. After each release, what counts is how the last part was received.");
                 case "boss": return Loc.T("Ein guter Studiochef hebt alle Filme um bis zu 3,6 Punkte.", "A good studio head lifts all films by up to 3.6 points.");
                 default: return null;
             }
@@ -226,7 +228,7 @@ namespace Realwirtschaft.UI
             var top = UiKit.HBox(body, 40, 10);
             UiKit.Button(top, "◀ " + Loc.T("Alle Projekte", "All projects"), () => { _proj = -1; Rebuild(); }, 150, 32);
             UiKit.Label(top, "<b>" + a.Title + "</b>" + (a.Season > 1 ? Loc.T($" (Staffel {a.Season})", $" (season {a.Season})") : "") + Tbl.Gray("  " + (a.Genre >= 0 ? Cinema.GenreName(a.Genre) + " · " : "") + Adaptations.FormatName(a.Format) + " · " + Adaptations.LevelName(a.BudgetLevel)), 16, -1);
-            UiKit.Bar(top, (float)p, new Color(0.35f, 0.65f, 0.95f), Cinema.PhaseName(p) + $" · {p * 100:0} %", 260, 22);
+            UiKit.Bar(top, (float)p, new Color(0.35f, 0.65f, 0.95f), Cinema.PhaseName(a) + $" · {p * 100:0} %", 260, 22);
             UiKit.Label(top, Loc.T($"Start {G.MonthYear(a.ReleaseWeek)}", $"Release {G.MonthYear(a.ReleaseWeek)}") + "\n" + Tbl.Gray(Loc.T($"noch {left} Wochen", $"{left} weeks left")), 13, 130);
 
             var cols = UiKit.HBox(body, -1, 14); UiKit.LE(cols, -1, -1, 1, 1);
@@ -235,9 +237,11 @@ namespace Realwirtschaft.UI
             // --- links: Stand
             UiKit.Header(l, Loc.T("So läuft es", "How it's going"), "iconInfo");
             if (Waiting(a)) UiKit.Para(l, Tbl.Red(Loc.T("Am Set wartet eine Entscheidung auf dich.", "A decision is waiting for you on set.")), 13);
+            if (Cinema.Waits(a)) UiKit.Para(l, Loc.T($"Alles ist gedreht. Der Schnitt beginnt etwa {G.MonthYear(Cinema.CutFrom(a))}, wenn der vorige Teil im Kino ist. Bis dahin belegt dieser Teil keinen Studioplatz.", $"Everything is shot. Editing starts around {G.MonthYear(Cinema.CutFrom(a))}, once the previous part is in cinemas. Until then this part uses no studio slot."), 12);
             Outlook(l, f, film, 190);
             UiKit.Para(l, Tbl.Gray(a.Screens.Count > 0 ? Loc.T("Die Spanne ist nach der Testvorführung deutlich enger.", "The range is much narrower after the test screening.") : p < 0.2 ? Loc.T("Noch ist nichts gedreht. Mit jeder Drehwoche wird die Erwartung genauer.", "Nothing has been shot yet. The outlook gets more precise with every week of shooting.") : Loc.T("Die Erwartung wird mit jeder Woche genauer. Am meisten verrät eine Testvorführung.", "The outlook gets more precise every week. A test screening reveals the most.")), 12);
 
+            SetRows(l, a);
             UiKit.Header(l, Loc.T("Testvorführungen", "Test screenings"), "iconUserReviews");
             bool anim = a.Format == 1 || a.Format == 3;
             string Names(string keys) => string.Join(", ", keys.Split(',').Where(k => k != "").Select(k => k == "dept" ? anim ? Loc.T("Animation", "Animation") : Loc.T("Effekte", "Effects") : k == "script" ? Loc.T("Drehbuch", "Script") : PartName(k)));
@@ -354,8 +358,9 @@ namespace Realwirtschaft.UI
             TieInAction(UiKit.HBox(r, 32, 8), a);
 
             UiKit.Space(r, -1, 8);
+            var after = new List<Adaptation> { a }; after.AddRange(Cinema.NextParts(a)); double gone = after.Sum(x => x.Spent), saved = after.Sum(Cinema.StillDue);
             Confirm(r, "abandon" + a.Id, Loc.T("Produktion einstellen", "Shelve the production"), () => { string e = Cinema.Abandon(a); if (e == null) _proj = -1; Result(e, Loc.T("Produktion eingestellt.", "Production shelved.")); }, 260, 28,
-                Loc.T($"Die ausgegebenen {G.MoneyShort(a.Spent)} sind verloren, aber {G.MoneyShort(Cinema.StillDue(a))} musst du nicht mehr zahlen. Dein Ruf leidet etwas.", $"The {G.MoneyShort(a.Spent)} already spent are lost, but you won't have to pay another {G.MoneyShort(Cinema.StillDue(a))}. Your reputation suffers a little."));
+                Loc.T($"Die ausgegebenen {G.MoneyShort(gone)} sind verloren, aber {G.MoneyShort(saved)} musst du nicht mehr zahlen. Dein Ruf leidet etwas.", $"The {G.MoneyShort(gone)} already spent are lost, but you won't have to pay another {G.MoneyShort(saved)}. Your reputation suffers a little.") + (after.Count > 1 ? Loc.T(" Auch alle Teile danach entfallen.", " All parts after it are dropped too.") : ""));
         }
 
         /// <summary>Musik oder Gast für ein laufendes Projekt aussuchen.</summary>

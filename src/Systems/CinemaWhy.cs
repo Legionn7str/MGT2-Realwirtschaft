@@ -70,10 +70,10 @@ namespace Realwirtschaft
         }
 
         /// <summary>Einnahmen nach dem Start, so wie sie das Spiel später bucht: Kino, Heimkino, Fernsehen oder Serienverkauf.</summary>
-        static void IncomeRows(Forecast f, Adaptation a, int i, Adaptations.Eval e, double g, int parts)
+        static void IncomeRows(Forecast f, Adaptation a, int i, Adaptations.Eval e, double g)
         {
             double sum = 0;
-            void Inc(string key, double x, string why = null) { x *= parts; f.Row(key, i, x, why); sum += x; }
+            void Inc(string key, double x, string why = null) { f.Row(key, i, x, why); sum += x; }
             if (a.Format <= 1)
             {
                 double cut = a.Foreign ? 0.03 : a.Royalty, anc = Adaptations.AncShare, home = g * Adaptations.HomeVideoFactor(G.Year), pay = g * Adaptations.PayTvFactor(G.Year), free = g * Adaptations.FreeTvFactor;
@@ -100,18 +100,21 @@ namespace Realwirtschaft
             var f = new Forecast { Cost = Total(p) };
             f.Pull = Film.StarPull(a);
             SplitRegions(a); f.Rent = a.Rent > 0 ? a.Rent : 0.45;
-            int parts = p.TwoParts ? 2 : 1; double own = 1 - p.CoShare, b = Budget(p) * parts;
+            int parts = PartsOf(p); double own = 1 - p.CoShare, b = Budget(p) * parts;
             for (int i = 0; i < 3; i++)
             {
                 double z = i == 0 ? -0.9 : i == 1 ? 0 : 0.9;
                 var e = i == 1 ? Adaptations.Evaluate(a, 0, 0, f.Q, f.A, f.Reach) : Adaptations.Evaluate(a, z, z * 0.5);
-                double score = 0.55 * e.Q + 0.45 * e.Aud, g = 0;
-                if (p.Format <= 1) g = Adaptations.GrossFor(a, e, MidMultiple(score), G.Now + 80) / Adaptations.ReleaseSeason(G.Now + 80) * (i == 0 ? 0.70 : i == 2 ? 1.12 : 0.90);   // übliche Konkurrenz am Starttermin ist eingerechnet
-                IncomeRows(f, a, i, e, g, parts);
+                double Gross(Adaptation x, Adaptations.Eval v) => p.Format > 1 ? 0 : Adaptations.GrossFor(x, v, MidMultiple(0.55 * v.Q + 0.45 * v.Aud), G.Now + 80) / Adaptations.ReleaseSeason(G.Now + 80) * (i == 0 ? 0.70 : i == 2 ? 1.12 : 0.90);   // übliche Konkurrenz am Starttermin ist eingerechnet
+                double g = Gross(a, e), all = g;
+                IncomeRows(f, a, i, e, g);
+                // Filme am Stück: Die weiteren Teile hängen davon ab, wie der vorige ankommt
+                var part = a; var ev = e; double last = g;
+                for (int k = 2; k <= parts; k++) { part = NextGuess(part, ev, last); ev = Adaptations.Evaluate(part, z, z * 0.5); last = Gross(part, ev); all += last; IncomeRows(f, part, i, ev, last); }
                 f.Row("budget", i, -b * own); f.Row("fees", i, -Fees(p) * own);
                 if (p.Format <= 1) f.Row("mkt", i, -b * MktPct(p.Mkt) * own, MktName(p.Mkt));
                 f.Row("script", i, -ScriptCost(p));
-                f.Put(i, e, g * parts);
+                f.Put(i, e, all);
             }
             f.Close();
             return f;
@@ -150,13 +153,15 @@ namespace Realwirtschaft
                     double comp = Film.CompetitionAt(a.ReleaseWeek, a.Id);
                     g *= 1 - 0.35 * comp / (comp + g * Film.LegsFor(e.Aud) + 1);
                 }
-                IncomeRows(f, a, i, e, g, 1);
+                IncomeRows(f, a, i, e, g);
                 f.Row("got", i, a.Income); f.Row("spent", i, -a.Spent, Loc.T("schon bezahlt", "already paid")); f.Row("due", i, -due, Loc.T("Budget-Raten und Werbung bis zum Start", "budget instalments and marketing until release"));
                 f.Put(i, e, g);
             }
             f.Close();
             return f;
         }
+
+        static string WaitText(Adaptation a) { var p = PrevPart(a); return Loc.T($"Der Schnitt beginnt, sobald „{p?.Title}“ im Kino ist.", $"Editing starts once \"{p?.Title}\" is in cinemas."); }
 
         // ------------------------------------------------------------ Testvorführung
         public const int MaxTests = 3;
@@ -166,6 +171,7 @@ namespace Realwirtschaft
             why = null; double p = Progress(a);
             if (a.Status != 1 || !a.Own) why = Loc.T("Nur während der Produktion.", "Only during production.");
             else if (a.Screens.Count >= MaxTests) why = Loc.T("Drei Vorführungen sind genug, mehr verraten nichts Neues.", "Three screenings are enough, more won't tell you anything new.");
+            else if (Waits(a)) why = WaitText(a);
             else if (p < 0.6) why = Loc.T("Erst wenn ein Rohschnitt steht (nach dem Dreh).", "Only once there is a rough cut (after shooting).");
             else if (G.Now >= a.ReleaseWeek - 1) why = Loc.T("Zu spät, die Premiere steht an.", "Too late, the premiere is coming.");
             else if (a.Screens.Count > 0 && G.Now - a.Screens.Last().Week < 3) why = Loc.T("Drei Wochen Abstand zur letzten Vorführung.", "Three weeks after the last screening.");
@@ -293,7 +299,8 @@ namespace Realwirtschaft
             later = false; double p = Progress(a);
             if (a.Status != 1 || !a.Own) return Loc.T("Nur während der Produktion.", "Only during production.");
             if (a.Tweaks.Contains(t.Key)) return Loc.T("erledigt", "done");
-            if (p > t.To || G.Now >= a.ReleaseWeek - 2) return Loc.T("dafür ist es zu spät", "too late for that");
+            if (Waits(a) && t.To > 0.6) { later = true; return Loc.T("ab dem Schnitt", "once editing starts"); }
+            if (p > t.To || Waits(a) || G.Now >= a.ReleaseWeek - 2) return Loc.T("dafür ist es zu spät", "too late for that");
             if (p < t.From) { later = true; return Loc.T("ab: ", "from: ") + PhaseName(t.From + 0.001); }
             if (t.NeedTest && a.Screens.Count == 0) { later = true; return Loc.T("erst nach einer Testvorführung", "only after a test screening"); }
             return null;
@@ -303,9 +310,9 @@ namespace Realwirtschaft
         /// <summary>Wirkung vorher ausrechnen: gleiche Rechnung wie die Erwartung, einmal mit und einmal ohne den Eingriff.</summary>
         public static Effect TweakEffect(Adaptation a, Tweak t, Forecast now)
         {
-            var x = a.Shallow(); t.Fx(x); x.ReleaseWeek += t.Weeks; x.Spent += t.Cost * (1 - a.CoShare);
+            var x = a.Shallow(); t.Fx(x); x.ReleaseWeek = ReleaseAfter(a, t.Weeks); x.Spent += t.Cost * (1 - a.CoShare);
             var f = PredictRun(x);
-            return new Effect { Q = f.QMid - now.QMid, A = f.AMid - now.AMid, Money = f.PMid - now.PMid, Weeks = t.Weeks };
+            return new Effect { Q = f.QMid - now.QMid, A = f.AMid - now.AMid, Money = f.PMid - now.PMid, Weeks = x.ReleaseWeek - a.ReleaseWeek };
         }
 
         public static string DoTweak(Adaptation a, string key)
@@ -350,16 +357,22 @@ namespace Realwirtschaft
             return null;
         }
 
-        /// <summary>Produktion einstellen: Das Ausgegebene ist weg, die restlichen Raten entfallen, alle werden frei.</summary>
+        /// <summary>Produktion einstellen: Das Ausgegebene ist weg, die restlichen Raten entfallen, alle werden frei. Spätere Teile einer Reihe entfallen mit.</summary>
         public static string Abandon(Adaptation a)
         {
             if (a == null || !a.Own || a.Status != 1) return Loc.T("Nur während der Produktion.", "Only during production.");
-            a.Status = 3; a.Cancelled = true; a.TieInDone = true;
-            foreach (int id in Film.PeopleOf(a)) { var t = Film.Tal(id); if (t != null) t.BusyUntil = Math.Min(t.BusyUntil, G.Now); }
+            var all = new List<Adaptation> { a }; all.AddRange(NextParts(a));
+            foreach (var x in all)
+            {
+                x.Status = 3; x.Cancelled = true; x.TieInDone = true;
+                foreach (int id in Film.PeopleOf(x)) { var t = Film.Tal(id); if (t != null) t.BusyUntil = Math.Min(t.BusyUntil, G.Now); }
+            }
             foreach (var x in Adaptations.All.Where(x => x.Status == 1)) Film.Bind(x);
             F.Studio.Reputation = G.Clamp(F.Studio.Reputation - 3, 0, 100);
-            string s = Loc.T($"{Film.StudioName} stellt „{a.Title}“ ein. {G.MoneyShort(a.Spent)} sind verloren.", $"{Film.StudioName} shelves \"{a.Title}\". {G.MoneyShort(a.Spent)} are lost.");
-            a.Log.Add(G.MonthYear(G.Now) + ": " + s); News.Add(s, News.Own, G.PlayerId, true);
+            string lost = G.MoneyShort(all.Sum(x => x.Spent)), more = all.Count == 1 ? "" : all.Count == 2 ? Loc.T(" und den Teil danach", " and the part after it") : Loc.T($" und die {all.Count - 1} Teile danach", $" and the {all.Count - 1} parts after it");
+            string s = Loc.T($"{Film.StudioName} stellt „{a.Title}“{more} ein. {lost} sind verloren.", $"{Film.StudioName} shelves \"{a.Title}\"{more}. {lost} are lost.");
+            foreach (var x in all) x.Log.Add(G.MonthYear(G.Now) + ": " + s);
+            News.Add(s, News.Own, G.PlayerId, true);
             return null;
         }
 

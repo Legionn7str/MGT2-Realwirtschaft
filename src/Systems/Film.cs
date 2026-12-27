@@ -216,6 +216,14 @@ namespace Realwirtschaft
         public static void Bind(Adaptation a)
         {
             int len = Math.Max(0, a.ReleaseWeek - a.StartWeek);
+            if (a.ShootEnd >= 0)      // am Stück: Regie bis zum letzten Start, alle anderen bis zum Ende des gemeinsamen Drehs
+            {
+                void Until(int id, int week) { var t = Tal(id); if (t != null) t.BusyUntil = Math.Max(t.BusyUntil, week); }
+                Until(a.Director, a.ReleaseWeek); if (G.Now >= a.ShootEnd) return;
+                Until(a.Writer, a.StartWeek + (int)((a.ShootEnd - a.StartWeek) * 0.85)); Until(a.Star, a.ShootEnd);
+                if (a.Cast != null) foreach (var c in a.Cast) if (c.Kind == 0) Until(c.Id, a.ShootEnd);
+                return;
+            }
             void B(int id, double f) { var t = Tal(id); if (t != null) t.BusyUntil = Math.Max(t.BusyUntil, a.StartWeek + (int)(len * f)); }
             B(a.Director, 1); B(a.Writer, 0.5); B(a.Star, 0.7);
             if (a.Cast != null) foreach (var c in a.Cast) if (c.Kind == 0) B(c.Id, 0.7);
@@ -287,7 +295,7 @@ namespace Realwirtschaft
         public const int MaxLevel = 6;
         public static int Capacity => HasStudio ? G.Clamp(F.Studio.Level, 1, MaxLevel) : 0;
         /// <summary>Laufende Eigenproduktionen im Studio; Filme der Animationsabteilung zählen dort.</summary>
-        public static int OwnRunning => Adaptations.All.Count(a => a.Own && a.Status == 1 && !a.Dept);
+        public static int OwnRunning => Adaptations.All.Count(a => a.Own && a.Status == 1 && !a.Dept && !Cinema.Waits(a));
         public static bool OwnedStudio(string name) => HasStudio && F.Studio.BoughtFrom == name;
         public static IEnumerable<StudioOffer> Offers() => ForSale.Where(o => G.Year >= o.From && G.Year <= o.To);
         public static double OfferPrice(StudioOffer o) => o.Price * CpiIdx;

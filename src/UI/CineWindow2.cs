@@ -30,7 +30,7 @@ namespace Realwirtschaft.UI
                 string sub = (a.Genre >= 0 ? Cinema.GenreName(a.Genre) + " · " : "") + Adaptations.FormatName(a.Format) + " · " + Adaptations.LevelName(a.BudgetLevel) + " · " + G.MoneyShort(a.Budget) + (a.CoShare > 0 ? " · " + G.Pct(a.CoShare, 0) + " " + a.CoName : "");
                 UiKit.Label(r, "<b>" + a.Title + "</b>" + (a.Season > 1 ? Loc.T($" (Staffel {a.Season})", $" (season {a.Season})") : "") + "\n" + Tbl.Gray(sub), 13, 400);
                 double p = Cinema.Progress(a);
-                UiKit.Bar(r, (float)p, new Color(0.35f, 0.65f, 0.95f), Cinema.PhaseName(p), 190, 20);
+                UiKit.Bar(r, (float)p, new Color(0.35f, 0.65f, 0.95f), Cinema.PhaseName(a), 190, 20);
                 UiKit.Label(r, Loc.T($"Start {G.MonthYear(a.ReleaseWeek)}", $"Release {G.MonthYear(a.ReleaseWeek)}") + "\n" + Tbl.Gray(Loc.T($"noch {Math.Max(0, a.ReleaseWeek - G.Now)} Wochen", $"{Math.Max(0, a.ReleaseWeek - G.Now)} weeks left")), 13, 140);
                 var f = Cinema.PredictRun(a);
                 UiKit.Label(r, Loc.T($"Kritik {f.QLow:0}–{f.QHigh:0} %\n", $"Critics {f.QLow:0}–{f.QHigh:0}%\n") + G.Colored(G.MoneyShort(f.PLow), f.PLow) + Tbl.Gray(" … ") + G.Colored(G.MoneyShort(f.PHigh), f.PHigh), 13, 200);

@@ -501,7 +501,7 @@ namespace Realwirtschaft
         public static double StrengthOf(Adaptation a)
         {
             double s = a.Src == 3 ? BrandPull(Brand(a.BrandId)) : a.Strength;
-            if (a.Src == 2) { var b = Brand(a.BrandId); if (b != null && b.Entries > 0) s = Math.Max(s * 0.8, BrandPull(b)); }
+            if (a.Src == 2 || a.Src == 1 && a.Part > 1) { var b = Brand(a.BrandId); if (b != null && b.Entries > 0) s = Math.Max(s * 0.8, BrandPull(b)); }
             if (a.TeamUp != null && a.TeamUp.Count > 0)
             {
                 var t = a.TeamUp.Select(Brand).Where(b => b != null).Select(BrandPull).ToList();
@@ -528,8 +528,8 @@ namespace Realwirtschaft
         // ===================================================================== Kosten
         public static bool Animated(FilmPackage p) => p.Format == 1 || p.Format == 3;
         /// <summary>Animationsprojekte laufen in der eigenen Abteilung, solange dort ein Platz frei ist.</summary>
-        public static bool InAnimDept(FilmPackage p) => Animated(p) && C.Anim > 0 && AnimRunning < C.Anim;
-        public static int AnimRunning => Adaptations.All.Count(a => a.Own && a.Status == 1 && a.Dept);
+        public static bool InAnimDept(FilmPackage p) => Animated(p) && C.Anim > 0 && AnimRunning + PartsOf(p) <= C.Anim;
+        public static int AnimRunning => Adaptations.All.Count(a => a.Own && a.Status == 1 && a.Dept && !Waits(a));
         static bool UsesVfx(int genre) => genre <= 4 || genre == 13;
 
         public static double Budget(FilmPackage p)
@@ -544,7 +544,7 @@ namespace Realwirtschaft
             }
             if (p.Premium) b *= 1.05;
             if (p.Dub) b *= 1.02;
-            if (p.TwoParts) b *= 0.84;
+            b *= CostShare(PartsOf(p));
             return Math.Round(b / 1e4) * 1e4;
         }
 
@@ -571,13 +571,15 @@ namespace Realwirtschaft
         }
 
         public static double CastFees(FilmPackage p) => p.Cast.Sum(c => FeeOf(c.Id, c.Kind, Animated(p)));
-        public static double Fees(FilmPackage p) => (FeeOf(p.Director, -1) + WriterFee(p) + FeeOf(p.Composer, -1) + FeeOf(p.Producer, -1) + CastFees(p)) * (p.TwoParts ? 1.6 : 1) * FeeScale(p);
+        /// <summary>Alle Darsteller zusammen, bei Filmen am Stück für alle Teile.</summary>
+        public static double CastTotal(FilmPackage p) => CastFees(p) * FeeScale(p) * PartsOf(p) * FeeShare(PartsOf(p));
+        public static double Fees(FilmPackage p) => (FeeOf(p.Director, -1) + WriterFee(p) + FeeOf(p.Composer, -1) + FeeOf(p.Producer, -1) + CastFees(p)) * PartsOf(p) * FeeShare(PartsOf(p)) * FeeScale(p);
         /// <summary>Serien zahlen pro Kopf weniger als das Kino.</summary>
         public static double FeeScale(FilmPackage p) => p.Format >= 2 ? 0.6 : 1;
         public static double ScriptCost(FilmPackage p) { var s = p.Src == 1 ? Script(p.ScriptId) : null; return s != null && !s.Owned ? s.Price : 0; }
         /// <summary>Sofort fällig: dein Anteil an Gagen und 30 % des Budgets, dazu ein noch nicht gekauftes Drehbuch.</summary>
-        public static double Upfront(FilmPackage p) => (Fees(p) + Budget(p) * 0.3 * (p.TwoParts ? 2 : 1)) * (1 - p.CoShare) + ScriptCost(p);
-        public static double Total(FilmPackage p) { double b = Budget(p) * (p.TwoParts ? 2 : 1); return (b + Fees(p) + (p.Format <= 1 ? b * MktPct(p.Mkt) : 0)) * (1 - p.CoShare) + ScriptCost(p); }
+        public static double Upfront(FilmPackage p) => (Fees(p) + Budget(p) * 0.3 * PartsOf(p)) * (1 - p.CoShare) + ScriptCost(p);
+        public static double Total(FilmPackage p) { double b = Budget(p) * PartsOf(p); return (b + Fees(p) + (p.Format <= 1 ? b * MktPct(p.Mkt) : 0)) * (1 - p.CoShare) + ScriptCost(p); }
 
         public const int MaxLead = 6, MaxSupport = 12, MaxCameo = 8;
         public static int Count(FilmPackage p, int kind) => p.Cast.Count(c => c.Kind == kind);
@@ -605,6 +607,8 @@ namespace Realwirtschaft
             if (Animated(p)) w = (int)(w * (1 - 0.06 * C.Anim));
             return w;
         }
+        /// <summary>Mittlere Dauer eines Kinofilms, für Termine in der Planung.</summary>
+        static int MidWeeks(FilmPackage p) => p.Format == 1 ? (int)((110 + p.Level * 8) * (1 - 0.06 * C.Anim)) : 60 + p.Level * 16;
 
         static Adaptation Make(FilmPackage p)
         {
@@ -621,10 +625,11 @@ namespace Realwirtschaft
             a.Genre = p.Genre < 0 ? DefaultGenre(p) : p.Genre; a.ScriptId = p.ScriptId;
             a.PropKey = prop?.Key ?? ""; a.Royalty = prop != null && !PublicDomain(prop) && RightOf(prop.Key)?.Forever != true ? prop.Royalty : 0;
             a.Script = sp?.Quality ?? 50; a.BudgetLevel = p.Level; a.Budget = Budget(p);
+            int n = PartsOf(p); if (n > 1) { a.Parts = n; a.Part = 1; a.Plan = true; a.SetName = a.Title; a.Thrift = CostShare(n); }
             a.Fidelity = p.Fidelity; a.Tone = p.Tone; a.UniverseId = p.Src == 0 ? p.UniverseId : br != null ? UniverseOfBrand(br.Id)?.Id ?? -1 : -1; a.IpGameId2 = p.Src == 0 ? p.Ip2 : -1;
             a.Director = p.Director; a.Writer = p.Writer; a.Composer = p.Composer; a.Producer = p.Producer;
             bool voice = Animated(p);
-            a.Cast = p.Cast.Select(c => new CastSlot { Id = c.Id, Kind = c.Kind, Fee = FeeOf(c.Id, c.Kind, voice) * FeeScale(p) }).OrderBy(c => c.Kind).ThenByDescending(c => Film.Tal(c.Id)?.Fame ?? 0).ToList();
+            a.Cast = p.Cast.Select(c => new CastSlot { Id = c.Id, Kind = c.Kind, Fee = FeeOf(c.Id, c.Kind, voice) * FeeScale(p) * FeeShare(n) }).OrderBy(c => c.Kind).ThenByDescending(c => Film.Tal(c.Id)?.Fame ?? 0).ToList();
             a.Star = a.Cast.Count > 0 && a.Cast[0].Kind == 0 ? a.Cast[0].Id : -1;
             a.Mkt = p.Mkt; a.Loc = p.Loc; a.Style = p.Style; a.China = G.Year >= ChinaFrom ? p.China : 0; a.Premium = p.Premium; a.Dub = p.Dub;
             a.CoName = p.CoShare > 0 ? p.CoName : ""; a.CoShare = p.CoShare; a.CoReach = p.CoShare > 0 ? CoReach(p.CoName) : 0;
@@ -642,7 +647,7 @@ namespace Realwirtschaft
                 if (!ip) return Loc.T("Wähle eine Spielmarke.", "Pick a game brand.");
                 if (ip.ownerID != G.PlayerId && !Film.HasRights(ip.myID)) return Loc.T("Für fremde Marken brauchst du erst die Filmrechte.", "You need the film rights for other companies' brands first.");
                 if (G.Year < Adaptations.FormatFrom[p.Format]) return Loc.T($"{Adaptations.FormatName(p.Format)} gibt es für Spielmarken erst ab {Adaptations.FormatFrom[p.Format]}.", $"{Adaptations.FormatName(p.Format)} for game brands only from {Adaptations.FormatFrom[p.Format]}.");
-                if (M.Adaptations.Count(a => a.IpGameId == ip.myID && a.Status <= 1) >= 2) return Loc.T("Für diese Marke laufen schon zwei Projekte.", "Two projects are already running for this brand.");
+                if (M.Adaptations.Where(a => a.IpGameId == ip.myID && a.Status <= 1).Select(a => a.Plan ? SetId(a) : a.Id).Distinct().Count() >= 2) return Loc.T("Für diese Marke laufen schon zwei Projekte.", "Two projects are already running for this brand.");
             }
             if (p.Src == 0 && p.UniverseId >= 0)
             {
@@ -654,10 +659,10 @@ namespace Realwirtschaft
             if (p.Src == 2 && (BrandByProp(p.PropKey)?.Entries ?? 0) == 0 && Adaptations.All.Any(a => a.Own && a.Status == 1 && a.PropKey == p.PropKey)) return Loc.T("Der erste Film dazu entsteht gerade – danach geht es mit Fortsetzungen weiter.", "The first film for it is being made – sequels come after that.");
             if (p.Src == 2 && !HasProp(p.PropKey)) return Loc.T("Du brauchst erst die Filmrechte an der Vorlage.", "You need the film rights to the source first.");
             string pk = p.Src == 2 ? p.PropKey : p.Src == 3 ? Brand(p.BrandId)?.PropKey ?? "" : "";
-            if (pk != "" && !CanFilm(pk, p.TwoParts ? 2 : 1)) return Loc.T("Dein Vertrag erlaubt keinen weiteren Film – kaufe die Rechte neu oder für immer.", "Your deal doesn't allow another film – buy the rights again or outright.");
+            if (pk != "" && !CanFilm(pk, PartsOf(p))) return PartsOf(p) > 1 && CanFilm(pk, 1) ? Loc.T($"Dein Vertrag reicht nicht für {PartsOf(p)} Filme – plane weniger Teile oder kaufe die Rechte für immer.", $"Your deal doesn't cover {PartsOf(p)} films – plan fewer parts or buy the rights outright.") : Loc.T("Dein Vertrag erlaubt keinen weiteren Film – kaufe die Rechte neu oder für immer.", "Your deal doesn't allow another film – buy the rights again or outright.");
             if (p.Src == 3 && !UsableBrands().Any(b => b.Id == p.BrandId)) return Loc.T("Wähle eine deiner Filmmarken.", "Pick one of your film brands.");
-            int need = p.TwoParts ? 2 : 1;
-            if (!InAnimDept(p) && Film.OwnRunning + need > Film.Capacity) return Loc.T($"Dein Studio produziert schon {Film.OwnRunning} von {Film.Capacity} Projekten. Erst fertig drehen oder ausbauen.", $"Your studio already produces {Film.OwnRunning} of {Film.Capacity} projects. Finish one or expand.");
+            int need = PartsOf(p);
+            if (!InAnimDept(p) && Film.OwnRunning + need > Film.Capacity) return NoRoom(need);
             if (p.Director < 0 || p.Writer < 0) return Loc.T("Es fehlen noch Regie und Drehbuch.", "Director and writer are still missing.");
             if (!Film.Free(Film.Tal(p.Director))) return Loc.T($"{Film.TalName(p.Director)} ist gerade gebunden.", $"{Film.TalName(p.Director)} is currently booked.");
             if (!Film.Free(Film.Tal(p.Writer)) && Script(p.ScriptId)?.WriterId != p.Writer) return Loc.T($"{Film.TalName(p.Writer)} ist gerade gebunden.", $"{Film.TalName(p.Writer)} is currently booked.");
@@ -665,7 +670,6 @@ namespace Realwirtschaft
             if (!Animated(p) && p.Cast.All(c => c.Kind != 0)) return Loc.T("Mindestens eine Hauptrolle muss besetzt sein.", "At least one lead must be cast.");
             if (Animated(p) ? !StyleOk(p.Style) : !LocOk(p.Loc, out _)) return Loc.T("Drehort oder Stil ist noch nicht verfügbar.", "Location or style isn't available yet.");
             if (InStrike(1) && !Animated(p)) return Loc.T($"Wegen des Streiks ({C.StrikeName}) kann kein Dreh beginnen.", $"No shoot can start because of the strike ({C.StrikeName}).");
-            if (p.TwoParts && p.Format > 1) return Loc.T("Zweiteiler gibt es nur im Kino.", "Two-parters only exist in cinemas.");
             double up = Upfront(p);
             if (!Film.Afford(up)) return Need(up);
             return null;
@@ -675,32 +679,29 @@ namespace Realwirtschaft
         {
             string e = Check(p); if (e != null) return e;
             var sp = p.Src == 1 ? Script(p.ScriptId) : null;
-            double fees = Fees(p);
-            var a = Make(p);
+            int n = PartsOf(p), weeks = 0; double fees = Fees(p) / n;
+            var films = Enumerable.Range(0, n).Select(_ => Make(p)).ToList(); var a = films[0];   // erst alle anlegen: freie Plätze zählen für die ganze Reihe
             if (sp != null) { if (!sp.Owned) { string be = BuyScript(sp); if (be != null) return be; } sp.Used = true; }
-            a.Id = M.NextId++;
-            a.ReleaseWeek = G.Now + Weeks(p);
-            Adaptations.OwnCost(a, fees, "film.talent");
-            Adaptations.OwnCost(a, a.Budget * 0.3, "film.budget");
-            foreach (int id in Film.PeopleOf(a)) { var d = DealOf(id); if (d != null) d.Used++; }
-            var right = RightOf(a.PropKey); if (right != null && !right.Forever) right.Films -= p.TwoParts ? 2 : 1;
-            M.Adaptations.Add(a);
-            Film.Bind(a);
+            foreach (int id in Film.PeopleOf(a)) { var d = DealOf(id); if (d != null) d.Used = Math.Min(d.Films, d.Used + n); }
+            var right = RightOf(a.PropKey); if (right != null && !right.Forever) right.Films -= n;
             string coTxt = a.CoShare > 0 ? Loc.T($", {G.Pct(a.CoShare, 0)} von {a.CoName}", $", {G.Pct(a.CoShare, 0)} from {a.CoName}") : "";
-            a.Log.Add(G.MonthYear(G.Now) + ": " + Loc.T($"Produktion gestartet ({Adaptations.LevelName(a.BudgetLevel)}, Budget {G.MoneyShort(a.Budget)}{coTxt}), Start geplant {G.MonthYear(a.ReleaseWeek)}", $"production started ({Adaptations.LevelName(a.BudgetLevel)}, budget {G.MoneyShort(a.Budget)}{coTxt}), release planned {G.MonthYear(a.ReleaseWeek)}"));
-            a.Log.Add(G.MonthYear(G.Now) + ": " + Adaptations.TeamLine(a));
-            if (p.TwoParts)
+            for (int i = 0; i < n; i++)
             {
-                var b = Make(p);
-                b.Id = M.NextId++; b.PartOf = a.Id; b.Title = a.Title + Loc.T(" – Teil 2", " – Part Two"); a.Title += Loc.T(" – Teil 1", " – Part One");
-                b.ReleaseWeek = a.ReleaseWeek + 48;
-                Adaptations.OwnCost(b, b.Budget * 0.3, "film.budget");
-                M.Adaptations.Add(b); Film.Bind(b);
-                b.Log.Add(G.MonthYear(G.Now) + ": " + Loc.T("Am Stück mit Teil 1 gedreht", "shot back to back with part one"));
+                var x = films[i]; x.Id = M.NextId++;
+                if (i == 0) { weeks = Weeks(p); x.ReleaseWeek = G.Now + weeks + MoreShoot * (n - 1); }
+                else { x.PartOf = a.Id; x.ReleaseWeek = films[i - 1].ReleaseWeek + PartGap; }
+                if (n > 1) { x.Part = i + 1; x.Title = PartTitle(p, x.SetName, i + 1); x.ShootEnd = G.Now + (int)(weeks * ShootShare) + MoreShoot * (n - 1); }
+                Adaptations.OwnCost(x, fees, "film.talent");
+                Adaptations.OwnCost(x, x.Budget * 0.3, "film.budget");
+                M.Adaptations.Add(x); Film.Bind(x);
+                x.Log.Add(G.MonthYear(G.Now) + ": " + Loc.T($"Produktion gestartet ({Adaptations.LevelName(x.BudgetLevel)}, Budget {G.MoneyShort(x.Budget)}{coTxt}), Start geplant {G.MonthYear(x.ReleaseWeek)}", $"production started ({Adaptations.LevelName(x.BudgetLevel)}, budget {G.MoneyShort(x.Budget)}{coTxt}), release planned {G.MonthYear(x.ReleaseWeek)}"));
+                if (n > 1) x.Log.Add(G.MonthYear(G.Now) + ": " + Loc.T($"Alle {n} Teile werden am Stück gedreht, etwa bis {G.MonthYear(x.ShootEnd)}", $"all {n} parts are shot back to back, until about {G.MonthYear(x.ShootEnd)}"));
+                x.Log.Add(G.MonthYear(G.Now) + ": " + Adaptations.TeamLine(x));
             }
             var names = a.Cast.Where(c => c.Kind == 0).Take(3).Select(c => Film.TalName(c.Id)).ToList();
             string who = names.Count > 0 ? Loc.T(" mit ", " with ") + string.Join(", ", names) : "";
-            News.Add(Loc.T($"{Film.StudioName} dreht „{a.Title}“ ({GenreName(a.Genre)}){who}. Regie: {Film.TalName(a.Director)}. Start geplant für {G.MonthYear(a.ReleaseWeek)}.", $"{Film.StudioName} shoots \"{a.Title}\" ({GenreName(a.Genre)}){who}. Directed by {Film.TalName(a.Director)}. Planned release {G.MonthYear(a.ReleaseWeek)}."), News.Own, G.PlayerId, true);
+            if (n > 1) News.Add(Loc.T($"{Film.StudioName} dreht „{a.SetName}“ in {n} Teilen am Stück ({GenreName(a.Genre)}){who}. Regie: {Film.TalName(a.Director)}. Die Fans freuen sich, dass es von Anfang an einen Plan gibt. Teil 1 soll {G.MonthYear(a.ReleaseWeek)} starten.", $"{Film.StudioName} shoots \"{a.SetName}\" in {n} parts back to back ({GenreName(a.Genre)}){who}. Directed by {Film.TalName(a.Director)}. Fans are glad there is a plan from the start. Part one is due {G.MonthYear(a.ReleaseWeek)}."), News.Own, G.PlayerId, true);
+            else News.Add(Loc.T($"{Film.StudioName} dreht „{a.Title}“ ({GenreName(a.Genre)}){who}. Regie: {Film.TalName(a.Director)}. Start geplant für {G.MonthYear(a.ReleaseWeek)}.", $"{Film.StudioName} shoots \"{a.Title}\" ({GenreName(a.Genre)}){who}. Directed by {Film.TalName(a.Director)}. Planned release {G.MonthYear(a.ReleaseWeek)}."), News.Own, G.PlayerId, true);
             return null;
         }
 
@@ -728,7 +729,7 @@ namespace Realwirtschaft
                 b += Part.Add(t, "prop", p == null ? 0 : p.Kind == 0 ? (G.YearF < 2000 ? -4 : 1) : p.Kind == 2 || p.Kind == 5 ? 4 : p.Kind == 6 ? 3 : p.Kind == 3 || p.Kind == 4 ? -3 : 0,
                     p == null ? null : p.Kind == 0 && G.YearF < 2000 ? Loc.T("Comics nimmt die Kritik vor 2000 nicht ernst", "critics don't take comics seriously before 2000") : RealFilms.KindName(p.Kind));
             }
-            else if (a.Src == 3) { var br = Brand(a.BrandId); if (br != null) b += Part.Add(t, "sequel", -1.5 - Wear(br) * 0.3, Loc.T($"{br.Entries} Film(e) bisher", $"{br.Entries} film(s) so far") + (Wear(br) >= 5 ? Loc.T(", nutzt sich ab", ", wearing out") : "")); }   // Fortsetzungen haben es schwerer
+            else if (a.Src == 3) { var br = Brand(a.BrandId); if (br != null) b += Part.Add(t, "sequel", (a.Plan && a.Part > 1 ? 0 : -1.5) - Wear(br) * 0.3, Loc.T($"{br.Entries} Film(e) bisher", $"{br.Entries} film(s) so far") + (Wear(br) >= 5 ? Loc.T(", nutzt sich ab", ", wearing out") : "")); }   // Fortsetzungen haben es schwerer
             return b + Part.Add(t, "genre", Gen(a.Genre).Critic, GenreName(a.Genre));
         }
 
@@ -815,7 +816,8 @@ namespace Realwirtschaft
             if (a.Src == 1) { double cm = Script(a.ScriptId)?.Commercial ?? 50; r += Part.Add(t, "script", (cm - 50) * 0.06, Loc.T($"Publikumsnähe {cm:0}", $"audience appeal {cm:0}")); }
             r += Part.Add(t, "chem", Chemistry(a));
             var b = Brand(a.BrandId);
-            if (b != null && b.Entries > 0 && a.Src != 1) { bool back = Returning(a, b) >= 0.5; r += Part.Add(t, "return", back ? 4 : b.Stars.Count > 0 ? -5 : 0, back ? Loc.T("ist wieder dabei", "is back") : Loc.T("wurde umbesetzt", "was recast")); }
+            if (b != null && b.Entries > 0 && (a.Src != 1 || a.Part > 1)) { bool back = Returning(a, b) >= 0.5; r += Part.Add(t, "return", back ? 4 : b.Stars.Count > 0 ? -5 : 0, back ? Loc.T("ist wieder dabei", "is back") : Loc.T("wurde umbesetzt", "was recast")); }
+            r += Trust(a, t);
             if (a.TeamUp != null && a.TeamUp.Count > 0) r += Part.Add(t, "team", 2);
             var m = Film.Tal(a.Composer); if (m != null) r += Part.Add(t, "music", (m.Fame - 50) * 0.03, Loc.T($"{m.Name}: bekannt {m.Fame:0}", $"{m.Name}: fame {m.Fame:0}"));
             return r;

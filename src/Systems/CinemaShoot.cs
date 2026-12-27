@@ -12,11 +12,12 @@ namespace Realwirtschaft
         class Ev { public string Title, Text; public List<Opt> Opts = new List<Opt>(); }
         const int EventCount = 18;
 
-        public static double Progress(Adaptation a) => a.ReleaseWeek <= a.StartWeek ? 1 : G.Clamp((G.Now - a.StartWeek) / (double)(a.ReleaseWeek - a.StartWeek), 0, 1);
+        public static double Progress(Adaptation a) => ProgressAt(a, G.Now);
         public static string PhaseName(double p) => p < 0.18 ? Loc.T("Vorbereitung", "Pre-production") : p < 0.6 ? Loc.T("Dreh", "Shooting") : p < 0.92 ? Loc.T("Schnitt & Effekte", "Editing & effects") : Loc.T("Vor der Premiere", "Before the premiere");
 
         static void PlanEvents(Adaptation a)
         {
+            if (a.ShootEnd >= 0) { PlanShoot(a); return; }
             int left = a.ReleaseWeek - G.Now;
             int n = left < 12 ? 0 : 2 + (a.BudgetLevel >= 2 ? 1 : 0) + (G.Chance(0.4) ? 1 : 0);
             a.EventWeeks.Add(-1);   // geplant
@@ -26,7 +27,7 @@ namespace Realwirtschaft
         /// <summary>Eine Produktionswoche: fällige Ereignisse auslösen.</summary>
         public static void ShootWeek(Adaptation a)
         {
-            if (!On) return;
+            if (!On || Waits(a)) return;
             if (a.EventWeeks.Count == 0) PlanEvents(a);
             int due = a.EventWeeks.FindIndex(w => w > 0 && w <= G.Now);
             if (due < 0) return;
@@ -73,8 +74,6 @@ namespace Realwirtschaft
             o.Do?.Invoke();
             a.Log.Add(G.MonthYear(G.Now) + ": " + e.Title + " – " + o.Text);
         }
-
-        static void Delay(Adaptation a, int weeks) { a.ReleaseWeek += weeks; Film.Bind(a); }
 
         /// <summary>Ereignis zu diesem Film; null, wenn es gerade nicht passt. Ohne Zufall, damit Anzeige und Auflösung übereinstimmen.</summary>
         static Ev Build(Adaptation a, int id)
@@ -239,22 +238,26 @@ namespace Realwirtschaft
         {
             var old = a.Cast.FirstOrDefault(c => c.Id == a.Star);
             var used = new HashSet<int>(a.Cast.Select(c => c.Id));
-            double fee = old?.Fee ?? Film.Fee(Film.Tal(a.Star));
+            double fee = old != null ? old.Fee / (a.Plan ? FeeShare(a.Parts) : 1) : Film.Fee(Film.Tal(a.Star));
             var t = Film.Pool(2).Where(x => Film.Free(x) && !used.Contains(x.Id) && Film.Fee(x) <= fee * 1.1).OrderByDescending(x => x.Skill * 0.6 + x.Fame + Fit(x.Id, a.Genre, false) * 15 + G.Rand(0, 20)).FirstOrDefault();
             if (t == null) { a.AAdj -= 3; return; }
-            if (old != null) old.Id = t.Id;
-            a.Star = t.Id; Film.Bind(a);
-            a.Log.Add(G.MonthYear(G.Now) + ": " + Loc.T($"{t.Name} übernimmt die Hauptrolle", $"{t.Name} takes over the lead"));
+            int gone = a.Star;
+            foreach (var x in Shoots(a) ? SetOf(a).Where(x => x.Star == gone && x.Status == 1).ToList() : new List<Adaptation> { a })   // beim gemeinsamen Dreh gilt es für alle Teile
+            {
+                var slot = x.Cast.FirstOrDefault(c => c.Id == gone); if (slot != null) slot.Id = t.Id;
+                x.Star = t.Id; Film.Bind(x);
+                x.Log.Add(G.MonthYear(G.Now) + ": " + Loc.T($"{t.Name} übernimmt die Hauptrolle", $"{t.Name} takes over the lead"));
+            }
         }
 
-        /// <summary>Aus einem überlangen Film werden zwei: Teil 2 kommt ein Jahr später.</summary>
+        /// <summary>Aus einem überlangen Film werden zwei: Teil 2 ist schon abgedreht, wird nach dem Start von Teil 1 geschnitten und kommt ein Jahr später.</summary>
         static void Split(Adaptation a)
         {
             var js = Newtonsoft.Json.JsonConvert.SerializeObject(a);
             var b = Newtonsoft.Json.JsonConvert.DeserializeObject<Adaptation>(js, new Newtonsoft.Json.JsonSerializerSettings { ObjectCreationHandling = Newtonsoft.Json.ObjectCreationHandling.Replace });
             b.Id = M.NextId++; b.PartOf = a.Id; b.Title = a.Title + Loc.T(" – Teil 2", " – Part Two"); b.ReleaseWeek = a.ReleaseWeek + 48; b.Rolled = false; b.Spent = b.Income = 0; b.Budget *= 0.6; b.Halfway = true; b.TieInGameId = -1; b.Fest = ""; b.Screens = new List<TestScreen>(); b.Tweaks = new List<string>(); b.Fixes = new List<string>(); b.Softened = false;
-            b.EventWeeks = new List<int> { -1 }; b.Log = new List<string> { G.MonthYear(G.Now) + ": " + Loc.T($"Aus dem Rohschnitt von „{a.Title}“ entstanden", $"born from the rough cut of \"{a.Title}\"") };
-            a.Title += Loc.T(" – Teil 1", " – Part One"); a.AAdj -= 1; a.Hype += 4;
+            b.EventWeeks = new List<int> { -1 }; b.ShootEnd = G.Now; b.Part = 2; b.Parts = 2; b.SetName = a.Title; b.Log = new List<string> { G.MonthYear(G.Now) + ": " + Loc.T($"Aus dem Rohschnitt von „{a.Title}“ entstanden", $"born from the rough cut of \"{a.Title}\"") };
+            a.Part = 1; a.Parts = 2; a.SetName = a.Title; a.Title += Loc.T(" – Teil 1", " – Part One"); a.AAdj -= 1; a.Hype += 4;
             M.Adaptations.Add(b);
         }
 
@@ -279,6 +282,7 @@ namespace Realwirtschaft
                 int hit = 0;
                 foreach (var a in Adaptations.All.Where(x => x.Status == 1 && x.Format != 1 && x.Format != 3).ToList())
                 {
+                    if (a.ShootEnd >= 0 && (a.Part > 1 || !Shoots(a))) continue;      // am Stück: Teil 1 verschiebt alle, Abgedrehtes trifft der Streik nicht mehr
                     double p = Progress(a); if (s.Who == 0 ? p > 0.25 : p > 0.6) continue;
                     int w = (int)((s.To - G.Now) * (s.Who == 0 ? 0.6 : 0.85));
                     Delay(a, w); a.StrikeHit += w; hit++;
@@ -310,8 +314,7 @@ namespace Realwirtschaft
             return Fests.Where(f =>
             {
                 int w = FestWeek(f); if (G.Year < f.From || w >= a.ReleaseWeek || a.FestDone.Contains(f.Key)) return false;
-                double done = (w - a.StartWeek) / (double)Math.Max(1, a.ReleaseWeek - a.StartWeek);
-                return done >= (f.Buzz ? 0.4 : 0.72);
+                return ProgressAt(a, w) >= (f.Buzz ? 0.4 : 0.72);
             });
         }
 

@@ -267,7 +267,7 @@ namespace Realwirtschaft.UI
         static void Fill(Card c, Adaptation a)
         {
             bool film = Adaptations.IsFilm(a), run = a.InRun, tiny = G.Settings && G.Settings.gameTabData;
-            string title = a.Title + (a.Season > 1 ? Loc.T($" (St. {a.Season})", $" (S{a.Season})") : "");
+            string title = Cinema.ShortTitle(a) + (a.Season > 1 ? Loc.T($" (St. {a.Season})", $" (S{a.Season})") : "");
             c.Toggle.sprite = a.TabMin ? _closed : _open;
             Set(c.Full, !a.TabMin);
             var nrt = c.Name.rectTransform; float nh = a.TabMin && !tiny ? 34 : 20;
@@ -277,7 +277,7 @@ namespace Realwirtschaft.UI
             var f = !run && a.Own && Cinema.Ext ? Cinema.PredictRun(a) : null;
             bool wait = a.Own && !run && CineWindow.Waiting(a);
             int left = Math.Max(0, a.ReleaseWeek - G.Now), rank = run && film ? Film.Rank(a.Id) : -1;
-            string phase = Cinema.PhaseName(p);
+            string phase = Cinema.PhaseName(a);
             UiKit.Tooltip(c.Rt.gameObject, TipFor(a, f, run ? null : $"{phase} {p * 100:0} %"));
 
             if (a.TabMin)

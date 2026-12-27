@@ -105,6 +105,9 @@ namespace Realwirtschaft
 
         static string NoPart(string title) => Regex.Replace(title ?? "", @" – (Teil|Part) \S+$", "");
 
+        /// <summary>Name ohne Teil: bei Filmen am Stück der Name der Reihe, damit eigene Untertitel nicht stören.</summary>
+        static string BaseName(Adaptation a) => a.SetName != "" ? a.SetName : NoPart(a.Title);
+
         /// <summary>
         /// „Camelot“ → „Camelot 2“ → „Camelot 3“. Eine Zahl am Ende fällt nur weg, wenn sie wirklich die Nummer des Teils ist (nicht bei
         /// „Apollo 13“): Sie passt zur Zahl der Filme, oder es gibt schon einen Film ohne sie. Geteilte Filme zählen in der Marke doppelt,
@@ -114,14 +117,14 @@ namespace Realwirtschaft
         {
             var films = Entries(p).Where(Adaptations.IsFilm).ToList();
             int n = p.Src == 3 ? Brand(p.BrandId)?.Entries ?? 1 : films.Count;
-            string t = NoPart(prev.Title);
+            string t = BaseName(prev);
             int NumberOf(string title, string b) { var x = Regex.Match(title, "^" + Regex.Escape(b) + @" (\d{1,2})(:.*)?$"); return x.Success ? int.Parse(x.Groups[1].Value) : 0; }
-            bool Known(string b) => films.Any(a => a.Id != prev.Id && (NoPart(a.Title) == b || NumberOf(NoPart(a.Title), b) > 1));
+            bool Known(string b) => films.Any(a => a.Id != prev.Id && (BaseName(a) == b || NumberOf(BaseName(a), b) > 1));
             var m = Regex.Match(t, @"^(.+?) (\d{1,2})(:.*)?$"); var sub = Regex.Match(t, "^(.+?): ");
             if (m.Success && n > 1 && (m.Groups[2].Value == n.ToString() || Known(m.Groups[1].Value))) t = m.Groups[1].Value;
             else if (sub.Success && Known(sub.Groups[1].Value)) t = sub.Groups[1].Value;   // „Camelot: Das Erbe“ → „Camelot 3“
-            int top = films.Select(a => NumberOf(NoPart(a.Title), t)).DefaultIfEmpty(0).Max();
-            return t + " " + ((top > 1 ? Math.Max(top, films.Select(a => NoPart(a.Title)).Distinct().Count()) : Math.Max(1, n)) + 1);
+            int top = films.Select(a => NumberOf(BaseName(a), t)).DefaultIfEmpty(0).Max();
+            return t + " " + ((top > 1 ? Math.Max(top, films.Select(a => BaseName(a)).Distinct().Count()) : Math.Max(1, n)) + 1);
         }
     }
 }

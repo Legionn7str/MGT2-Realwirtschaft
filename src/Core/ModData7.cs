@@ -105,6 +105,13 @@ namespace Realwirtschaft
         public List<string> Fixes = new List<string>();   // behobene Schwächen, eine je Testvorführung
         public bool Softened;                             // schlechte Tagesform durch den Nachdreh schon halbiert
 
+        // seit 1.20: zwei oder drei Filme am Stück
+        public int Part, Parts;                           // welcher Teil von wie vielen (0 = Einzelfilm)
+        public bool Plan;                                 // von Anfang an als Reihe geplant (nicht erst im Schnitt geteilt)
+        public string SetName = "";                       // Name der Reihe ohne Teil und Untertitel
+        public int ShootEnd = -1, CutWeek = -1;           // Ende des gemeinsamen Drehs, Beginn des Schnitts (−1: Einzelfilm oder noch offen)
+        public double Thrift = 1;                         // Kosten im Vergleich zum Einzelfilm; der Film wirkt trotzdem so groß wie einer
+
         /// <summary>Flache Kopie für „Was wäre, wenn“ – Listen werden geteilt, also nur Zahlen ändern.</summary>
         public Adaptation Shallow() => (Adaptation)MemberwiseClone();
     }

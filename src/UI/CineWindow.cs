@@ -105,8 +105,8 @@ namespace Realwirtschaft.UI
 
         void CastView(RectTransform body, RectTransform top, bool anim)
         {
-            UiKit.Label(top, "<b>" + Loc.T($"Besetzung für „{_p.Title}“", $"Cast of \"{_p.Title}\"") + "</b>  " + Loc.T($"Hauptrollen {Cinema.Count(_p, 0)}/{Cinema.MaxLead} · Nebenrollen {Cinema.Count(_p, 1)}/{Cinema.MaxSupport} · Gastauftritte {Cinema.Count(_p, 2)}/{Cinema.MaxCameo} · Gagen <b>{G.MoneyShort(Cinema.CastFees(_p) * Cinema.FeeScale(_p))}</b> · Chemie: {Cinema.ChemistryText(_p)}",
-                $"Leads {Cinema.Count(_p, 0)}/{Cinema.MaxLead} · supporting {Cinema.Count(_p, 1)}/{Cinema.MaxSupport} · cameos {Cinema.Count(_p, 2)}/{Cinema.MaxCameo} · fees <b>{G.MoneyShort(Cinema.CastFees(_p) * Cinema.FeeScale(_p))}</b> · chemistry: {Cinema.ChemistryText(_p)}"), 14);
+            UiKit.Label(top, "<b>" + Loc.T($"Besetzung für „{_p.Title}“", $"Cast of \"{_p.Title}\"") + "</b>  " + Loc.T($"Hauptrollen {Cinema.Count(_p, 0)}/{Cinema.MaxLead} · Nebenrollen {Cinema.Count(_p, 1)}/{Cinema.MaxSupport} · Gastauftritte {Cinema.Count(_p, 2)}/{Cinema.MaxCameo} · Gagen <b>{G.MoneyShort(Cinema.CastTotal(_p))}</b> · Chemie: {Cinema.ChemistryText(_p)}",
+                $"Leads {Cinema.Count(_p, 0)}/{Cinema.MaxLead} · supporting {Cinema.Count(_p, 1)}/{Cinema.MaxSupport} · cameos {Cinema.Count(_p, 2)}/{Cinema.MaxCameo} · fees <b>{G.MoneyShort(Cinema.CastTotal(_p))}</b> · chemistry: {Cinema.ChemistryText(_p)}"), 14);
             CastChips(body, anim);
             TalentList(body, 2, _p.Genre, anim, t => Cinema.FeeOf(t.Id, 0, anim) * Cinema.FeeScale(_p), Loc.T("Gage (Haupt)", "Fee (lead)"), (r, t) =>
             {
@@ -247,11 +247,13 @@ namespace Realwirtschaft.UI
         void SetSource(int src, int id = -1, string key = "", Adaptation prev = null)
         {
             var o = _p.PrevId >= 0 && _before != null ? _before : _p;
-            _p = new FilmPackage { Src = src, Level = o.Level, Mkt = o.Mkt, Format = src == 0 && G.Year < Adaptations.FormatFrom[o.Format] ? 0 : o.Format, Style = o.Style, Loc = o.Loc, China = o.China, Dub = o.Dub, Director = o.Director, Writer = o.Writer, Composer = o.Composer, Producer = o.Producer, Cast = o.Cast };
+            _p = new FilmPackage { Src = src, Level = o.Level, Mkt = o.Mkt, Format = src == 0 && G.Year < Adaptations.FormatFrom[o.Format] ? 0 : o.Format, Style = o.Style, Loc = o.Loc, China = o.China, Dub = o.Dub, Director = o.Director, Writer = o.Writer, Composer = o.Composer, Producer = o.Producer, Cast = o.Cast, Parts = o.Parts };
+            if (o.PropKey == key && key != "") _p.Subs = o.Subs;
             if (src == 0) _p.IpId = id; else if (src == 1) _p.ScriptId = id; else if (src == 2) _p.PropKey = key; else _p.BrandId = id;
             var sp = Cinema.Script(_p.ScriptId); if (sp != null && sp.WriterId >= 0) _p.Writer = sp.WriterId;
             _p.Genre = Cinema.DefaultGenre(_p); _p.Tone = Cinema.Gen(_p.Genre).Tone; _p.Title = Cinema.DefaultTitle(_p);
             _p.Fidelity = src == 2 ? 2 : 1;
+            if (_p.Parts > 1) Cinema.SuggestSubs(_p);
             prev = prev ?? Cinema.LastOf(_p);
             if (prev == null) return;
             _before = o; Cinema.TakeOver(_p, prev); _p.Title = Cinema.DefaultTitle(_p);
@@ -348,21 +350,22 @@ namespace Realwirtschaft.UI
             var formats = Enumerable.Range(0, 4).Where(f => _p.Src != 0 || G.Year >= Adaptations.FormatFrom[f]).ToList();
             if (formats.Count == 0) formats.Add(0);
             if (!formats.Contains(_p.Format)) _p.Format = formats[0];
-            if (_p.Format > 1) _p.TwoParts = false;
+            if (_p.Format > 1) _p.Parts = 1;
             _p.Cast.RemoveAll(x => Film.Tal(x.Id) == null);
             var trow = UiKit.HBox(c, 30, 8);
-            UiKit.Label(trow, Loc.T("Titel", "Title"), 14, 170);
+            UiKit.Label(trow, _p.Parts > 1 ? Loc.T("Titel der Reihe", "Series title") : Loc.T("Titel", "Title"), 14, 170);
             UiKit.Input(trow, _p.Title, v => { _p.Title = v ?? ""; }, 440, 30, Cinema.DefaultTitle(_p));
             DropRow(c, Loc.T("Format", "Format"), formats.Select(Adaptations.FormatName).ToList(), formats.IndexOf(_p.Format), v => { _p.Format = formats[v]; Rebuild(); }, 170, 440);
+            if (_p.Format <= 1) PartRows(c);
             if (_p.Src != 1) DropRow(c, Loc.T("Genre", "Genre"), Enumerable.Range(0, Cinema.Genres.Length).Select(g => Cinema.GenreName(g) + PopText(g)).ToList(), _p.Genre, v => { _p.Genre = v; _p.Tone = Cinema.Gen(v).Tone; Rebuild(); }, 170, 440);
             else UiKit.KV(c, Loc.T("Genre", "Genre"), Cinema.GenreName(_p.Genre) + PopText(_p.Genre), 170);
-            var lv = new FilmPackage { Src = _p.Src, IpId = _p.IpId, Ip2 = _p.Ip2, ScriptId = _p.ScriptId, BrandId = _p.BrandId, PropKey = _p.PropKey, TeamUp = _p.TeamUp, Genre = _p.Genre, Format = _p.Format, Loc = _p.Loc, Style = _p.Style, Premium = _p.Premium, Dub = _p.Dub };
-            DropRow(c, Loc.T("Größe", "Size"), Enumerable.Range(0, 5).Select(i => { lv.Level = i; return Adaptations.LevelName(i) + Tbl.Gray("  " + G.MoneyShort(Cinema.Budget(lv))); }).ToList(), _p.Level, v => { _p.Level = v; Rebuild(); }, 170, 440);
+            var lv = new FilmPackage { Src = _p.Src, IpId = _p.IpId, Ip2 = _p.Ip2, ScriptId = _p.ScriptId, BrandId = _p.BrandId, PropKey = _p.PropKey, TeamUp = _p.TeamUp, Genre = _p.Genre, Format = _p.Format, Loc = _p.Loc, Style = _p.Style, Premium = _p.Premium, Dub = _p.Dub, Parts = _p.Parts };
+            DropRow(c, Loc.T("Größe", "Size"), Enumerable.Range(0, 5).Select(i => { lv.Level = i; return Adaptations.LevelName(i) + Tbl.Gray("  " + G.MoneyShort(Cinema.Budget(lv)) + (_p.Parts > 1 ? Loc.T(" je Film", " per film") : "")); }).ToList(), _p.Level, v => { _p.Level = v; Rebuild(); }, 170, 440);
             if (Cinema.Animated(_p))
             {
                 var st = Enumerable.Range(0, Cinema.Styles.Length).Where(Cinema.StyleOk).ToList(); if (!st.Contains(_p.Style)) _p.Style = st[0];
                 DropRow(c, Loc.T("Stil", "Style"), st.Select(Cinema.StyleName).ToList(), st.IndexOf(_p.Style), v => { _p.Style = st[v]; Rebuild(); }, 170, 440);
-                UiKit.Para(c, Tbl.Gray(Cinema.InAnimDept(_p) ? Loc.T("Entsteht in der eigenen Animationsabteilung (belegt keinen Studioplatz).", "Made in your own animation department (uses no studio slot).") : C.Anim > 0 ? Loc.T("Die Animationsabteilung ist voll – der Film belegt einen Studioplatz.", "The animation department is full – the film uses a studio slot.") : Loc.T("Ohne eigene Animationsabteilung teurer und langsamer.", "Pricier and slower without an own animation department.")), 12);
+                UiKit.Para(c, Tbl.Gray(Cinema.InAnimDept(_p) ? Loc.T("Entsteht in der eigenen Animationsabteilung (belegt keinen Studioplatz).", "Made in your own animation department (uses no studio slot).") : C.Anim > 0 ? _p.Parts > 1 ? Loc.T($"In der Animationsabteilung sind keine {_p.Parts} Plätze frei – die Filme belegen Studioplätze.", $"The animation department doesn't have {_p.Parts} free slots – the films use studio slots.") : Loc.T("Die Animationsabteilung ist voll – der Film belegt einen Studioplatz.", "The animation department is full – the film uses a studio slot.") : Loc.T("Ohne eigene Animationsabteilung teurer und langsamer.", "Pricier and slower without an own animation department.")), 12);
             }
             else
             {
@@ -391,7 +394,7 @@ namespace Realwirtschaft.UI
             if (_p.Format <= 1)
             {
                 double b = Cinema.Budget(_p);
-                DropRow(c, Loc.T("Kinowerbung", "Film marketing"), Enumerable.Range(0, 5).Select(i => Cinema.MktName(i) + Tbl.Gray("  " + G.MoneyShort(b * Cinema.MktPct(i)))).ToList(), _p.Mkt, v => { _p.Mkt = v; Rebuild(); }, 170, 440);
+                DropRow(c, Loc.T("Kinowerbung", "Film marketing"), Enumerable.Range(0, 5).Select(i => Cinema.MktName(i) + Tbl.Gray("  " + G.MoneyShort(b * Cinema.MktPct(i)) + (_p.Parts > 1 ? Loc.T(" je Film", " per film") : ""))).ToList(), _p.Mkt, v => { _p.Mkt = v; Rebuild(); }, 170, 440);
                 if (G.Year >= Cinema.ChinaFrom)
                 {
                     DropRow(c, "China", new[] { Loc.T("kein Start", "no release"), Loc.T("Importfilm (25 % der Kasse)", "import (25% of the box office)"), Loc.T("Koproduktion mit chinesischem Partner (40 %)", "co-production with a Chinese partner (40%)") }, _p.China, v => { _p.China = v; Rebuild(); }, 170, 440);
@@ -400,7 +403,6 @@ namespace Realwirtschaft.UI
                 var o = UiKit.HBox(c, 26, 8);
                 UiKit.Toggle(o, Cinema.PremiumName() + Tbl.Gray(" (+5 %)"), _p.Premium, v => { _p.Premium = v; Rebuild(); }, 210);
                 UiKit.Toggle(o, Loc.T("Synchronisation", "Dubbing") + Tbl.Gray(" (+2 %)"), _p.Dub, v => { _p.Dub = v; Rebuild(); }, 210);
-                UiKit.Toggle(o, Loc.T("Zweiteiler am Stück drehen", "Shoot two parts back to back"), _p.TwoParts, v => { _p.TwoParts = v; Rebuild(); }, 240);
             }
             var offers = Cinema.CoOffers(_p);
             if (_p.CoShare > 0 && !offers.Any(x => x.Name == _p.CoName)) { _p.CoShare = 0; _p.CoName = ""; }
@@ -437,10 +439,10 @@ namespace Realwirtschaft.UI
         void Summary(Transform r)
         {
             UiKit.Header(r, Loc.T("Kosten", "Costs"), "iconInfo");
-            double b = Cinema.Budget(_p), fees = Cinema.Fees(_p); int n = _p.TwoParts ? 2 : 1;
+            double b = Cinema.Budget(_p), fees = Cinema.Fees(_p); int n = Cinema.PartsOf(_p);
             void K(string k, string v, string tip = null) => UiKit.KV(r, k, v, 210, 14, tip);
-            K(Loc.T("Budget", "Budget"), (n == 2 ? "2 × " : "") + G.MoneyShort(b), Loc.T("30 % jetzt, 40 % zur Halbzeit, 30 % zum Start", "30% now, 40% at midpoint, 30% at release"));
-            K(Loc.T("Gagen", "Fees"), G.MoneyShort(fees), Loc.T("Sofort fällig. Davon Darsteller: ", "Due now. Cast: ") + G.MoneyShort(Cinema.CastFees(_p) * Cinema.FeeScale(_p)));
+            K(Loc.T("Budget", "Budget"), (n > 1 ? n + " × " : "") + G.MoneyShort(b), n > 1 ? Loc.T("Je Film: 30 % jetzt, 40 % wenn sein Schnitt beginnt, 30 % zum Start. So kann der erste Teil die nächsten mitbezahlen.", "Per film: 30% now, 40% when its edit starts, 30% at release. That way the first part can help pay for the next ones.") : Loc.T("30 % jetzt, 40 % zur Halbzeit, 30 % zum Start", "30% now, 40% at midpoint, 30% at release"));
+            K(Loc.T("Gagen", "Fees"), G.MoneyShort(fees), Loc.T("Sofort fällig. Davon Darsteller: ", "Due now. Cast: ") + G.MoneyShort(Cinema.CastTotal(_p)));
             if (_p.Format <= 1) K(Loc.T("Kinowerbung", "Film marketing"), G.MoneyShort(b * n * Cinema.MktPct(_p.Mkt)), Loc.T("Zum Start fällig", "Due at release"));
             double sc = Cinema.ScriptCost(_p); if (sc > 0) K(Loc.T("Drehbuch", "Script"), G.MoneyShort(sc));
             if (_p.CoShare > 0) K(Loc.T("Davon trägt der Partner", "Partner carries"), G.Pct(_p.CoShare, 0));
@@ -456,6 +458,7 @@ namespace Realwirtschaft.UI
             if (_p.Director >= 0 && _p.Writer >= 0)
             {
                 var f = Cinema.Predict(_p);
+                if (n > 1) UiKit.Para(r, Tbl.Gray(Loc.T($"Geld und Einspiel gelten für alle {n} Filme zusammen. Wie Teil 2 ankommt, hängt später auch davon ab, wie gut Teil 1 war.", $"Money and gross cover all {n} films together. How part two does will later also depend on how good part one was.")), 12);
                 Outlook(r, f, _p.Format <= 1);
                 Shorts(r, f.Q);
                 UiKit.Button(r, Loc.T("Warum? Alle Gründe, Rechnung und Tipps", "Why? All reasons, sums and tips"), () => { _pick = "why"; Rebuild(); }, 380, 30, Loc.T("Zeigt Posten für Posten, wie Kritik, Publikum und Ergebnis entstehen und was am meisten bringen würde.", "Shows item by item how critics, audience and result come about and what would help most."));
