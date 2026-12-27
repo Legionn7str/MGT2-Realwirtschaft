@@ -293,7 +293,9 @@ namespace Realwirtschaft
         public static bool HasStudio => F?.Studio != null && F.Studio.Owned;
         public static string StudioName => HasStudio ? F.Studio.Name : "";
         public const int MaxLevel = 6;
-        public static int Capacity => HasStudio ? G.Clamp(F.Studio.Level, 1, MaxLevel) : 0;
+        /// <summary>Produktionsplätze je Ausbaustufe, im Studio wie in der Animationsabteilung (bis 1.20.0 einer).</summary>
+        public const int SlotsPerLevel = 2;
+        public static int Capacity => HasStudio ? G.Clamp(F.Studio.Level, 1, MaxLevel) * SlotsPerLevel : 0;
         /// <summary>Laufende Eigenproduktionen im Studio; Filme der Animationsabteilung zählen dort.</summary>
         public static int OwnRunning => Adaptations.All.Count(a => a.Own && a.Status == 1 && !a.Dept && !Cinema.Waits(a));
         public static bool OwnedStudio(string name) => HasStudio && F.Studio.BoughtFrom == name;

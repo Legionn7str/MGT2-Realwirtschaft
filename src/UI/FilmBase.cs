@@ -111,7 +111,7 @@ namespace Realwirtschaft.UI
                 UiKit.Label(row, Loc.T("Gründen", "Found"), 14, 120);
                 UiKit.Input(row, _studioName, v => _studioName = v, 300, 30, G.CompanyName + " Pictures");
                 UiKit.Button(row, Loc.T($"Gründen ({G.MoneyShort(Film.FoundCost())})", $"Found ({G.MoneyShort(Film.FoundCost())})"), () => Result(Film.Found(_studioName), Loc.T("Filmstudio gegründet.", "Film studio founded.")), 240, 30,
-                    Loc.T("Startet klein (eine Produktion gleichzeitig) mit wenig Ruf.", "Starts small (one production at a time) with little reputation."));
+                    Loc.T("Startet klein (zwei Produktionen gleichzeitig) mit wenig Ruf.", "Starts small (two productions at a time) with little reputation."));
                 var offers = Film.Offers().ToList();
                 if (offers.Count > 0)
                 {

@@ -65,7 +65,7 @@ namespace Realwirtschaft
             }
             if (b.Mode == 0 || G.Now - b.LastPitch < 10 || State.S.Decisions.Any(d => d.Type == "film_boss")) return;
             double left = b.BudgetYear - b.SpentYear;
-            if (left <= 0.5e6 * CpiIdx || Film.OwnRunning >= Film.Capacity && AnimRunning >= C.Anim) return;
+            if (left <= 0.5e6 * CpiIdx || Film.OwnRunning >= Film.Capacity && AnimRunning >= AnimSlots) return;
             var p = AutoPackage(b.Strategy, left);
             if (p == null || Check(p) != null) return;
             b.LastPitch = G.Now;
@@ -119,7 +119,7 @@ namespace Realwirtschaft
             var p = top[UnityEngine.Random.Range(0, Math.Min(3, top.Count))].Value;
             p.Genre = DefaultGenre(p);
             p.Tone = Gen(p.Genre).Tone;
-            p.Format = strategy == 4 && (C.Anim > AnimRunning || G.Chance(0.3)) || p.Genre == 11 && C.Anim > AnimRunning ? 1 : 0;
+            p.Format = strategy == 4 && (AnimSlots > AnimRunning || G.Chance(0.3)) || p.Genre == 11 && AnimSlots > AnimRunning ? 1 : 0;
             if (p.Src == 0 && G.Year < Adaptations.FormatFrom[p.Format]) p.Format = 0;
             if (Film.OwnRunning >= Film.Capacity) p.Format = 1;
             for (int s = Styles.Length - 1; s >= 0; s--) if (StyleOk(s)) { p.Style = Enumerable.Range(0, Styles.Length).Where(StyleOk).OrderByDescending(i => Lerp(Styles[i].Pop, G.YearF)).First(); break; }
@@ -191,6 +191,7 @@ namespace Realwirtschaft
         // ===================================================================== Abteilungen: 0 Animation, 1 Effekte, 2 Verleih
         public static readonly int[] DeptFrom = { 1985, 1985, 1985 };
         public static string DeptName(int d) => d == 0 ? Loc.T("Animationsabteilung", "Animation department") : d == 1 ? Loc.T("Effektstudio", "Effects studio") : Loc.T("Verleih & Vertrieb", "Distribution");
+        public static int AnimSlots => C.Anim * Film.SlotsPerLevel;
         public static int DeptLevel(int d) => d == 0 ? C.Anim : d == 1 ? C.Vfx : C.Dist;
         static readonly double[][] DeptCostT = { new[] { 9e6, 28e6, 70e6 }, new[] { 7e6, 24e6, 65e6 }, new[] { 12e6, 40e6, 110e6 } };
         static readonly double[][] DeptRun = { new[] { 0.22e6, 0.6e6, 1.4e6 }, new[] { 0.18e6, 0.5e6, 1.25e6 }, new[] { 0.2e6, 0.55e6, 1.3e6 } };
@@ -234,7 +235,7 @@ namespace Realwirtschaft
         public static double JobIncome(int d)
         {
             int l = DeptLevel(d); if (l <= 0 || d == 2) return 0;
-            double idle = d == 0 ? G.Clamp((C.Anim - AnimRunning) / (double)C.Anim, 0, 1) : Adaptations.All.Any(a => a.Own && a.Status == 1 && a.Format == 0 && UsesVfx(a.Genre)) ? 0.45 : 1;
+            double idle = d == 0 ? G.Clamp((AnimSlots - AnimRunning) / (double)AnimSlots, 0, 1) : Adaptations.All.Any(a => a.Own && a.Status == 1 && a.Format == 0 && UsesVfx(a.Genre)) ? 0.45 : 1;
             double xp = d == 0 ? C.AnimXp : C.VfxXp;
             double demand = d == 1 ? (G.YearF < 1993 ? 0.8 : G.YearF < 2005 ? 1.1 : 1.0) : G.YearF < 1990 ? 0.9 : 1.05;
             return DeptMonthly(d) * (0.55 + xp / 100.0 * 1.15) * demand * idle;

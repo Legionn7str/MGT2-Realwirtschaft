@@ -368,7 +368,7 @@ namespace Realwirtschaft.UI
                 UiKit.KV(c, Loc.T("Gemeinkosten", "Overhead"), G.MoneyShort(Film.Overhead()) + Loc.T(" pro Monat", " per month"), 260);
                 UiKit.KV(c, Loc.T("Investiert / Kinoeinnahmen gesamt", "Invested / box office total"), G.MoneyShort(s.Invested) + " / " + G.MoneyShort(F.BoxOfficeTotal), 260);
                 if (s.Level < Film.MaxLevel) UiKit.Button(c, Loc.T($"Ausbauen auf Stufe {s.Level + 1} ({G.MoneyShort(Film.UpgradeCost())})", $"Expand to level {s.Level + 1} ({G.MoneyShort(Film.UpgradeCost())})"), () => Result(Film.Upgrade(), Loc.T("Studio ausgebaut.", "Studio expanded.")), 340, 30,
-                    Loc.T("Eine Produktion mehr gleichzeitig, mehr Reichweite, höhere Gemeinkosten.", "One more production at a time, more reach, higher overhead."));
+                    Loc.T("Zwei Produktionen mehr gleichzeitig, mehr Reichweite, höhere Gemeinkosten.", "Two more productions at a time, more reach, higher overhead."));
             }
 
             Universes(c);

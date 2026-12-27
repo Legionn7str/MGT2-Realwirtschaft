@@ -155,13 +155,13 @@ namespace Realwirtschaft.UI
             UiKit.KV(l, Loc.T("Investiert / Kinoeinnahmen gesamt", "Invested / box office total"), G.MoneyShort(s.Invested) + " / " + G.MoneyShort(F.BoxOfficeTotal), 200);
             UiKit.KV(l, Loc.T("Fixkosten im Monat", "Fixed costs a month"), G.MoneyShort(Film.Overhead() + Enumerable.Range(0, 3).Sum(Cinema.DeptMonthly) + Cinema.AnimHeadMonthly() + C.Boss.Salary / 12), 200);
             if (s.Level < Film.MaxLevel) UiKit.Button(l, Loc.T($"Ausbauen auf Stufe {s.Level + 1} ({G.MoneyShort(Film.UpgradeCost())})", $"Expand to level {s.Level + 1} ({G.MoneyShort(Film.UpgradeCost())})"), () => Result(Film.Upgrade(), Loc.T("Studio ausgebaut.", "Studio expanded.")), 340, 30,
-                Loc.T("Eine Produktion mehr gleichzeitig, mehr Reichweite, höhere Gemeinkosten.", "One more production at a time, more reach, higher overhead."));
+                Loc.T("Zwei Produktionen mehr gleichzeitig, mehr Reichweite, höhere Gemeinkosten.", "Two more productions at a time, more reach, higher overhead."));
             if (C.StrikeUntil >= G.Now) UiKit.Para(l, Tbl.Red(Loc.T($"{C.StrikeName} bis {G.DateOf(C.StrikeUntil)}", $"{C.StrikeName} until {G.DateOf(C.StrikeUntil)}")), 13);
 
             UiKit.Header(l, Loc.T("Abteilungen", "Departments"), "iconPersonal");
             string[] info =
             {
-                Loc.T("Zeichentrick, Stop-Motion, Anime und später Computeranimation im eigenen Haus: je Stufe ein eigener Projektplatz, 6 % günstiger, 6 % schneller, bessere Filme.", "Hand-drawn, stop motion, anime and later computer animation in-house: one project slot per level, 6% cheaper, 6% faster, better films."),
+                Loc.T("Zeichentrick, Stop-Motion, Anime und später Computeranimation im eigenen Haus: je Stufe zwei eigene Projektplätze, 6 % günstiger, 6 % schneller, bessere Filme.", "Hand-drawn, stop motion, anime and later computer animation in-house: two project slots per level, 6% cheaper, 6% faster, better films."),
                 Loc.T("Effekte für Action, Sci-Fi, Fantasy und Superhelden: je Stufe 5 % günstiger und bessere Kritiken. Ab 2019 mit moderner eigener Engine: virtuelle Kulissen.", "Effects for action, sci-fi, fantasy and superheroes: 5% cheaper and better reviews per level. From 2019 with a modern own engine: virtual sets."),
                 Loc.T("Eigener Verleih: je Stufe 5 % mehr Zuschauer, 1,5 Punkte mehr Anteil an der Kinokasse und mehr Geld aus der Bibliothek.", "Own distribution: 5% more viewers, 1.5 points more of the box office and more library income per level."),
             };
@@ -176,7 +176,7 @@ namespace Realwirtschaft.UI
             }
             if (C.Anim > 0)
             {
-                UiKit.KV(l, Loc.T("Animation: Projekte / Erfahrung", "Animation: projects / experience"), $"{Cinema.AnimRunning}/{C.Anim} · {C.AnimXp:0} / 100", 240);
+                UiKit.KV(l, Loc.T("Animation: Projekte / Erfahrung", "Animation: projects / experience"), $"{Cinema.AnimRunning}/{Cinema.AnimSlots} · {C.AnimXp:0} / 100", 240);
                 var row = UiKit.HBox(l, 30, 8);
                 UiKit.Label(row, Loc.T("Leitung", "Head"), 14, 240);
                 UiKit.Label(row, C.AnimHead >= 0 ? "<b>" + Film.TalName(C.AnimHead) + "</b> " + Tbl.Gray(G.MoneyShort(Cinema.AnimHeadMonthly()) + Loc.T("/Monat", "/month")) : Tbl.Gray(Loc.T("niemand", "nobody")), 13, 220);

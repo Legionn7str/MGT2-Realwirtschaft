@@ -528,7 +528,7 @@ namespace Realwirtschaft
         // ===================================================================== Kosten
         public static bool Animated(FilmPackage p) => p.Format == 1 || p.Format == 3;
         /// <summary>Animationsprojekte laufen in der eigenen Abteilung, solange dort ein Platz frei ist.</summary>
-        public static bool InAnimDept(FilmPackage p) => Animated(p) && C.Anim > 0 && AnimRunning + PartsOf(p) <= C.Anim;
+        public static bool InAnimDept(FilmPackage p) => Animated(p) && C.Anim > 0 && AnimRunning + PartsOf(p) <= AnimSlots;
         public static int AnimRunning => Adaptations.All.Count(a => a.Own && a.Status == 1 && a.Dept && !Waits(a));
         static bool UsesVfx(int genre) => genre <= 4 || genre == 13;
 
@@ -713,7 +713,7 @@ namespace Realwirtschaft
             to.CoName = from.CoName; to.CoShare = from.CoShare; to.CoReach = from.CoReach;
             if (from.Cast != null) to.Cast = from.Cast.Where(c => Film.Tal(c.Id) != null && (c.Kind > 0 || Film.Free(Film.Tal(c.Id)))).Select(c => new CastSlot { Id = c.Id, Kind = c.Kind, Fee = FeeOf(c.Id, c.Kind, from.Format == 3) }).ToList();
             if (to.Star < 0 && to.Cast.Any(c => c.Kind == 0)) to.Star = to.Cast.First(c => c.Kind == 0).Id;
-            to.Dept = from.Dept && AnimRunning < C.Anim;
+            to.Dept = from.Dept && AnimRunning < AnimSlots;
             if (from.Genre >= 0) to.ReleaseWeek = G.Now + (from.Format == 3 ? UnityEngine.Random.Range(40, 56) : UnityEngine.Random.Range(44, 64));
         }
 

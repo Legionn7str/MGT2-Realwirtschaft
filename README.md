@@ -441,7 +441,7 @@ Eigener Reiter **Film & Serien** in der unteren Leiste (seit 1.18.1). Oben steht
 - **Freizeitparks** (ab 2010): Nach einem großen Hit bieten Parkbetreiber einen eigenen Bereich an – Einmalzahlung und ab der Eröffnung drei Jahre später zehn Jahre lang jährliche Lizenzen, je nach Stärke der Marke.
 
 **Eigenes Filmstudio** (ab 1985)
-- **Gründen** oder ein bestehendes Studio **kaufen** (zum Beispiel Carolco, Miramax, New Line, Legendary, Blumhouse, A24 – jeweils in ihrer Zeit). Sechs Ausbaustufen (bis 1.17 drei) = bis zu sechs Produktionen gleichzeitig; Ruf und Gemeinkosten. Seit 1.18 hat das Studio ein eigenes Fenster mit vielen neuen Möglichkeiten, siehe Abschnitt 63.
+- **Gründen** oder ein bestehendes Studio **kaufen** (zum Beispiel Carolco, Miramax, New Line, Legendary, Blumhouse, A24 – jeweils in ihrer Zeit). Sechs Ausbaustufen mit je zwei Produktionsplätzen (bis 1.20.0 einer) = bis zu zwölf Produktionen gleichzeitig; Ruf und Gemeinkosten. Seit 1.18 hat das Studio ein eigenes Fenster mit vielen neuen Möglichkeiten, siehe Abschnitt 63.
 - **Eigenproduktion**: Budget (klein bis Blockbuster), Team, Werktreue und Ton wählst du selbst. Du zahlst Gagen und Budget (30 % sofort, 40 % zur Halbzeit, 30 % zum Start, Kinofilme dazu Werbung) und bekommst rund die Hälfte der Kinoeinnahmen und einen Teil der Verwertung (40 % bis 2008, danach 55 %; bis 1.17 waren es 80 %). Eigene Serien verkaufst du zum Start an einen Streamingdienst oder Sender, weitere Staffeln entscheidest du selbst. In den **Streamingkriegen** 2019–2022 zahlen die Dienste besonders viel.
 - **Filmuniversen**: mehrere deiner Marken in einem Universum. Erfolge bauen Vorfreude auf, zu viele Teile in kurzer Zeit führen zu Ermüdung. **Crossover** zweier Marken bringen mehr Zuschauer und schieben beide Marken an.
 - **Fremde Marken**: Filmrechte an Marken anderer Firmen für acht Jahre kaufen und selbst verfilmen (3 % der Kinoeinnahmen an den Besitzer, Merch und Verkaufsschub gehören ihm).
@@ -659,7 +659,7 @@ Eigenes Fenster unter **Film & Serien → Eigenes Filmstudio** mit acht Reitern:
 
 **Studio, Chef und Abteilungen**
 - **Studiochef** aus Regie oder Produktion. Können hebt die Qualität aller Filme, Bekanntheit senkt Gagen. Er leitet nur, schlägt Filme vor oder dreht selbstständig in einem Jahresbudget; sechs Ausrichtungen von Blockbuster bis Autorenkino.
-- **Animationsabteilung** mit eigenen Projektplätzen und eigener Leitung (Zeichentrick, Stop-Motion, Anime, Computeranimation, Stilmix), **Effektstudio** und **Verleih**, jeweils drei Stufen. Freie Animatoren und Effektleute verdienen mit Aufträgen anderer Studios.
+- **Animationsabteilung** mit eigenen Projektplätzen (zwei je Stufe, also bis zu sechs) und eigener Leitung (Zeichentrick, Stop-Motion, Anime, Computeranimation, Stilmix), **Effektstudio** und **Verleih**, jeweils drei Stufen. Freie Animatoren und Effektleute verdienen mit Aufträgen anderer Studios.
 - **Verträge über mehrere Filme**: 22 % günstiger, die Gage bleibt eingefroren.
 - **Talente**: rund 1.800 echte Leute, davon gut 1.000 aus dem Schauspiel, dazu Filmmusik und Produktion. **Ab 2026 altert niemand mehr**, Bekanntheit und Können bleiben auf dem Stand; jedes Jahr kommen ein paar erfundene Entdeckungen dazu. Neue Leute aus einem Mod-Update sind seit 1.18.5 sofort da, nicht erst im nächsten Januar. Nebenrollen, Gastauftritte, Musik und Produktion sind nicht mehr bis zum Kinostart gebunden.
 
