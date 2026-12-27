@@ -30,6 +30,7 @@ namespace Realwirtschaft
         static readonly HashSet<string> Best = new HashSet<string>
         {
             "Christopher Nolan", "Robert Pattinson", "Pedro Pascal", "Hunter Schafer", "Travis Fimmel", "Viggo Mortensen", "Tom Holland", "Zendaya", "Christian Bale",
+            "Ryan Gosling", "Ryan Reynolds", "Elijah Wood", "Ian McKellen", "Orlando Bloom", "Keanu Reeves",   // seit 1.19.7
         };
         public const string AllTags = "ASCDTHRMFWV";
         public static bool IsTop(string key) => !string.IsNullOrEmpty(key) && Best.Contains(key);
