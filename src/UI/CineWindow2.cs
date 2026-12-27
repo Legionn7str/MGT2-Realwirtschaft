@@ -22,6 +22,7 @@ namespace Realwirtschaft.UI
             }
             UiKit.Scroll(body, out var c, 4);
             var prod = M.Adaptations.Where(a => a.Own && a.Status == 1).OrderBy(a => a.ReleaseWeek).ToList();
+            PlanGrid(c, prod);
             UiKit.Header(c, Loc.T($"In Arbeit ({prod.Count})", $"In the works ({prod.Count})"), "iconMoCap1");
             if (prod.Count == 0) UiKit.NoEntry(c, Loc.T("Gerade dreht niemand. Plane im Reiter „Neuer Film“ den nächsten Hit.", "Nobody is shooting. Plan the next hit in the \"New film\" tab."));
             foreach (var a in prod)

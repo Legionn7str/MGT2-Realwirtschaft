@@ -198,9 +198,30 @@ namespace Realwirtschaft.UI
 
         protected void ProjectActions(Transform act, Adaptation a) { DateAction(act, a); CampaignAction(act, a); TieInAction(act, a); }
 
+        protected static string Cut(string s, int n) => s.Length <= n ? s : s.Substring(0, n - 1).TrimEnd() + "…";
+
+        /// <summary>Was für oder gegen einen Starttermin spricht: Jahreszeit, eigene Filme zur selben Zeit, angekündigte Konkurrenz.</summary>
+        protected static string StartNote(int week, bool film, int except)
+        {
+            if (!film) return "";
+            double s = (Adaptations.ReleaseSeason(week) - 1) * 100; string t = s > 1 ? " · " + Tbl.Green(Loc.T($"+{s:0} % Zuschauer", $"+{s:0}% viewers")) : s < -1 ? " · " + Tbl.Red(Loc.T($"−{-s:0} % Zuschauer", $"−{-s:0}% viewers")) : "";
+            var own = Cinema.OwnStarts(week - 1, week + 1, except).FirstOrDefault(); if (own != null) return t + " · " + Tbl.Red(Loc.T("neben ", "next to ") + Cut(Cinema.ShortTitle(own), 20));
+            double comp = Film.CompetitionAt(week, except); return t + (comp > 0 ? Loc.T(" · Konkurrenz ", " · competition ") + G.MoneyShort(comp) : "");
+        }
+
         protected void DateAction(Transform act, Adaptation a)
         {
-            if (Adaptations.CanReschedule(a))
+            if (Adaptations.CanReschedule(a) && a.Own && Cinema.Ext)
+            {
+                int first = Cinema.EarliestStart(a) / 4, cur = a.ReleaseWeek / 4;
+                var months = Enumerable.Range(Math.Min(first, cur), Math.Max(1, Math.Max(first, cur) + 24 - Math.Min(first, cur))).ToList();
+                UiKit.Dropdown(act, months.Select(m =>
+                {
+                    int w = Cinema.StartIn(a, m); double cost = Adaptations.ShiftCost(a, w);
+                    return (m == cur ? Loc.T("Start ", "Release ") : "") + G.MonthYear(w) + (cost > 0 ? $" ({G.MoneyShort(cost)})" : "") + StartNote(w, Adaptations.IsFilm(a), a.Id);
+                }).ToList(), months.IndexOf(cur), v => { if (months[v] != cur) Result(Adaptations.MoveTo(a, months[v]), Loc.T("Starttermin geändert.", "Release changed.")); }, 430);
+            }
+            else if (Adaptations.CanReschedule(a))
             {
                 var opts = new List<string> { Loc.T("Starttermin ändern …", "Move release …") };
                 int[] modes = { 1, 2, 3 };

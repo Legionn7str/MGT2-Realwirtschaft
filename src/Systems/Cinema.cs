@@ -544,7 +544,7 @@ namespace Realwirtschaft
             }
             if (p.Premium) b *= 1.05;
             if (p.Dub) b *= 1.02;
-            b *= CostShare(PartsOf(p));
+            b *= CostShare(PartsOf(p)) * TimeCost(p);
             return Math.Round(b / 1e4) * 1e4;
         }
 
@@ -607,8 +607,8 @@ namespace Realwirtschaft
             if (Animated(p)) w = (int)(w * (1 - 0.06 * C.Anim));
             return w;
         }
-        /// <summary>Mittlere Dauer eines Kinofilms, für Termine in der Planung.</summary>
-        static int MidWeeks(FilmPackage p) => p.Format == 1 ? (int)((110 + p.Level * 8) * (1 - 0.06 * C.Anim)) : 60 + p.Level * 16;
+        /// <summary>Übliche Dauer, für Termine in der Planung.</summary>
+        static int MidWeeks(FilmPackage p) => p.Format == 1 ? (int)((110 + p.Level * 8) * (1 - 0.06 * C.Anim)) : p.Format == 3 ? (int)(54 * (1 - 0.06 * C.Anim)) : p.Format == 2 ? 60 : 60 + p.Level * 16;
 
         static Adaptation Make(FilmPackage p)
         {
@@ -625,7 +625,8 @@ namespace Realwirtschaft
             a.Genre = p.Genre < 0 ? DefaultGenre(p) : p.Genre; a.ScriptId = p.ScriptId;
             a.PropKey = prop?.Key ?? ""; a.Royalty = prop != null && !PublicDomain(prop) && RightOf(prop.Key)?.Forever != true ? prop.Royalty : 0;
             a.Script = sp?.Quality ?? 50; a.BudgetLevel = p.Level; a.Budget = Budget(p);
-            int n = PartsOf(p); if (n > 1) { a.Parts = n; a.Part = 1; a.Plan = true; a.SetName = a.Title; a.Thrift = CostShare(n); }
+            int n = PartsOf(p); if (n > 1) { a.Parts = n; a.Part = 1; a.Plan = true; a.SetName = a.Title; }
+            a.Thrift = CostShare(n) * TimeCost(p); Window(a, Schedule(p)[0]);
             a.Fidelity = p.Fidelity; a.Tone = p.Tone; a.UniverseId = p.Src == 0 ? p.UniverseId : br != null ? UniverseOfBrand(br.Id)?.Id ?? -1 : -1; a.IpGameId2 = p.Src == 0 ? p.Ip2 : -1;
             a.Director = p.Director; a.Writer = p.Writer; a.Composer = p.Composer; a.Producer = p.Producer;
             bool voice = Animated(p);
@@ -636,6 +637,9 @@ namespace Realwirtschaft
             a.Dept = InAnimDept(p);
             return a;
         }
+
+        /// <summary>Zeitfenster der Planung auf den Film übertragen.</summary>
+        static void Window(Adaptation a, StartSlot s) { a.PlanWeek = s.Fixed ? s.Week : -1; a.Pace = s.Pace; a.Slack = s.Slack; a.Usual = s.Fixed ? s.Usual : 0; }
 
         public static string Check(FilmPackage p)
         {
@@ -679,7 +683,7 @@ namespace Realwirtschaft
         {
             string e = Check(p); if (e != null) return e;
             var sp = p.Src == 1 ? Script(p.ScriptId) : null;
-            int n = PartsOf(p), weeks = 0; double fees = Fees(p) / n;
+            int n = PartsOf(p), weeks = 0; double fees = Fees(p) / n; var plan = Schedule(p);
             var films = Enumerable.Range(0, n).Select(_ => Make(p)).ToList(); var a = films[0];   // erst alle anlegen: freie Plätze zählen für die ganze Reihe
             if (sp != null) { if (!sp.Owned) { string be = BuyScript(sp); if (be != null) return be; } sp.Used = true; }
             foreach (int id in Film.PeopleOf(a)) { var d = DealOf(id); if (d != null) d.Used = Math.Min(d.Films, d.Used + n); }
@@ -688,12 +692,17 @@ namespace Realwirtschaft
             for (int i = 0; i < n; i++)
             {
                 var x = films[i]; x.Id = M.NextId++;
-                if (i == 0) { weeks = Weeks(p); x.ReleaseWeek = G.Now + weeks + MoreShoot * (n - 1); }
-                else { x.PartOf = a.Id; x.ReleaseWeek = films[i - 1].ReleaseWeek + PartGap; }
-                if (n > 1) { x.Part = i + 1; x.Title = PartTitle(p, x.SetName, i + 1); x.ShootEnd = G.Now + (int)(weeks * ShootShare) + MoreShoot * (n - 1); }
+                Window(x, plan[i]);
+                if (i == 0)
+                {
+                    weeks = Weeks(p); if (plan.Any(s => s.Fixed)) weeks = plan[0].Fixed ? MidWeeks(p) : Math.Min(weeks, MidWeeks(p));      // feste Termine dahinter sollen halten
+                    x.ReleaseWeek = plan[0].Fixed ? plan[0].Week : G.Now + weeks + MoreShoot * (n - 1);
+                }
+                else { x.PartOf = a.Id; x.ReleaseWeek = plan[i].Fixed ? plan[i].Week : films[i - 1].ReleaseWeek + PartGap; }
+                if (n > 1) { x.Part = i + 1; x.Title = PartTitle(p, x.SetName, i + 1); x.ShootEnd = G.Now + ShootWeeks(weeks, n, plan[0].Pace); }
                 Adaptations.OwnCost(x, fees, "film.talent");
                 Adaptations.OwnCost(x, x.Budget * 0.3, "film.budget");
-                M.Adaptations.Add(x); Film.Bind(x);
+                M.Adaptations.Add(x); Film.Bind(x); if (i == 0) PlanTight(x);
                 x.Log.Add(G.MonthYear(G.Now) + ": " + Loc.T($"Produktion gestartet ({Adaptations.LevelName(x.BudgetLevel)}, Budget {G.MoneyShort(x.Budget)}{coTxt}), Start geplant {G.MonthYear(x.ReleaseWeek)}", $"production started ({Adaptations.LevelName(x.BudgetLevel)}, budget {G.MoneyShort(x.Budget)}{coTxt}), release planned {G.MonthYear(x.ReleaseWeek)}"));
                 if (n > 1) x.Log.Add(G.MonthYear(G.Now) + ": " + Loc.T($"Alle {n} Teile werden am Stück gedreht, etwa bis {G.MonthYear(x.ShootEnd)}", $"all {n} parts are shot back to back, until about {G.MonthYear(x.ShootEnd)}"));
                 x.Log.Add(G.MonthYear(G.Now) + ": " + Adaptations.TeamLine(x));
@@ -770,6 +779,7 @@ namespace Realwirtschaft
             if (a.Genre < 0) return BossQ(a, t);
             bool anim = a.Format == 1 || a.Format == 3;
             double q = a.Original ? 0 : Part.Add(t, "base", -10);   // Spielmarken: der alte Fluch bleibt, bis die Zeiten besser werden
+            q += TimePart(a, t, 1);
             if (a.Cast.Count > 0)
             {
                 double w = 0, s = 0;
@@ -817,7 +827,7 @@ namespace Realwirtschaft
             r += Part.Add(t, "chem", Chemistry(a));
             var b = Brand(a.BrandId);
             if (b != null && b.Entries > 0 && (a.Src != 1 || a.Part > 1)) { bool back = Returning(a, b) >= 0.5; r += Part.Add(t, "return", back ? 4 : b.Stars.Count > 0 ? -5 : 0, back ? Loc.T("ist wieder dabei", "is back") : Loc.T("wurde umbesetzt", "was recast")); }
-            r += Trust(a, t);
+            r += Trust(a, t) + TimePart(a, t, 0.5);
             if (a.TeamUp != null && a.TeamUp.Count > 0) r += Part.Add(t, "team", 2);
             var m = Film.Tal(a.Composer); if (m != null) r += Part.Add(t, "music", (m.Fame - 50) * 0.03, Loc.T($"{m.Name}: bekannt {m.Fame:0}", $"{m.Name}: fame {m.Fame:0}"));
             return r;

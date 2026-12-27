@@ -87,7 +87,7 @@ namespace Realwirtschaft
         public static string PhaseName(Adaptation a) => Waits(a) ? Loc.T("Wartet auf Schnitt", "Waiting for edit") : PhaseName(Progress(a));
 
         /// <summary>So viele Wochen braucht ein Teil mindestens zwischen dem Start des vorigen und seinem eigenen.</summary>
-        static int MinCut(Adaptation a) => a.Format == 1 ? 42 : 36;
+        static int MinCut(int format) => format == 1 ? 42 : 36;
 
         /// <summary>Der gemeinsame Dreh ist vorbei und der vorige Teil im Kino: Schnitt beginnen.</summary>
         public static void SetWeek(Adaptation a)
@@ -95,7 +95,8 @@ namespace Realwirtschaft
             if (a.ShootEnd < 0 || a.CutWeek >= 0 || G.Now < a.ShootEnd) return;
             var prev = PrevPart(a); if (prev != null && prev.Status == 1) return;
             a.CutWeek = G.Now;
-            if (a.Part > 1 && a.ReleaseWeek < G.Now + MinCut(a)) { a.ReleaseWeek = G.Now + MinCut(a); Push(a); Film.Bind(a); }
+            if (a.Part > 1 && a.ReleaseWeek < G.Now + MinCut(a.Format)) { a.ReleaseWeek = G.Now + MinCut(a.Format); Push(a); Film.Bind(a); }
+            if (a.Part > 1 && a.PlanWeek >= 0) { a.Usual = PartGap; a.Pace = (a.ReleaseWeek - G.Now) / (double)PartGap; a.Slack = Math.Max(0, a.ReleaseWeek - G.Now - PartGap); PlanTight(a); }
             PlanCut(a);
             string when = G.MonthYear(a.ReleaseWeek);
             if (prev == null || prev.Status != 2)
@@ -129,12 +130,13 @@ namespace Realwirtschaft
             if (Shoots(a))
             {
                 var l = SetOf(a).Where(x => x.Status == 1 && x.ShootEnd >= 0).ToList();
-                foreach (var x in l) x.ShootEnd += weeks;
-                l[0].ReleaseWeek += weeks; Push(l[0]);
+                int late = Slip(l[0], weeks);
+                foreach (var x in l) x.ShootEnd += late;
+                Push(l[0]);
                 foreach (var x in l) Film.Bind(x);
                 return;
             }
-            a.ReleaseWeek += weeks; Push(a); Film.Bind(a);
+            Slip(a, weeks); Push(a); Film.Bind(a);
         }
 
         static void Push(Adaptation a)
@@ -142,7 +144,7 @@ namespace Realwirtschaft
             int r = a.ReleaseWeek;
             foreach (var x in NextParts(a))
             {
-                if (x.ReleaseWeek < r + MinCut(x)) { x.ReleaseWeek = r + MinCut(x); Film.Bind(x); x.Log.Add(G.MonthYear(G.Now) + ": " + Loc.T($"rückt nach, neuer Start {G.MonthYear(x.ReleaseWeek)}", $"moves back, new release {G.MonthYear(x.ReleaseWeek)}")); }
+                if (x.ReleaseWeek < r + MinCut(x.Format)) { x.ReleaseWeek = r + MinCut(x.Format); Film.Bind(x); x.Log.Add(G.MonthYear(G.Now) + ": " + Loc.T($"rückt nach, neuer Start {G.MonthYear(x.ReleaseWeek)}", $"moves back, new release {G.MonthYear(x.ReleaseWeek)}")); }
                 r = x.ReleaseWeek;
             }
         }
@@ -150,25 +152,16 @@ namespace Realwirtschaft
         /// <summary>Startwoche, wenn sich die Arbeit um so viele Wochen verzögert (gleiche Regel wie <see cref="Delay"/>, ohne etwas zu ändern).</summary>
         public static int ReleaseAfter(Adaptation a, int weeks)
         {
-            if (weeks == 0 || !Shoots(a)) return a.ReleaseWeek + weeks;
+            if (weeks <= 0 || !Shoots(a)) return SlipTo(a, weeks);
             int r = -1;
-            foreach (var x in SetOf(a).Where(x => x.Status == 1 && x.ShootEnd >= 0)) { r = r < 0 ? x.ReleaseWeek + weeks : Math.Max(x.ReleaseWeek, r + MinCut(x)); if (x.Id == a.Id) return r; }
+            foreach (var x in SetOf(a).Where(x => x.Status == 1 && x.ShootEnd >= 0)) { r = r < 0 ? SlipTo(x, weeks) : Math.Max(x.ReleaseWeek, r + MinCut(x.Format)); if (x.Id == a.Id) return r; }
             return a.ReleaseWeek + weeks;
         }
 
-        /// <summary>Neuer Starttermin von Hand: Die übrigen Teile behalten ihren Abstand.</summary>
-        public static void ShiftNext(Adaptation a, int weeks)
-        {
-            foreach (var x in NextParts(a)) { x.ReleaseWeek += weeks; Film.Bind(x); x.Log.Add(G.MonthYear(G.Now) + ": " + Loc.T($"rückt mit, neuer Start {G.MonthYear(x.ReleaseWeek)}", $"moves along, new release {G.MonthYear(x.ReleaseWeek)}")); }
-        }
-
-        /// <summary>Grobe Termine für die Planung: Drehschluss und der Start jedes Teils.</summary>
-        public static List<int> SetDates(FilmPackage p)
-        {
-            int n = PartsOf(p), w = MidWeeks(p), shoot = (int)(w * ShootShare); var l = new List<int> { G.Now + shoot + MoreShoot * (n - 1) };
-            for (int i = 0; i < n; i++) l.Add(l[0] + w - shoot + PartGap * i);
-            return l;
-        }
+        /// <summary>Wochen gemeinsamer Dreh, wenn die Arbeit am ersten Teil so viele Wochen dauert und das Tempo so ist.</summary>
+        static int ShootWeeks(int work, int parts, double pace) => (int)(((int)(work * ShootShare) + MoreShoot * (parts - 1)) * pace);
+        /// <summary>Drehschluss in der Planung.</summary>
+        public static int ShootUntil(FilmPackage p) => G.Now + ShootWeeks(MidWeeks(p), PartsOf(p), Schedule(p)[0].Pace);
 
         /// <summary>Warum gerade kein Platz ist, und ab wann es ginge.</summary>
         static string NoRoom(int need)

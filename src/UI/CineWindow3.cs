@@ -48,6 +48,7 @@ namespace Realwirtschaft.UI
                 case "fanlove": return Loc.T("Respekt vor der Vorlage", "Respect for the source");
                 case "return": return Loc.T("Stammbesetzung", "Regular cast");
                 case "team": return Loc.T("Teamfilm", "Team film");
+                case "time": return Loc.T("Zeitfenster", "Time window");
                 case "plan": return Loc.T("Vertrauen in die Reihe", "Faith in the series");
                 case "mkt": return Loc.T("Kinowerbung", "Film marketing");
                 case "style": return Loc.T("Animationsstil", "Animation style");
@@ -70,6 +71,7 @@ namespace Realwirtschaft.UI
                 case "cap": return aud ? Loc.T("Ab 74 zählt jeder weitere Punkt nur noch gut halb.", "Above 74 each further point counts for just over half.") : Loc.T("Ab 64 zählt jeder weitere Punkt nur noch zu etwa zwei Dritteln: Von gut zu herausragend ist es ein weiter Weg.", "Above 64 each further point counts for about two thirds: from good to outstanding is a long way.");
                 case "form": return Loc.T("Was nach Drehwochen und Testvorführungen vom fertigen Film schon zu sehen ist.", "What can already be seen of the finished film after weeks of shooting and test screenings.");
                 case "size": return Loc.T("Mehr Geld heißt mehr Zeit und bessere Technik: +1,5 je Größenstufe.", "More money means more time and better technology: +1.5 per size step.");
+                case "time": return Loc.T("Mehr Zeit als üblich bringt höchstens 2,5 Punkte bei der Kritik, Hetze kostet bis zu 5,5.", "More time than usual brings at most 2.5 points with critics, haste costs up to 5.5.");
                 case "plan": return Loc.T("Wer mehrere Filme am Stück dreht, zeigt den Fans von Anfang an einen Plan. Nach jedem Start zählt, wie der letzte Teil ankam.", "Shooting several films back to back shows fans a plan from the start. After each release, what counts is how the last part was received.");
                 case "boss": return Loc.T("Ein guter Studiochef hebt alle Filme um bis zu 3,6 Punkte.", "A good studio head lifts all films by up to 3.6 points.");
                 default: return null;
@@ -279,10 +281,10 @@ namespace Realwirtschaft.UI
             void TweakRow(Cinema.Tweak t, string block, bool done, Func<string> act)
             {
                 var row = UiKit.HBox(r, 46, 8);
-                string eff = "";
+                string eff = ""; int shift = 0;
                 if (block == null)
                 {
-                    var e = Cinema.TweakEffect(a, t, f);
+                    var e = Cinema.TweakEffect(a, t, f); shift = e.Weeks;
                     var li = new List<string>();
                     if (Math.Abs(e.Q) >= 0.05) li.Add(Loc.T("Kritik ", "critics ") + G.Colored(Pts(e.Q), e.Q));
                     if (Math.Abs(e.A) >= 0.05) li.Add(Loc.T("Publikum ", "audience ") + G.Colored(Pts(e.A), e.A));
@@ -291,7 +293,7 @@ namespace Realwirtschaft.UI
                     eff = string.Join(" · ", li);
                 }
                 UiKit.Label(row, (done ? Tbl.Green("✓ " + t.Name) : block != null ? Tbl.Gray(t.Name) : "<b>" + t.Name + "</b>") + "\n" + (block != null ? Tbl.Gray(block) : eff), 12, -1);
-                if (block == null) UiKit.Button(row, G.MoneyShort(t.Cost * (1 - a.CoShare)), () => Result(act(), Loc.T("Erledigt.", "Done.")), 110, 30, t.Info + (t.Weeks > 0 ? Loc.T($" Der Start verschiebt sich um {t.Weeks} Wochen, das kann mehr oder weniger Zuschauer bringen.", $" The release moves by {t.Weeks} weeks, which can bring more or fewer viewers.") : ""));
+                if (block == null) UiKit.Button(row, G.MoneyShort(t.Cost * (1 - a.CoShare)), () => Result(act(), Loc.T("Erledigt.", "Done.")), 110, 30, t.Info + (shift > 0 ? Loc.T($" Der Start verschiebt sich um {shift} Wochen, das kann mehr oder weniger Zuschauer bringen.", $" The release moves by {shift} weeks, which can bring more or fewer viewers.") : t.Weeks > 0 ? Loc.T(" Der Start bleibt, das Zeitfenster hat genug Luft.", " The release stays, the time window has enough slack.") : ""));
                 else UiKit.Tooltip(row.gameObject, t.Info);
             }
             foreach (var t in Cinema.Tweaks(a))
@@ -336,6 +338,7 @@ namespace Realwirtschaft.UI
                 double comp = Film.CompetitionAt(a.ReleaseWeek, a.Id);
                 UiKit.Para(r, comp > 0 ? Loc.T($"In deiner Startwoche laufen Filme mit etwa {G.MoneyShort(comp)} an. Das kostet dich Zuschauer.", $"Films worth about {G.MoneyShort(comp)} open in your release week. That costs you viewers.") : Loc.T("In deiner Startwoche ist keine Konkurrenz angekündigt.", "No competition is announced for your release week."), 12);
             }
+            WindowState(r, a);
             DateAction(UiKit.HBox(r, 32, 8), a);
             if (Cinema.CanMarket(a))
                 DropRow(r, Loc.T("Kinowerbung", "Film marketing"), Enumerable.Range(0, 5).Select(i =>

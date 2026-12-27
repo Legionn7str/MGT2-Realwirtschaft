@@ -70,6 +70,7 @@ namespace Realwirtschaft
         public bool Premium, Dub = true;
         public int Parts = 1;               // so viele Filme am Stück (seit 1.20, nur Kino)
         public List<string> Subs = new List<string>();   // Untertitel der Teile, leer = „Teil 1“
+        public List<int> Dates = new List<int>();        // Zeitfenster: Startmonat je Film als Woche / 4, 0 = ohne Vorgabe (seit 1.21)
         public string CoName = "";
         public double CoShare;
         public int PrevId = -1;             // Fortsetzung: Vorgänger, von dem Besetzung und Team stammen (seit 1.19.2)
@@ -78,7 +79,7 @@ namespace Realwirtschaft
         public FilmPackage Copy()
         {
             var c = (FilmPackage)MemberwiseClone();
-            c.TeamUp = new List<int>(TeamUp); c.Subs = new List<string>(Subs); c.Out = new List<int>(Out); c.Cast = Cast.ConvertAll(x => new CastSlot { Id = x.Id, Kind = x.Kind, Fee = x.Fee });
+            c.TeamUp = new List<int>(TeamUp); c.Subs = new List<string>(Subs); c.Dates = new List<int>(Dates); c.Out = new List<int>(Out); c.Cast = Cast.ConvertAll(x => new CastSlot { Id = x.Id, Kind = x.Kind, Fee = x.Fee });
             return c;
         }
     }

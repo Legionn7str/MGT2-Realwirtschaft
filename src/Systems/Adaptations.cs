@@ -448,11 +448,24 @@ Netflix Animation|3|2017|0|0.65|1.0
         public static string Reschedule(Adaptation a, int mode)
         {
             if (!CanReschedule(a)) return Loc.T("Den Starttermin kannst du nur mit Mitsprache oder bei Eigenproduktionen ändern, und nicht mehr in den letzten vier Wochen.", "You can only move the date with a say or for own productions, and not in the last four weeks.");
-            int w = ShiftTarget(a, mode);
+            return Move(a, ShiftTarget(a, mode));
+        }
+
+        /// <summary>Eigenen Film in einen bestimmten Monat legen (Woche / 4).</summary>
+        public static string MoveTo(Adaptation a, int month)
+        {
+            if (!CanReschedule(a) || !a.Own) return Loc.T("In den letzten vier Wochen geht das nicht mehr.", "Not possible in the last four weeks.");
+            int w = Cinema.StartIn(a, month);
+            return w < Cinema.EarliestStart(a) && w != a.ReleaseWeek ? Loc.T("So schnell wird der Film nicht fertig.", "The film won't be ready that soon.") : Move(a, w);
+        }
+
+        static string Move(Adaptation a, int w)
+        {
+            if (w == a.ReleaseWeek) return null;
             double c = ShiftCost(a, w);
             if (c > 0) { if (!Film.Afford(c)) return Loc.T($"Nicht genug Geld ({G.MoneyShort(c)}).", $"Not enough money ({G.MoneyShort(c)})."); OwnCost(a, c, "film.budget"); }
             int moved = w - a.ReleaseWeek; a.ReleaseWeek = w;
-            Film.Bind(a); Cinema.ShiftNext(a, moved);
+            Film.Bind(a); if (a.Own) Cinema.Moved(a, moved);
             a.Log.Add(G.MonthYear(G.Now) + ": " + Loc.T($"Start verschoben auf {G.MonthYear(w)}", $"release moved to {G.MonthYear(w)}"));
             return null;
         }

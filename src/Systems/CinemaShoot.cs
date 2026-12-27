@@ -29,6 +29,7 @@ namespace Realwirtschaft
         {
             if (!On || Waits(a)) return;
             if (a.EventWeeks.Count == 0) PlanEvents(a);
+            if (a.TightWeek > 0 && a.TightWeek <= G.Now && !State.S.Decisions.Any(d => d.Type == "film_shoot")) { Tight(a); return; }
             int due = a.EventWeeks.FindIndex(w => w > 0 && w <= G.Now);
             if (due < 0) return;
             if (State.S.Decisions.Any(d => d.Type == "film_shoot")) return;    // eins nach dem anderen
@@ -41,11 +42,17 @@ namespace Realwirtschaft
                 var e = Build(a, id); if (e == null) continue;
                 a.EventsDone.Add(id);
                 if (id == 5) TestScreening(a, true);      // das Ergebnis steht danach auch in der Projektansicht
-                if (C.Boss.SetAuto && BossT() != null) { BossDecides(a, id, e); return; }
-                var d = Decisions.Push("film_shoot", a.Title + ": " + e.Title, e.Text, e.Opts.Select(o => o.Text + (o.Cost > 0 ? $" ({G.MoneyShort(o.Cost * (1 - a.CoShare))})" : o.Cost < 0 ? $" (+{G.MoneyShort(-o.Cost * (1 - a.CoShare))})" : "")).ToArray());
-                if (d != null) { d.A = a.Id; d.B = id; d.ExpireWeek = G.Now + 6; }
+                Raise(a, id, e);
                 return;
             }
+        }
+
+        /// <summary>Dem Spieler vorlegen, oder der Studiochef entscheidet.</summary>
+        static void Raise(Adaptation a, int id, Ev e)
+        {
+            if (C.Boss.SetAuto && BossT() != null) { BossDecides(a, id, e); return; }
+            var d = Decisions.Push("film_shoot", a.Title + ": " + e.Title, e.Text, e.Opts.Select(o => o.Text + (o.Cost > 0 ? $" ({G.MoneyShort(o.Cost * (1 - a.CoShare))})" : o.Cost < 0 ? $" (+{G.MoneyShort(-o.Cost * (1 - a.CoShare))})" : "")).ToArray());
+            if (d != null) { d.A = a.Id; d.B = id; d.ExpireWeek = G.Now + 6; }
         }
 
         static void BossDecides(Adaptation a, int id, Ev e)
@@ -220,6 +227,16 @@ namespace Realwirtschaft
                     O("Neu aufnehmen", "Re-record", b * 0.012, 1, () => a.QAdj += 1.8);
                     O("Passt schon", "Good enough", 0, 0, () => a.QAdj -= 0.5);
                     return e;
+                case 18:  // Das Zeitfenster ist in Gefahr (nur über Tight)
+                {
+                    int late = ReleaseAfter(a, a.TightBy); if (late <= a.ReleaseWeek) return null;
+                    e.Title = Loc.T("Der Zeitplan wackelt", "Behind schedule");
+                    e.Text = Loc.T($"Die Crew liegt {a.TightBy} Wochen zurück. So wird der Film nicht bis {G.MonthYear(a.ReleaseWeek)} fertig.", $"The crew is {a.TightBy} weeks behind. The film won't be ready by {G.MonthYear(a.ReleaseWeek)} like this.");
+                    O("Überstunden, der Termin hält", "Overtime, keep the date", b * 0.05, 1, () => a.QAdj -= 1);
+                    O($"Mehr Zeit geben, neuer Start {G.MonthYear(late)}", $"Allow more time, new release {G.MonthYear(late)}", 0, 0.9, () => Delay(a, a.TightBy));
+                    O("Szenen vereinfachen, der Termin hält", "Simplify scenes, keep the date", 0, 0, () => { a.QAdj -= 3; a.AAdj -= 1; });
+                    return e;
+                }
                 default:  // Entdeckung
                 {
                     if (p < 0.2 || p > 0.6) return null;
@@ -255,7 +272,7 @@ namespace Realwirtschaft
         {
             var js = Newtonsoft.Json.JsonConvert.SerializeObject(a);
             var b = Newtonsoft.Json.JsonConvert.DeserializeObject<Adaptation>(js, new Newtonsoft.Json.JsonSerializerSettings { ObjectCreationHandling = Newtonsoft.Json.ObjectCreationHandling.Replace });
-            b.Id = M.NextId++; b.PartOf = a.Id; b.Title = a.Title + Loc.T(" – Teil 2", " – Part Two"); b.ReleaseWeek = a.ReleaseWeek + 48; b.Rolled = false; b.Spent = b.Income = 0; b.Budget *= 0.6; b.Halfway = true; b.TieInGameId = -1; b.Fest = ""; b.Screens = new List<TestScreen>(); b.Tweaks = new List<string>(); b.Fixes = new List<string>(); b.Softened = false;
+            b.Id = M.NextId++; b.PartOf = a.Id; b.Title = a.Title + Loc.T(" – Teil 2", " – Part Two"); b.ReleaseWeek = a.ReleaseWeek + 48; b.PlanWeek = b.TightWeek = -1; b.Slack = b.Usual = 0; b.Pace = 1; b.Rolled = false; b.Spent = b.Income = 0; b.Budget *= 0.6; b.Halfway = true; b.TieInGameId = -1; b.Fest = ""; b.Screens = new List<TestScreen>(); b.Tweaks = new List<string>(); b.Fixes = new List<string>(); b.Softened = false;
             b.EventWeeks = new List<int> { -1 }; b.ShootEnd = G.Now; b.Part = 2; b.Parts = 2; b.SetName = a.Title; b.Log = new List<string> { G.MonthYear(G.Now) + ": " + Loc.T($"Aus dem Rohschnitt von „{a.Title}“ entstanden", $"born from the rough cut of \"{a.Title}\"") };
             a.Part = 1; a.Parts = 2; a.SetName = a.Title; a.Title += Loc.T(" – Teil 1", " – Part One"); a.AAdj -= 1; a.Hype += 4;
             M.Adaptations.Add(b);
@@ -285,8 +302,8 @@ namespace Realwirtschaft
                     if (a.ShootEnd >= 0 && (a.Part > 1 || !Shoots(a))) continue;      // am Stück: Teil 1 verschiebt alle, Abgedrehtes trifft der Streik nicht mehr
                     double p = Progress(a); if (s.Who == 0 ? p > 0.25 : p > 0.6) continue;
                     int w = (int)((s.To - G.Now) * (s.Who == 0 ? 0.6 : 0.85));
-                    Delay(a, w); a.StrikeHit += w; hit++;
-                    a.Log.Add(G.MonthYear(G.Now) + ": " + C.StrikeName + Loc.T($" – {w} Wochen später", $" – {w} weeks later"));
+                    int was = a.ReleaseWeek; Delay(a, w); a.StrikeHit += w; hit++;
+                    a.Log.Add(G.MonthYear(G.Now) + ": " + C.StrikeName + " – " + LateText(a.ReleaseWeek - was));
                 }
                 foreach (var u in F.Upcoming.Where(x => !x.Real && x.ReleaseWeek > G.Now + 12)) u.ReleaseWeek += 10;
                 News.Add(Loc.T($"{C.StrikeName}: Hollywood steht still.{(s.Who == 0 ? " Neue Drehbücher gibt es bis dahin nicht." : " Es werden keine neuen Drehs begonnen.")}{(hit > 0 ? $" {hit} deiner Projekte verschieben sich." : "")}", $"{C.StrikeName}: Hollywood stands still.{(s.Who == 0 ? " No new scripts until it ends." : " No new shoots begin.")}{(hit > 0 ? $" {hit} of your projects are delayed." : "")}"), News.Own, G.PlayerId, true);

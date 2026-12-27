@@ -247,7 +247,7 @@ namespace Realwirtschaft.UI
         void SetSource(int src, int id = -1, string key = "", Adaptation prev = null)
         {
             var o = _p.PrevId >= 0 && _before != null ? _before : _p;
-            _p = new FilmPackage { Src = src, Level = o.Level, Mkt = o.Mkt, Format = src == 0 && G.Year < Adaptations.FormatFrom[o.Format] ? 0 : o.Format, Style = o.Style, Loc = o.Loc, China = o.China, Dub = o.Dub, Director = o.Director, Writer = o.Writer, Composer = o.Composer, Producer = o.Producer, Cast = o.Cast, Parts = o.Parts };
+            _p = new FilmPackage { Src = src, Level = o.Level, Mkt = o.Mkt, Format = src == 0 && G.Year < Adaptations.FormatFrom[o.Format] ? 0 : o.Format, Style = o.Style, Loc = o.Loc, China = o.China, Dub = o.Dub, Director = o.Director, Writer = o.Writer, Composer = o.Composer, Producer = o.Producer, Cast = o.Cast, Parts = o.Parts, Dates = o.Dates };
             if (o.PropKey == key && key != "") _p.Subs = o.Subs;
             if (src == 0) _p.IpId = id; else if (src == 1) _p.ScriptId = id; else if (src == 2) _p.PropKey = key; else _p.BrandId = id;
             var sp = Cinema.Script(_p.ScriptId); if (sp != null && sp.WriterId >= 0) _p.Writer = sp.WriterId;
@@ -359,8 +359,9 @@ namespace Realwirtschaft.UI
             if (_p.Format <= 1) PartRows(c);
             if (_p.Src != 1) DropRow(c, Loc.T("Genre", "Genre"), Enumerable.Range(0, Cinema.Genres.Length).Select(g => Cinema.GenreName(g) + PopText(g)).ToList(), _p.Genre, v => { _p.Genre = v; _p.Tone = Cinema.Gen(v).Tone; Rebuild(); }, 170, 440);
             else UiKit.KV(c, Loc.T("Genre", "Genre"), Cinema.GenreName(_p.Genre) + PopText(_p.Genre), 170);
-            var lv = new FilmPackage { Src = _p.Src, IpId = _p.IpId, Ip2 = _p.Ip2, ScriptId = _p.ScriptId, BrandId = _p.BrandId, PropKey = _p.PropKey, TeamUp = _p.TeamUp, Genre = _p.Genre, Format = _p.Format, Loc = _p.Loc, Style = _p.Style, Premium = _p.Premium, Dub = _p.Dub, Parts = _p.Parts };
+            var lv = new FilmPackage { Src = _p.Src, IpId = _p.IpId, Ip2 = _p.Ip2, ScriptId = _p.ScriptId, BrandId = _p.BrandId, PropKey = _p.PropKey, TeamUp = _p.TeamUp, Genre = _p.Genre, Format = _p.Format, Loc = _p.Loc, Style = _p.Style, Premium = _p.Premium, Dub = _p.Dub, Parts = _p.Parts, Dates = _p.Dates };
             DropRow(c, Loc.T("Größe", "Size"), Enumerable.Range(0, 5).Select(i => { lv.Level = i; return Adaptations.LevelName(i) + Tbl.Gray("  " + G.MoneyShort(Cinema.Budget(lv)) + (_p.Parts > 1 ? Loc.T(" je Film", " per film") : "")); }).ToList(), _p.Level, v => { _p.Level = v; Rebuild(); }, 170, 440);
+            StartRows(c);
             if (Cinema.Animated(_p))
             {
                 var st = Enumerable.Range(0, Cinema.Styles.Length).Where(Cinema.StyleOk).ToList(); if (!st.Contains(_p.Style)) _p.Style = st[0];

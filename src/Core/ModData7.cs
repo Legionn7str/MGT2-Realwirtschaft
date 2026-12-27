@@ -112,6 +112,13 @@ namespace Realwirtschaft
         public int ShootEnd = -1, CutWeek = -1;           // Ende des gemeinsamen Drehs, Beginn des Schnitts (−1: Einzelfilm oder noch offen)
         public double Thrift = 1;                         // Kosten im Vergleich zum Einzelfilm; der Film wirkt trotzdem so groß wie einer
 
+        // Zeitfenster (seit 1.21)
+        public int PlanWeek = -1;                         // vorgegebener Start (−1: ohne Vorgabe)
+        public double Pace = 1;                           // Zeit der Crew im Verhältnis zum Üblichen
+        public int Usual;                                 // übliche Dauer in Wochen (0: ohne Zeitfenster geplant)
+        public int Slack;                                 // Wochen Luft, bevor eine Verzögerung den Start verschiebt
+        public int TightWeek = -1, TightBy;               // wann der Zeitplan wackelt und um wie viele Wochen
+
         /// <summary>Flache Kopie für „Was wäre, wenn“ – Listen werden geteilt, also nur Zahlen ändern.</summary>
         public Adaptation Shallow() => (Adaptation)MemberwiseClone();
     }

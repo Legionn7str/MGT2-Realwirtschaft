@@ -100,17 +100,17 @@ namespace Realwirtschaft
             var f = new Forecast { Cost = Total(p) };
             f.Pull = Film.StarPull(a);
             SplitRegions(a); f.Rent = a.Rent > 0 ? a.Rent : 0.45;
-            int parts = PartsOf(p); double own = 1 - p.CoShare, b = Budget(p) * parts;
+            var plan = Schedule(p); int parts = PartsOf(p); double own = 1 - p.CoShare, b = Budget(p) * parts;
             for (int i = 0; i < 3; i++)
             {
                 double z = i == 0 ? -0.9 : i == 1 ? 0 : 0.9;
                 var e = i == 1 ? Adaptations.Evaluate(a, 0, 0, f.Q, f.A, f.Reach) : Adaptations.Evaluate(a, z, z * 0.5);
-                double Gross(Adaptation x, Adaptations.Eval v) => p.Format > 1 ? 0 : Adaptations.GrossFor(x, v, MidMultiple(0.55 * v.Q + 0.45 * v.Aud), G.Now + 80) / Adaptations.ReleaseSeason(G.Now + 80) * (i == 0 ? 0.70 : i == 2 ? 1.12 : 0.90);   // übliche Konkurrenz am Starttermin ist eingerechnet
-                double g = Gross(a, e), all = g;
+                double Gross(Adaptation x, Adaptations.Eval v, StartSlot s) => p.Format > 1 ? 0 : Adaptations.GrossFor(x, v, MidMultiple(0.55 * v.Q + 0.45 * v.Aud), s.Fixed ? s.Week : G.Now + 80) / (s.Fixed ? 1 : Adaptations.ReleaseSeason(G.Now + 80)) * (i == 0 ? 0.70 : i == 2 ? 1.12 : 0.90);   // übliche Konkurrenz am Starttermin ist eingerechnet
+                double g = Gross(a, e, plan[0]), all = g;
                 IncomeRows(f, a, i, e, g);
                 // Filme am Stück: Die weiteren Teile hängen davon ab, wie der vorige ankommt
                 var part = a; var ev = e; double last = g;
-                for (int k = 2; k <= parts; k++) { part = NextGuess(part, ev, last); ev = Adaptations.Evaluate(part, z, z * 0.5); last = Gross(part, ev); all += last; IncomeRows(f, part, i, ev, last); }
+                for (int k = 2; k <= parts; k++) { part = NextGuess(part, ev, last); Window(part, plan[k - 1]); ev = Adaptations.Evaluate(part, z, z * 0.5); last = Gross(part, ev, plan[k - 1]); all += last; IncomeRows(f, part, i, ev, last); }
                 f.Row("budget", i, -b * own); f.Row("fees", i, -Fees(p) * own);
                 if (p.Format <= 1) f.Row("mkt", i, -b * MktPct(p.Mkt) * own, MktName(p.Mkt));
                 f.Row("script", i, -ScriptCost(p));
@@ -322,8 +322,8 @@ namespace Realwirtschaft
             if (!Film.Afford(t.Cost * (1 - a.CoShare))) return Need(t.Cost);
             Adaptations.OwnCost(a, t.Cost, "film.budget");
             t.Fx(a); a.Tweaks.Add(t.Key);
-            if (t.Weeks > 0) Delay(a, t.Weeks);
-            a.Log.Add(G.MonthYear(G.Now) + ": " + t.Name + (t.Weeks > 0 ? Loc.T($" ({t.Weeks} Wochen später)", $" ({t.Weeks} weeks later)") : ""));
+            int was = a.ReleaseWeek; if (t.Weeks > 0) Delay(a, t.Weeks);
+            a.Log.Add(G.MonthYear(G.Now) + ": " + t.Name + (t.Weeks > 0 ? " (" + LateText(a.ReleaseWeek - was) + ")" : ""));
             return null;
         }
 
