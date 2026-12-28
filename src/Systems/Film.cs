@@ -127,10 +127,10 @@ namespace Realwirtschaft
             var have = new HashSet<string>(F.Talents.Where(IsReal).Select(t => t.Key));
             foreach (var e in RealTalents.All)
             {
-                if (e.Debut > G.Year || have.Contains(e.Name)) continue;
+                if (e.From > G.Year || have.Contains(e.Name)) continue;
                 F.Talents.Add(new Talent
                 {
-                    Id = F.TalentNext++, Key = e.Name, Name = e.Name, Role = e.Role, Female = e.Female, Since = e.Debut,
+                    Id = F.TalentNext++, Key = e.Name, Name = e.Name, Role = e.Role, Female = e.Female, Since = Math.Min(e.Debut, G.Year),
                     Skill = RealTalents.SkillAt(e, AgeYearF), Fame = RealTalents.FameAt(e, AgeYearF), FanLove = 25 + Hash(e.Name) % 70,
                 });
             }

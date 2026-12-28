@@ -5,6 +5,7 @@ namespace Realwirtschaft
     /// <summary>
     /// Star Wars (seit 1.21.2): wer eine bekannte Figur gespielt oder gesprochen hat und im Verzeichnis noch fehlte, dazu Regie, Drehbuch,
     /// Musik und Produktion der Reihe. Gut 70 Leute (Harrison Ford, Carrie Fisher, Ewan McGregor …) standen schon in den anderen Teilen.
+    /// Seit 1.21.3 ebenso Mittelerde (<see cref="Data4"/>).
     /// </summary>
     public static partial class RealTalents
     {
@@ -135,6 +136,104 @@ Jonathan Kasdan|1|m|2007|2018|76|46|1979|SC
 Kevin Kiner|3|m|1987|2008|84|50|1958|SVA
 Gary Kurtz|4|m|1971|1980|86|58|1940|S
 Rick McCallum|4|m|1981|2002|76|48|1954|S
+";
+
+        /// <summary>Wer aus Mittelerde schon in den anderen Teilen des Verzeichnisses steht.</summary>
+        const string MiddleEarth = @"
+Elijah Wood
+Ian McKellen
+Viggo Mortensen
+Orlando Bloom
+Dominic Monaghan
+Sean Bean
+Cate Blanchett
+Hugo Weaving
+Ian Holm
+Christopher Lee
+Andy Serkis
+Karl Urban
+Martin Freeman
+Benedict Cumberbatch
+Evangeline Lilly
+Stephen Fry
+Brian Cox
+John Hurt
+Peter Jackson
+Guillermo del Toro
+Howard Shore
+J. R. R. Tolkien
+Ralph Bakshi
+";
+        /// <summary>Gehören beide zur selben eingespielten Truppe? (seit 1.21.3)</summary>
+        public static bool SameGroup(string a, string b) { var x = Find(a); if (x == null || x.Group == 0) return false; var y = Find(b); return y != null && y.Group == x.Group; }
+
+        /// <summary>Mittelerde (seit 1.21.3): Besetzung und wichtige Leute hinter der Kamera aus „Der Herr der Ringe“, „Der Hobbit“ und „Die Schlacht der Rohirrim“.
+        /// Wunsch des Nutzers: Sie haben untereinander gute Chemie und sind ab 13 Jahren buchbar, auch vor ihrem echten Karrierestart.</summary>
+        const string Data4 = @"
+Sean Astin|2|m|1981|2003|80|80|1971|SAF
+Billy Boyd|2|m|1996|2003|76|72|1968|SCM
+John Rhys-Davies|2|m|1972|2003|82|76|1944|ASV
+Liv Tyler|2|f|1994|2002|76|84|1977|SRD
+Bernard Hill|2|m|1975|2003|86|70|1944|DS
+Miranda Otto|2|f|1986|2003|82|70|1967|SD
+David Wenham|2|m|1987|2003|82|68|1965|SAD
+Brad Dourif|2|m|1975|2002|88|72|1950|HTSV
+John Noble|2|m|1988|2010|86|66|1948|SD
+Craig Parker|2|m|1990|2012|74|52|1970|S
+Marton Csokas|2|m|1994|2014|78|60|1966|ATS
+Lawrence Makoare|2|m|1994|2003|68|48|1968|AS
+Sala Baker|2|m|2001|2003|62|44|1976|AS
+John Leigh|2|m|1993|2002|70|42|1965|DC
+Bruce Hopkins|2|m|1990|2003|70|42|1955|SA
+Bret McKenzie|2|m|2001|2012|82|66|1976|CM
+Sarah McLeod|2|f|1993|2003|70|44|1971|D
+Harry Sinclair|2|m|1985|2001|74|44|1959|DC
+Mark Ferguson|2|m|1988|2001|68|40|1961|SD
+Nathaniel Lees|2|m|1980|2003|76|46|1952|SA
+Bruce Spence|2|m|1971|2003|80|58|1945|SCA
+Alan Howard|2|m|1961|2001|88|48|1937|DV
+Paul Norell|2|m|1993|2003|70|40|1952|SC
+John Bach|2|m|1977|2002|76|44|1946|DT
+David Weatherley|2|m|1980|2001|74|42|1939|FS
+Cameron Rhodes|2|m|1990|2001|72|40|1967|CF
+Richard Armitage|2|m|1999|2012|84|76|1971|SDT
+Ken Stott|2|m|1979|2012|86|64|1955|DTS
+Graham McTavish|2|m|1988|2014|80|66|1961|SAV
+William Kircher|2|m|1986|2012|72|46|1958|SC
+James Nesbitt|2|m|1989|2012|84|70|1965|DCS
+Stephen Hunter|2|m|2000|2012|70|44|1968|SC
+Dean O'Gorman|2|m|1990|2012|76|58|1976|SA
+Aidan Turner|2|m|2008|2015|80|74|1983|SRD
+John Callen|2|m|1978|2012|76|44|1946|SD
+Peter Hambleton|2|m|1989|2012|76|44|1960|SD
+Jed Brophy|2|m|1990|2012|74|48|1963|SHA
+Mark Hadlow|2|m|1983|2012|78|48|1957|CVS
+Adam Brown|2|m|2005|2012|72|46|1980|CS
+Lee Pace|2|m|2002|2014|84|76|1979|SDC
+Luke Evans|2|m|2010|2017|80|78|1979|SAM
+Sylvester McCoy|2|m|1975|2012|80|66|1943|SFC
+Barry Humphries|2|m|1959|1987|84|74|1934|CMV
+Manu Bennett|2|m|1993|2012|72|62|1969|AS
+Conan Stevens|2|m|1999|2012|58|50|1969|AS
+Ryan Gage|2|m|2008|2014|74|48|1983|SD
+Mikael Persbrandt|2|m|1990|2010|86|62|1963|DTA
+Billy Connolly|2|m|1975|1997|82|80|1942|CDV
+John Bell|2|m|2007|2014|74|54|1997|SFD
+John Tui|2|m|2000|2012|66|46|1975|AS
+Craig Hall|2|m|1995|2007|74|46|1974|DSH
+Jeffrey Thomas|2|m|1980|2012|76|42|1945|DS
+Antony Sher|2|m|1979|1998|90|56|1949|DC
+Gaia Wise|2|f|2014|2024|72|46|1999|SV
+Luke Pasqualino|2|m|2009|2014|74|56|1990|AS
+Lorraine Ashbourne|2|f|1985|2020|82|52|1961|D
+Shaun Dooley|2|m|1998|2019|80|52|1974|DT
+Fran Walsh|1|f|1987|2003|92|72|1959|SHD
+Philippa Boyens|1|f|2001|2003|90|62|1963|SD
+Stephen Sinclair|1|m|1989|2002|80|46|1956|SC
+Kenji Kamiyama|0|m|2002|2007|84|56|1966|VSA
+Barrie M. Osborne|4|m|1984|2003|88|60|1944|SA
+Mark Ordesky|4|m|1995|2003|80|46|1963|S
+Zane Weiner|4|m|1995|2012|78|42|1963|S
 ";
     }
 }

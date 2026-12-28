@@ -455,7 +455,7 @@ namespace Realwirtschaft.UI
             UiKit.Header(r, Loc.T("Erwartung", "Outlook"), "iconCharts");
             K(Loc.T("Zugkraft des Stoffs", "Pull of the material"), $"{Cinema.StrengthOf(_p):0} / 100");
             K(Loc.T("Zugkraft der Besetzung", "Pull of the cast"), $"{Film.EnsemblePower(_p.Cast) / 1.8 * 100:0} / 100", Loc.T("Der größte Name zählt voll, jeder weitere etwas weniger.", "The biggest name counts fully, each further one a little less."));
-            K(Loc.T("Chemie der Hauptrollen", "Chemistry of the leads"), Cinema.ChemistryText(_p), Loc.T("Manche passen einfach zusammen. Wer schon einen Hit zusammen hatte, harmoniert besser.", "Some just click. People who had a hit together get along better."));
+            K(Loc.T("Chemie der Hauptrollen", "Chemistry of the leads"), Cinema.ChemistryText(_p), Loc.T("Manche passen einfach zusammen. Wer schon einen Hit zusammen hatte, harmoniert besser. Die Leute aus „Der Herr der Ringe“ und „Der Hobbit“ verstehen sich untereinander immer gut.", "Some just click. People who had a hit together get along better. The people from The Lord of the Rings and The Hobbit always get along well with each other."));
             if (_p.Director >= 0 && _p.Writer >= 0)
             {
                 var f = Cinema.Predict(_p);

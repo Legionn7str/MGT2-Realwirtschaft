@@ -761,7 +761,8 @@ namespace Realwirtschaft
                 for (int j = i + 1; j < l.Count; j++)
                 {
                     int h = (Math.Min(l[i], l[j]) * 7919 + Math.Max(l[i], l[j]) * 104729) & 0xffff;
-                    s += h % 100 / 50.0 - 1 + Math.Min(2, past.Count(x => x.Cast.Any(c => c.Id == l[i]) && x.Cast.Any(c => c.Id == l[j])));
+                    bool crew = RealTalents.SameGroup(Film.Tal(l[i])?.Key, Film.Tal(l[j])?.Key);   // eingespielte Truppe: immer im guten Bereich
+                    s += (crew ? 0.75 + h % 100 / 400.0 : h % 100 / 50.0 - 1) + Math.Min(2, past.Count(x => x.Cast.Any(c => c.Id == l[i]) && x.Cast.Any(c => c.Id == l[j])));
                     n++;
                 }
             return G.Clamp(s / n * 1.8, -2, 3.5);

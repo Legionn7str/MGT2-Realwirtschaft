@@ -21,6 +21,8 @@ namespace Realwirtschaft
             public int Born;            // Jahrgang, 0 = Duo
             public string Tags = "";    // Genre-Stärken
             public bool Top;            // immer Bestwerte
+            public int Group;           // eingespielte Truppe (1 = Mittelerde): untereinander immer gute Chemie
+            public int From;            // ab wann buchbar, sonst wie Debut
         }
 
         /// <summary>
@@ -593,7 +595,7 @@ Gen Urobuchi|1|m|2004|2011|84|60
         /// <summary>Ab hier altert niemand mehr: Alter, Können und Bekanntheit bleiben auf dem Stand von 2026 (seit 1.18).</summary>
         public const int AgeStop = 2026;
         /// <summary>Hochzählen, sobald das Verzeichnis neue Leute oder Fächer bekommt: Laufende Spielstände holen sie dann sofort nach.</summary>
-        public const int Pack = 4;
+        public const int Pack = 5;
         public static List<Entry> All
         {
             get
@@ -618,7 +620,7 @@ Gen Urobuchi|1|m|2004|2011|84|60
                     var p = line.Trim().Split('|');
                     if (p.Length >= 3 && by.TryGetValue(p[0], out var e)) { e.Born = int.Parse(p[1]); e.Tags = p[2]; }
                 }
-                foreach (var line in (Data2 + Data3).Split('\n'))
+                foreach (var line in (Data2 + Data3 + Data4).Split('\n'))
                 {
                     var p = line.Trim().Split('|');
                     if (p.Length < 9 || by.ContainsKey(p[0])) continue;
@@ -626,6 +628,8 @@ Gen Urobuchi|1|m|2004|2011|84|60
                     _all.Add(e); by[e.Name] = e;
                 }
                 foreach (var n in Best) if (by.TryGetValue(n, out var e)) { e.Top = true; e.Skill = e.Fame = 100; e.Tags = AllTags; }
+                foreach (var line in (MiddleEarth + Data4).Split('\n')) if (by.TryGetValue(line.Trim().Split('|')[0], out var e)) e.Group = 1;
+                foreach (var e in _all) e.From = e.Group == 1 && !e.Top && e.Born > 0 ? Math.Min(e.Debut, e.Born + 13) : e.Debut;
                 _byName = by;
                 return _all;
             }
