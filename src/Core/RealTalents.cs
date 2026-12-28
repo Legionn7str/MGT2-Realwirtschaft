@@ -593,7 +593,7 @@ Gen Urobuchi|1|m|2004|2011|84|60
         /// <summary>Ab hier altert niemand mehr: Alter, Können und Bekanntheit bleiben auf dem Stand von 2026 (seit 1.18).</summary>
         public const int AgeStop = 2026;
         /// <summary>Hochzählen, sobald das Verzeichnis neue Leute oder Fächer bekommt: Laufende Spielstände holen sie dann sofort nach.</summary>
-        public const int Pack = 3;
+        public const int Pack = 4;
         public static List<Entry> All
         {
             get
@@ -618,7 +618,7 @@ Gen Urobuchi|1|m|2004|2011|84|60
                     var p = line.Trim().Split('|');
                     if (p.Length >= 3 && by.TryGetValue(p[0], out var e)) { e.Born = int.Parse(p[1]); e.Tags = p[2]; }
                 }
-                foreach (var line in Data2.Split('\n'))
+                foreach (var line in (Data2 + Data3).Split('\n'))
                 {
                     var p = line.Trim().Split('|');
                     if (p.Length < 9 || by.ContainsKey(p[0])) continue;
@@ -646,7 +646,7 @@ Gen Urobuchi|1|m|2004|2011|84|60
             double s = e.PeakYear > e.Debut ? G.Clamp((y - e.Debut) / (e.PeakYear - e.Debut), 0, 1) : 1;
             double v = e.Fame * (0.3 + 0.7 * Math.Pow(s, 1.3));
             if (y > e.PeakYear + 2) v *= Math.Max(0.6, 1 - 0.012 * (y - e.PeakYear - 2));
-            return G.Clamp(v, 1, 100);
+            return G.Clamp(Math.Max(v, MinOf(e.Name)), 1, 100);
         }
 
         /// <summary>Können im Jahr y: in den ersten Jahren etwas darunter, im hohen Alter leicht darunter, nie weg.</summary>
@@ -658,7 +658,7 @@ Gen Urobuchi|1|m|2004|2011|84|60
             double v = e.Skill - 8 * (1 - start);
             int late = (int)(y - e.Debut) - 35;
             if (late > 0) v -= Math.Min(8, late * 0.4);
-            return G.Clamp(v, 15, 99);
+            return G.Clamp(Math.Max(v, MinOf(e.Name)), 15, 99);
         }
     }
 }

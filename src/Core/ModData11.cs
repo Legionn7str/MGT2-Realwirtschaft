@@ -36,9 +36,10 @@ namespace Realwirtschaft
         double _skill, _fame, _fanLove;
         /// <summary>Steht immer auf dem Höhepunkt (seit 1.19.6, siehe RealTalents.Best): Alter, Flops und Preise ändern daran nichts.</summary>
         [Newtonsoft.Json.JsonIgnore] public bool Top => RealTalents.IsTop(Key);
-        public double Skill { get => Top ? 100 : _skill; set => _skill = value; }
-        public double Fame { get => Top ? 100 : _fame; set => _fame = value; }
-        public double FanLove { get => Top ? 100 : _fanLove; set => _fanLove = value; }   // Respekt vor Vorlagen (0–100)
+        double Shown(double v) => Top ? 100 : System.Math.Max(v, RealTalents.MinOf(Key));   // Mindestwert seit 1.21.2 (RealTalents.AtLeast)
+        public double Skill { get => Shown(_skill); set => _skill = value; }
+        public double Fame { get => Shown(_fame); set => _fame = value; }
+        public double FanLove { get => Shown(_fanLove); set => _fanLove = value; }   // Respekt vor Vorlagen (0–100)
         public int BusyUntil = -1, Hits, Flops, Wins, Since;
         public bool Female;
         public int Born;                    // Jahrgang erfundener Leute (echte: RealTalents)
