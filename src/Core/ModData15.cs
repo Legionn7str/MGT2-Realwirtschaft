@@ -75,6 +75,7 @@ namespace Realwirtschaft
         public double CoShare;
         public int PrevId = -1;             // Fortsetzung: Vorgänger, von dem Besetzung und Team stammen (seit 1.19.2)
         public List<int> Out = new List<int>();   // von Hand gestrichen: Das Auffüllen holt sie nicht zurück
+        public bool Reboot;                 // Neustart der Marke statt Fortsetzung (seit 1.22)
         /// <summary>Eigenständige Kopie für „Was wäre, wenn“-Rechnungen.</summary>
         public FilmPackage Copy()
         {
@@ -111,6 +112,7 @@ namespace Realwirtschaft
         public string Name = "", PropKey = "";
         public double Strength, Peak, Fatigue, Gross;
         public List<int> Stars = new List<int>();
+        public int Line, Run = -1;          // laufende Reihe (0 = erste, sonst Id des Neustarts) und ihre Titel (−1: alle) – seit 1.22
     }
 
     public class FilmBoss

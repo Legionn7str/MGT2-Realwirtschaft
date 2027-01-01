@@ -37,13 +37,13 @@ namespace Realwirtschaft
         }
 
         // ===================================================================== Fortsetzungen
-        /// <summary>Der letzte erschienene eigene Titel der gewählten Film- oder Spielmarke, Kinofilme zuerst.</summary>
+        /// <summary>Der letzte erschienene eigene Titel der gewählten Film- oder Spielmarke: laufende Reihe, Kinofilme zuerst.</summary>
         public static Adaptation LastOf(FilmPackage p)
         {
             if (p.Src != 3 && p.Src != 0) return null;
-            return Entries(p).OrderByDescending(Adaptations.IsFilm).ThenByDescending(a => a.ReleaseWeek).ThenByDescending(a => a.Id).FirstOrDefault();
+            return Lines(p).FirstOrDefault();
         }
-        static IEnumerable<Adaptation> Entries(FilmPackage p) => Adaptations.All.Where(a => a.Own && a.Status == 2 && a.Ver >= 112 && (p.Src == 3 ? p.BrandId >= 0 && a.Original && a.BrandId == p.BrandId : p.IpId >= 0 && !a.Original && a.IpGameId == p.IpId));
+        static IEnumerable<Adaptation> Entries(FilmPackage p) => Titles(p.Src == 3, p.BrandId, p.IpId);
 
         /// <summary>Besetzung eines Titels; ältere Filme kennen nur einen Star.</summary>
         public static List<CastSlot> CastOf(Adaptation a) =>
@@ -56,7 +56,7 @@ namespace Realwirtschaft
         public static void TakeOver(FilmPackage p, Adaptation prev)
         {
             if (prev == null) return;
-            p.PrevId = prev.Id;
+            p.PrevId = prev.Id; p.Reboot = false;
             if (p.Src != 0 || G.Year >= Adaptations.FormatFrom[prev.Format]) p.Format = prev.Format;
             if (prev.Genre >= 0) p.Genre = prev.Genre;
             p.Level = G.Clamp(prev.BudgetLevel, 0, 4); p.Mkt = G.Clamp(prev.Mkt, 0, 4);
@@ -115,8 +115,8 @@ namespace Realwirtschaft
         /// </summary>
         static string SequelTitle(FilmPackage p, Adaptation prev)
         {
-            var films = Entries(p).Where(Adaptations.IsFilm).ToList();
-            int n = p.Src == 3 ? Brand(p.BrandId)?.Entries ?? 1 : films.Count;
+            var films = Entries(p).Where(a => a.Line == prev.Line && Adaptations.IsFilm(a)).ToList(); var fb = Brand(p.BrandId);   // jede Reihe zählt für sich
+            int n = p.Src == 3 ? fb != null ? LineCount(fb, prev.Line) : 1 : films.Count;
             string t = BaseName(prev);
             int NumberOf(string title, string b) { var x = Regex.Match(title, "^" + Regex.Escape(b) + @" (\d{1,2})(:.*)?$"); return x.Success ? int.Parse(x.Groups[1].Value) : 0; }
             bool Known(string b) => films.Any(a => a.Id != prev.Id && (BaseName(a) == b || NumberOf(BaseName(a), b) > 1));

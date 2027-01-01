@@ -93,6 +93,7 @@ namespace Realwirtschaft
         public static string PackageText(FilmPackage p)
         {
             var l = new List<string> { Loc.T("Regie: ", "Director: ") + Film.TalName(p.Director), Loc.T("Drehbuch: ", "Writer: ") + Film.TalName(p.Writer) };
+            if (Reboots(p)) l.Insert(0, Loc.T("Neustart der Marke", "Reboot of the brand"));
             var leads = p.Cast.Where(c => c.Kind == 0).Select(c => Film.TalName(c.Id)).ToList();
             if (leads.Count > 0) l.Add(Loc.T("Hauptrollen: ", "Leads: ") + string.Join(", ", leads));
             int sup = p.Cast.Count(c => c.Kind > 0); if (sup > 0) l.Add(Loc.T($"dazu {sup} weitere Rollen", $"plus {sup} more roles"));
@@ -111,6 +112,12 @@ namespace Realwirtschaft
             double GenreBonus(int g) => want == null ? GenrePop(g) * 10 : want.Contains(g) ? 25 : -15;
             foreach (var s in MyScripts(true).Concat(MarketScripts()).Take(24)) cands.Add(Kv((s.Quality * 0.55 + s.Commercial * 0.45) + GenreBonus(s.Genre) + (s.Owned ? 12 : 0), new FilmPackage { Src = 1, ScriptId = s.Id }));
             foreach (var b in UsableBrands().Where(b => b.Entries > 0 && b.Strength >= 45 && Wear(b) < 12 && G.Now - b.LastWeek > 60 && !Adaptations.All.Any(a => a.BrandId == b.Id && a.Status == 1))) cands.Add(Kv(BrandPull(b) + 12 + GenreBonus(b.Genre), new FilmPackage { Src = 3, BrandId = b.Id }));
+            foreach (var b in UsableBrands().Where(b => b.Entries > 0 && b.Strength >= 45 && !Adaptations.All.Any(a => a.BrandId == b.Id && a.Status == 1)))
+            {
+                // Auserzählt oder zuletzt enttäuschend, und lange genug her: von vorn anfangen
+                var rb = new FilmPackage { Src = 3, BrandId = b.Id, Reboot = true }; var ripe = RipeFor(rb);
+                if (ripe != null && ripe.Over >= 2 && (Wear(b) >= 5 || ripe.Last.Audience < 60)) cands.Add(Kv(BrandPull(b, NewLine) + 12 + GenreBonus(b.Genre), rb));
+            }
             foreach (var pr in MyProps().Where(x => (BrandByProp(x.Key)?.Entries ?? 0) == 0 && CanFilm(x.Key, 1) && !Adaptations.All.Any(a => a.PropKey == x.Key && a.Status == 1))) cands.Add(Kv(pr.Strength + GenreBonus(pr.Genre) + (PublicDomain(pr) ? -14 : 15), new FilmPackage { Src = 2, PropKey = pr.Key }));
             if (strategy == 5 || strategy == 0 || strategy == 1)
                 foreach (var ip in Adaptations.MyIps().Where(x => Adaptations.IpScore(x) >= 45 && !Adaptations.All.Any(a => a.IpGameId == x.myID && a.Status == 1)).Take(12)) cands.Add(Kv(Adaptations.IpScore(ip) + (strategy == 5 ? 45 : 0) + (G.Year < 2016 ? -15 : 8), new FilmPackage { Src = 0, IpId = ip.myID }));
@@ -166,8 +173,9 @@ namespace Realwirtschaft
             if (p.Composer < 0) p.Composer = Best(3, b * 0.03, null);
             if (p.Producer < 0) p.Producer = Best(4, b * 0.035, null);
             var used = new HashSet<int>(p.Cast.Select(c => c.Id));
+            if (Reboots(p)) foreach (var c in CastOf(LastOf(p)).Where(c => c.Kind == 0)) used.Add(c.Id);   // Neustart: neue Gesichter
             // Fortsetzung: Wer beim Vorgänger dabei war, spielt wieder mit. Beim Auffüllen von Hand bleiben Gestrichene draußen.
-            var prev = keep ? null : LastOf(p);
+            var prev = keep || Reboots(p) ? null : LastOf(p);
             if (prev != null)
             {
                 p.PrevId = prev.Id;
@@ -179,7 +187,7 @@ namespace Realwirtschaft
                     p.Cast.Add(new CastSlot { Id = c.Id, Kind = kind }); used.Add(c.Id);
                 }
             }
-            if (br != null) foreach (int id in br.Stars) if (!used.Contains(id) && !p.Out.Contains(id) && Film.Free(Film.Tal(id)) && Count(p, 0) < MaxLead) { p.Cast.Add(new CastSlot { Id = id, Kind = 0 }); used.Add(id); }
+            if (br != null && !Reboots(p)) foreach (int id in StarsOf(br, LineOf(p))) if (!used.Contains(id) && !p.Out.Contains(id) && Film.Free(Film.Tal(id)) && Count(p, 0) < MaxLead) { p.Cast.Add(new CastSlot { Id = id, Kind = 0 }); used.Add(id); }
             foreach (int bid in p.TeamUp) { var tb = Brand(bid); if (tb == null) continue; foreach (int id in tb.Stars.Take(1)) if (!used.Contains(id) && Film.Free(Film.Tal(id)) && Count(p, 0) < MaxLead) { p.Cast.Add(new CastSlot { Id = id, Kind = 0 }); used.Add(id); } }
             int leads = p.TeamUp.Count > 0 || p.Level == 4 ? MaxLead : 1 + (p.Level + 1) / 2, sup = 2 + p.Level * 2, cam = p.Level >= 3 ? 2 : 0;
             while (Count(p, 0) < leads) { int id = Best(2, b * (Count(p, 0) == 0 ? 0.16 : 0.08), used); if (id < 0) break; p.Cast.Add(new CastSlot { Id = id, Kind = 0 }); used.Add(id); }
@@ -423,7 +431,7 @@ namespace Realwirtschaft
             // Das Spiel zum ersten Film gehört ab jetzt zur neuen Marke
             var tg = a.TieInGameId >= 0 ? G.Game(a.TieInGameId) : null;
             if (tg && (tg.mainIP == tg.myID || tg.mainIP < 0) && FilmTie(tg) == null) { b.Games.Add(tg.myID); if (a.IpGameId < 0) a.IpGameId = tg.myID; }
-            double hit = HitOf(a.Audience, a.Quality, Math.Max(a.Target, a.Viewers));
+            double hit = HitOf(a.Audience, a.Quality, Math.Max(a.Target, a.Viewers)); bool other = EnterLine(b, a); if (a.Reboot) b.Fatigue *= 0.5;
             b.Strength = G.Clamp(b.Entries == 0 && pr == null ? hit * 0.95 - 8 : b.Strength * 0.55 + hit * 0.42, 5, 100);
             b.Peak = Math.Max(b.Peak, b.Strength);
             b.Fatigue = Math.Min(80, b.Fatigue + (G.Now - b.LastWeek < 60 && !(a.Plan && a.Part > 1) ? 22 : 8));
@@ -431,7 +439,7 @@ namespace Realwirtschaft
             if (a.TeamUp.Count == 0)
             {
                 var leads = a.Cast.Where(c => c.Kind == 0).Select(c => c.Id).Take(3).ToList();
-                if (leads.Count > 0 && (b.Stars.Count == 0 || a.Audience >= 60)) b.Stars = leads;
+                if (leads.Count > 0 && (other || b.Stars.Count == 0 || a.Audience >= 60)) b.Stars = leads;
             }
             // Teamfilme ziehen alle beteiligten Marken mit
             foreach (int id in a.TeamUp) { var x = Brand(id); if (x != null) { x.Strength = G.Clamp(x.Strength + (a.Audience - 55) * 0.15, 5, 100); x.LastWeek = Math.Max(x.LastWeek, G.Now - 24); } }

@@ -487,24 +487,27 @@ namespace Realwirtschaft
             return UsableBrands().Where(b => (main == null || b.Id != main.Id) && (group > 0 && TeamGroup(b.PropKey) == group || uni != null && uni.Brands.Contains(b.Id)));
         }
 
-        public static double BrandPull(FilmBrand b)
+        public static double BrandPull(FilmBrand b) => b == null ? 45 : BrandPull(b, b.Line);
+        static double BrandPull(FilmBrand b, int line)
         {
             if (b == null) return 45;
-            double s = b.Strength * (b.Entries == 0 ? 0.65 : 1) - b.Fatigue * 0.35 - Wear(b);   // ohne eigenen Film zieht der Name nur halb
+            bool fresh = b.Entries > 0 && line != b.Line && LineCount(b, line) == 0;            // Neustart: Ermüdung nur halb, keine Abnutzung
+            double s = b.Strength * (b.Entries == 0 ? 0.65 : 1) - b.Fatigue * (fresh ? 0.175 : 0.35) - Wear(b, line);   // ohne eigenen Film zieht der Name nur halb
             return G.Clamp(s, 8, 100);
         }
 
-        /// <summary>Abnutzung langer Reihen ab dem vierten Teil. Eine lange Pause (sechs Jahre und mehr) macht einen Neustart möglich.</summary>
-        public static double Wear(FilmBrand b) => Math.Min(40, Math.Max(0, b.Entries - 3) * 5) * G.Clamp(1 - (G.Now - b.LastWeek - 96) / 384.0, 0.2, 1);
+        /// <summary>Abnutzung langer Reihen ab dem vierten Teil. Eine lange Pause hilft, ein Neustart fängt wieder bei null an.</summary>
+        public static double Wear(FilmBrand b) => Wear(b, b.Line);
+        static double Wear(FilmBrand b, int line) => Math.Min(40, Math.Max(0, LineCount(b, line) - 3) * 5) * G.Clamp(1 - (G.Now - b.LastWeek - 96) / 384.0, 0.2, 1);
 
         /// <summary>Zugkraft des Stoffs 0–100: entspricht der Markenstärke bei Spieleverfilmungen.</summary>
         public static double StrengthOf(Adaptation a)
         {
-            double s = a.Src == 3 ? BrandPull(Brand(a.BrandId)) : a.Strength;
-            if (a.Src == 2 || a.Src == 1 && a.Part > 1) { var b = Brand(a.BrandId); if (b != null && b.Entries > 0) s = Math.Max(s * 0.8, BrandPull(b)); }
+            double s = a.Src == 3 ? BrandPull(Brand(a.BrandId), a.Line) : a.Strength;
+            if (a.Src == 2 || a.Src == 1 && a.Part > 1) { var b = Brand(a.BrandId); if (b != null && b.Entries > 0) s = Math.Max(s * 0.8, BrandPull(b, a.Line)); }
             if (a.TeamUp != null && a.TeamUp.Count > 0)
             {
-                var t = a.TeamUp.Select(Brand).Where(b => b != null).Select(BrandPull).ToList();
+                var t = a.TeamUp.Select(Brand).Where(b => b != null).Select(b => BrandPull(b)).ToList();
                 if (t.Count > 0) s = Math.Min(100, Math.Max(s, t.Max()) + t.Sum() * 0.06);
             }
             return G.Clamp(s, 5, 100);
@@ -518,10 +521,10 @@ namespace Realwirtschaft
 
         static Adaptation Shell(FilmPackage p)
         {
-            var a = new Adaptation { Original = p.Src != 0, Src = p.Src, BrandId = p.Src == 2 ? BrandByProp(p.PropKey)?.Id ?? -1 : p.Src == 3 ? p.BrandId : -1, PropKey = p.PropKey, TeamUp = p.TeamUp.ToList() };
+            var a = new Adaptation { Original = p.Src != 0, Src = p.Src, BrandId = p.Src == 2 ? BrandByProp(p.PropKey)?.Id ?? -1 : p.Src == 3 ? p.BrandId : -1, PropKey = p.PropKey, TeamUp = p.TeamUp.ToList(), Reboot = Reboots(p), Line = LineOf(p) };
             if (p.Src == 1) { var s = Script(p.ScriptId); a.Strength = s != null ? 22 + s.Commercial * 0.5 : 30; }
             else if (p.Src == 2) a.Strength = RealFilms.FindProp(p.PropKey)?.Strength ?? 30;
-            else if (p.Src == 3) a.Strength = BrandPull(Brand(p.BrandId));
+            else if (p.Src == 3) a.Strength = BrandPull(Brand(p.BrandId), a.Line);
             return a;
         }
 
@@ -589,6 +592,7 @@ namespace Realwirtschaft
         {
             if (p.Src == 1) return Script(p.ScriptId)?.Title ?? "";
             if (p.Src == 2) return RealFilms.FindProp(p.PropKey)?.Name ?? "";
+            if (Reboots(p) && p.TeamUp.Count == 0) return RebootTitle(p);
             var prev = p.PrevId >= 0 && p.TeamUp.Count == 0 && p.Format <= 1 && (p.Src == 0 || p.Src == 3) ? Adaptations.Get(p.PrevId) : null;
             if (prev != null && Adaptations.IsFilm(prev)) return SequelTitle(p, prev);
             if (p.Src == 3)
@@ -626,7 +630,7 @@ namespace Realwirtschaft
             a.PropKey = prop?.Key ?? ""; a.Royalty = prop != null && !PublicDomain(prop) && RightOf(prop.Key)?.Forever != true ? prop.Royalty : 0;
             a.Script = sp?.Quality ?? 50; a.BudgetLevel = p.Level; a.Budget = Budget(p);
             int n = PartsOf(p); if (n > 1) { a.Parts = n; a.Part = 1; a.Plan = true; a.SetName = a.Title; }
-            a.Thrift = CostShare(n) * TimeCost(p); Window(a, Schedule(p)[0]);
+            a.Thrift = CostShare(n) * TimeCost(p); Window(a, Schedule(p)[0]); if (a.Reboot) a.ReleaseWeek = Schedule(p)[0].Week;   // der Abstand zum letzten Film zählt
             a.Fidelity = p.Fidelity; a.Tone = p.Tone; a.UniverseId = p.Src == 0 ? p.UniverseId : br != null ? UniverseOfBrand(br.Id)?.Id ?? -1 : -1; a.IpGameId2 = p.Src == 0 ? p.Ip2 : -1;
             a.Director = p.Director; a.Writer = p.Writer; a.Composer = p.Composer; a.Producer = p.Producer;
             bool voice = Animated(p);
@@ -691,7 +695,7 @@ namespace Realwirtschaft
             string coTxt = a.CoShare > 0 ? Loc.T($", {G.Pct(a.CoShare, 0)} von {a.CoName}", $", {G.Pct(a.CoShare, 0)} from {a.CoName}") : "";
             for (int i = 0; i < n; i++)
             {
-                var x = films[i]; x.Id = M.NextId++;
+                var x = films[i]; x.Id = M.NextId++; if (x.Line == NewLine) { x.Line = a.Id; x.Reboot = i == 0; }   // alle Teile gehören zur neuen Reihe
                 Window(x, plan[i]);
                 if (i == 0)
                 {
@@ -709,6 +713,11 @@ namespace Realwirtschaft
             }
             var names = a.Cast.Where(c => c.Kind == 0).Take(3).Select(c => Film.TalName(c.Id)).ToList();
             string who = names.Count > 0 ? Loc.T(" mit ", " with ") + string.Join(", ", names) : "";
+            if (a.Reboot)
+            {
+                var ripe = RipeFor(a); string nt = (ripe?.OldCast == true ? Loc.T($"Neustart von „{a.IpName}“: neue Geschichte mit bekannten Gesichtern.", $"Reboot of \"{a.IpName}\": new story with familiar faces.") : Loc.T($"Neustart von „{a.IpName}“: neue Besetzung, neue Geschichte.", $"Reboot of \"{a.IpName}\": new cast, new story.")) + (ripe == null || ripe.OldCast && ripe.Over >= 0 ? "" : ripe.Over < 0 ? Loc.T($" Viele Fans finden das zu früh, „{ripe.Last.Title}“ ist noch nicht lange her.", $" Many fans think it's too soon after \"{ripe.Last.Title}\".") : Loc.T(" Die Fans sind gespannt.", " Fans are curious."));
+                a.Log.Add(G.MonthYear(G.Now) + ": " + nt); News.Add(nt, News.Own, G.PlayerId);
+            }
             if (n > 1) News.Add(Loc.T($"{Film.StudioName} dreht „{a.SetName}“ in {n} Teilen am Stück ({GenreName(a.Genre)}){who}. Regie: {Film.TalName(a.Director)}. Die Fans freuen sich, dass es von Anfang an einen Plan gibt. Teil 1 soll {G.MonthYear(a.ReleaseWeek)} starten.", $"{Film.StudioName} shoots \"{a.SetName}\" in {n} parts back to back ({GenreName(a.Genre)}){who}. Directed by {Film.TalName(a.Director)}. Fans are glad there is a plan from the start. Part one is due {G.MonthYear(a.ReleaseWeek)}."), News.Own, G.PlayerId, true);
             else News.Add(Loc.T($"{Film.StudioName} dreht „{a.Title}“ ({GenreName(a.Genre)}){who}. Regie: {Film.TalName(a.Director)}. Start geplant für {G.MonthYear(a.ReleaseWeek)}.", $"{Film.StudioName} shoots \"{a.Title}\" ({GenreName(a.Genre)}){who}. Directed by {Film.TalName(a.Director)}. Planned release {G.MonthYear(a.ReleaseWeek)}."), News.Own, G.PlayerId, true);
             return null;
@@ -718,6 +727,7 @@ namespace Realwirtschaft
         public static void CopySeason(Adaptation from, Adaptation to)
         {
             to.Original = from.Original; to.Src = from.Src; to.Genre = from.Genre; to.BrandId = from.BrandId; to.PropKey = from.PropKey; to.Strength = from.Strength; to.Script = from.Script; to.Royalty = from.Royalty;
+            to.Line = from.Line;   // eine weitere Staffel gehört zur selben Reihe
             to.Composer = from.Composer; to.Producer = from.Producer; to.Mkt = from.Mkt; to.Loc = from.Loc; to.Style = from.Style; to.Dub = from.Dub; to.China = from.China;
             to.CoName = from.CoName; to.CoShare = from.CoShare; to.CoReach = from.CoReach;
             if (from.Cast != null) to.Cast = from.Cast.Where(c => Film.Tal(c.Id) != null && (c.Kind > 0 || Film.Free(Film.Tal(c.Id)))).Select(c => new CastSlot { Id = c.Id, Kind = c.Kind, Fee = FeeOf(c.Id, c.Kind, from.Format == 3) }).ToList();
@@ -738,7 +748,7 @@ namespace Realwirtschaft
                 b += Part.Add(t, "prop", p == null ? 0 : p.Kind == 0 ? (G.YearF < 2000 ? -4 : 1) : p.Kind == 2 || p.Kind == 5 ? 4 : p.Kind == 6 ? 3 : p.Kind == 3 || p.Kind == 4 ? -3 : 0,
                     p == null ? null : p.Kind == 0 && G.YearF < 2000 ? Loc.T("Comics nimmt die Kritik vor 2000 nicht ernst", "critics don't take comics seriously before 2000") : RealFilms.KindName(p.Kind));
             }
-            else if (a.Src == 3) { var br = Brand(a.BrandId); if (br != null) b += Part.Add(t, "sequel", (a.Plan && a.Part > 1 ? 0 : -1.5) - Wear(br) * 0.3, Loc.T($"{br.Entries} Film(e) bisher", $"{br.Entries} film(s) so far") + (Wear(br) >= 5 ? Loc.T(", nutzt sich ab", ", wearing out") : "")); }   // Fortsetzungen haben es schwerer
+            else if (a.Src == 3 && !a.Reboot) { var br = Brand(a.BrandId); int n = br == null ? 0 : LineCount(br, a.Line); double wear = br == null ? 0 : Wear(br, a.Line); if (br != null) b += Part.Add(t, "sequel", (a.Plan && a.Part > 1 ? 0 : -1.5) - wear * 0.3, Loc.T($"{n} Film(e) bisher", $"{n} film(s) so far") + (wear >= 5 ? Loc.T(", nutzt sich ab", ", wearing out") : "")); }   // Fortsetzungen haben es schwerer
             return b + Part.Add(t, "genre", Gen(a.Genre).Critic, GenreName(a.Genre));
         }
 
@@ -778,6 +788,7 @@ namespace Realwirtschaft
         public static double ExtraQ(Adaptation a, List<Part> t = null)
         {
             if (a.Genre < 0) return BossQ(a, t);
+            double rq = RebootEffect(a, false, t);
             bool anim = a.Format == 1 || a.Format == 3;
             double q = a.Original ? 0 : Part.Add(t, "base", -10);   // Spielmarken: der alte Fluch bleibt, bis die Zeiten besser werden
             q += TimePart(a, t, 1);
@@ -809,7 +820,7 @@ namespace Realwirtschaft
                 q += Part.Add(t, "loc", l.Q + (l.Good.Contains(a.Genre) ? 1.5 : 0), LocName(a.Loc) + (l.Good.Contains(a.Genre) ? ", " + FitText(1) : ""));
                 if (UsesVfx(a.Genre)) q += Part.Add(t, "dept", C.Vfx * 1.0 + C.VfxXp * 0.03, C.Vfx > 0 ? Loc.T($"Effekte Stufe {C.Vfx}, Erfahrung {C.VfxXp:0}", $"effects level {C.Vfx}, experience {C.VfxXp:0}") : Loc.T("kein Effektstudio", "no effects studio"));
             }
-            return q + BossQ(a, t);
+            return q + rq + BossQ(a, t);
         }
 
         static double BossQ(Adaptation a, List<Part> t = null)
@@ -827,7 +838,8 @@ namespace Realwirtschaft
             if (a.Src == 1) { double cm = Script(a.ScriptId)?.Commercial ?? 50; r += Part.Add(t, "script", (cm - 50) * 0.06, Loc.T($"Publikumsnähe {cm:0}", $"audience appeal {cm:0}")); }
             r += Part.Add(t, "chem", Chemistry(a));
             var b = Brand(a.BrandId);
-            if (b != null && b.Entries > 0 && (a.Src != 1 || a.Part > 1)) { bool back = Returning(a, b) >= 0.5; r += Part.Add(t, "return", back ? 4 : b.Stars.Count > 0 ? -5 : 0, back ? Loc.T("ist wieder dabei", "is back") : Loc.T("wurde umbesetzt", "was recast")); }
+            r += RebootEffect(a, true, t);
+            if (b != null && b.Entries > 0 && !a.Reboot && !Fresh(a, b) && (a.Src != 1 || a.Part > 1)) { var stars = StarsOf(b, a.Line); bool back = Returning(a, stars) >= 0.5; r += Part.Add(t, "return", back ? 4 : stars.Count > 0 ? -5 : 0, back ? Loc.T("ist wieder dabei", "is back") : Loc.T("wurde umbesetzt", "was recast")); }
             r += Trust(a, t) + TimePart(a, t, 0.5);
             if (a.TeamUp != null && a.TeamUp.Count > 0) r += Part.Add(t, "team", 2);
             var m = Film.Tal(a.Composer); if (m != null) r += Part.Add(t, "music", (m.Fame - 50) * 0.03, Loc.T($"{m.Name}: bekannt {m.Fame:0}", $"{m.Name}: fame {m.Fame:0}"));
@@ -835,7 +847,7 @@ namespace Realwirtschaft
         }
 
         /// <summary>Anteil der Stammbesetzung, der wieder dabei ist (Umbesetzungen ärgern Fans).</summary>
-        static double Returning(Adaptation a, FilmBrand b) => b.Stars.Count == 0 ? 1 : b.Stars.Count(id => a.Cast.Any(c => c.Id == id)) / (double)b.Stars.Count;
+        static double Returning(Adaptation a, List<int> stars) => stars.Count == 0 ? 1 : stars.Count(id => a.Cast.Any(c => c.Id == id)) / (double)stars.Count;
 
         public static double ReachMul(Adaptation a, List<Part> t = null)
         {

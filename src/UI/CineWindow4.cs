@@ -46,6 +46,27 @@ namespace Realwirtschaft.UI
 
         static bool CanSequel(Adaptation a) => !a.Original || Cinema.Brand(a.BrandId) != null;
         void PlanSequel(Adaptation a) { if (a.Original) Plan(3, a.BrandId, "", a); else Plan(0, a.IpGameId, "", a); }
+        void PlanReboot(Adaptation a) { if (a.Original) Plan(3, a.BrandId, reboot: true); else Plan(0, a.IpGameId, reboot: true); }
+        static string RebootTip() => Loc.T("Dieselbe Marke noch einmal von vorn: neue Besetzung, neue Geschichte. Der alten Reihe schadet das nicht, sie lässt sich weiter fortsetzen.", "The same brand from scratch: new cast, new story. The old series isn't harmed and can still be continued.");
+
+        // ================================================================== Fortsetzung oder Neustart
+        /// <summary>Hat die Marke schon einen Film, steht hier die Wahl: eine ihrer Reihen fortsetzen oder neu anfangen.</summary>
+        void LineRows(Transform c)
+        {
+            var lines = Cinema.Lines(_p); if (lines.Count == 0) { _p.Reboot = false; return; }
+            int src = _p.Src, id = src == 3 ? _p.BrandId : _p.IpId; var prev = _p.Reboot ? null : Adaptations.Get(_p.PrevId);
+            var at = lines.FindIndex(x => prev != null && x.Line == prev.Line); if (at >= 0) lines[at] = prev;   // gewählt ist vielleicht ein früherer Teil
+            var opts = lines.Select(x => Loc.T($"Fortsetzung von „{x.Title}“", $"Sequel to \"{x.Title}\"") + Tbl.Gray($"  {x.ReleaseWeek / 48}")).ToList();
+            opts.Add(Loc.T("Neustart (Reboot)", "Reboot") + Tbl.Gray(Loc.T("  neue Besetzung, neue Geschichte", "  new cast, new story")));
+            DropRow(c, Loc.T("Was wird es?", "What will it be?"), opts, _p.Reboot ? lines.Count : Math.Max(0, at), v => { if (v < lines.Count) SetSource(src, id, "", lines[v]); else SetSource(src, id, reboot: true); Rebuild(); }, 170, 440);
+            if (!_p.Reboot) return;
+            var r = Cinema.RipeFor(_p); if (r == null) return;
+            string last = Loc.T($"„{r.Last.Title}“ liegt beim Start {r.Years:0.#} Jahre zurück und kam beim Publikum auf {r.Last.Audience:0} %. ", $"\"{r.Last.Title}\" will be {r.Years:0.#} years old at release and scored {r.Last.Audience:0}% with audiences. ");
+            string more = r.Over >= 4 ? "" : Loc.T($" Am meisten bringt es ab {r.BestWeek / 48}.", $" It works best from {r.BestWeek / 48}.");
+            UiKit.Para(c, last + (r.Over < 0 ? Tbl.Red(Loc.T($"Das ist noch zu früh: Bis {G.MonthYear(r.ReadyWeek)} vermissen viele Fans die alte Besetzung.", $"That's too soon: until {G.MonthYear(r.ReadyWeek)} many fans miss the old cast.")) : Tbl.Green(Loc.T("Die Fans sind bereit für einen Neuanfang.", "Fans are ready for a fresh start."))) + more, 12);
+            if (r.Again > 0) UiKit.Para(c, Tbl.Gray(r.Again == 1 ? Loc.T("Es gab in den letzten 15 Jahren schon einen Neustart, deshalb brauchen die Fans etwas mehr Abstand.", "There was already a reboot in the last 15 years, so fans need a bit more distance.") : Loc.T($"Es gab in den letzten 15 Jahren schon {r.Again} Neustarts, deshalb brauchen die Fans mehr Abstand.", $"There were already {r.Again} reboots in the last 15 years, so fans need more distance.")), 12);
+            UiKit.Para(c, Tbl.Gray(Loc.T("Abnutzung und Umbesetzung spielen keine Rolle, gezählt wird wieder ab Teil 1.", "Wear and recasting don't matter, and counting starts again at part one.")), 12);
+        }
 
         // ================================================================== Besetzung
         static readonly int[] CrewRoles = { 0, 1, 3, 4 };
@@ -99,7 +120,11 @@ namespace Realwirtschaft.UI
             string state = a.InRun ? (film ? Loc.T($"Im Kino, Woche {a.RunWeek + 1}, Platz {Film.Rank(a.Id)}", $"In cinemas, week {a.RunWeek + 1}, #{Film.Rank(a.Id)}") : Loc.T("Läuft bei ", "Running on ") + a.SoldTo)
                 : next != null ? Loc.T($"Als Nächstes: {DueName(next)}, {G.MonthYear(next.Week)}", $"Next: {DueName(next)}, {G.MonthYear(next.Week)}") : Cinema.LibIncome(a) > 0 ? Loc.T("In deiner Filmbibliothek", "In your film library") : "";
             UiKit.Label(top, Loc.T($"Start {G.MonthYear(a.ReleaseWeek)}", $"Release {G.MonthYear(a.ReleaseWeek)}") + "\n" + Tbl.Gray(state), 13, 300);
-            if (CanSequel(a)) UiKit.Button(top, Loc.T("Fortsetzung planen", "Plan a sequel"), () => PlanSequel(a), 170, 32, Loc.T("Alle Darsteller und das Team sind dann schon ausgewählt. Du kannst jeden wieder entfernen.", "The whole cast and team will already be selected. You can remove anyone."));
+            if (CanSequel(a))
+            {
+                UiKit.Button(top, Loc.T("Fortsetzung planen", "Plan a sequel"), () => PlanSequel(a), 170, 32, Loc.T("Alle Darsteller und das Team sind dann schon ausgewählt. Du kannst jeden wieder entfernen.", "The whole cast and team will already be selected. You can remove anyone."));
+                UiKit.Button(top, Loc.T("Neustart planen", "Plan a reboot"), () => PlanReboot(a), 150, 32, RebootTip());
+            }
 
             var cols = UiKit.HBox(body, -1, 14); UiKit.LE(cols, -1, -1, 1, 1);
             var l = UiKit.ScrollCol(cols, 430, 0); var m = UiKit.ScrollCol(cols, 440, 0); var r = UiKit.ScrollCol(cols);
@@ -199,6 +224,7 @@ namespace Realwirtschaft.UI
                     : Loc.T($"Du hast die Besetzung aus „{prev.Title}“ geändert.", $"You changed the cast of \"{prev.Title}\".")), 12, -1);
                 if (!same) UiKit.Button(row, Loc.T("Alte Besetzung zurückholen", "Bring back the old cast"), () => { Cinema.TakeCast(_p, prev); Rebuild(); }, 230, 26);
             }
+            if (_p.Reboot && Cinema.RipeFor(_p)?.OldCast == true) UiKit.Para(c, Tbl.Red(Loc.T("Die meisten alten Hauptrollen sind wieder dabei. So wirkt es nicht wie ein Neuanfang, und der Reiz des Neuen entfällt.", "Most of the old leads are back. That doesn't feel like a fresh start, so the appeal of the new is lost.")), 12);
             var busy = Cinema.Blockers(_p); if (busy.Count == 0) return;
             var b = UiKit.HBox(c, -1, 8);
             UiKit.Label(b, Tbl.Red(Loc.T("Noch nicht frei: ", "Not available yet: ")) + string.Join(", ", busy.Select(t => Loc.T($"{t.Name} (bis {G.MonthYear(t.BusyUntil)})", $"{t.Name} (until {G.MonthYear(t.BusyUntil)})"))) + Tbl.Gray(Loc.T($". Alle zusammen hast du ab {G.MonthYear(busy.Max(t => t.BusyUntil))}.", $". You can have all of them from {G.MonthYear(busy.Max(t => t.BusyUntil))}.")), 12, -1);

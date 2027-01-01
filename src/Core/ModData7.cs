@@ -119,6 +119,10 @@ namespace Realwirtschaft
         public int Slack;                                 // Wochen Luft, bevor eine Verzögerung den Start verschiebt
         public int TightWeek = -1, TightBy;               // wann der Zeitplan wackelt und um wie viele Wochen
 
+        // Neustarts (seit 1.22)
+        public int Line;                                  // Reihe innerhalb der Marke: 0 = erste, sonst die Id des Neustarts, mit dem sie begann
+        public bool Reboot;                               // erster Film einer neuen Reihe
+
         /// <summary>Flache Kopie für „Was wäre, wenn“ – Listen werden geteilt, also nur Zahlen ändern.</summary>
         public Adaptation Shallow() => (Adaptation)MemberwiseClone();
     }

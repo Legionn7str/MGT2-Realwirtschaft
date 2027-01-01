@@ -185,10 +185,10 @@ namespace Realwirtschaft
         /// <summary>Für die Prognose: der nächste Teil, wenn der vorige so ankommt wie erwartet. Kommt er gut an, zieht die Marke mehr, und umgekehrt.</summary>
         static Adaptation NextGuess(Adaptation a, Adaptations.Eval e, double gross)
         {
-            var x = a.Shallow(); x.Part = a.Part + 1; var b = Brand(a.BrandId); double hit = HitOf(e.Aud, e.Q, gross);
+            var x = a.Shallow(); x.Part = a.Part + 1; x.Reboot = false; var b = Brand(a.BrandId); double hit = HitOf(e.Aud, e.Q, gross);
             x.Hype = HypeAfter(e.Aud); x.AAdj = TrustAfter(e.Aud) - PlanBonus(a.Parts);
             if (!a.Original) return x;
-            if ((b?.Entries ?? 0) == 0) x.AAdj += 4;      // Stammbesetzung ist wieder dabei; bei bestehenden Marken schon in der Rechnung
+            if ((b?.Entries ?? 0) == 0 || Fresh(a, b)) x.AAdj += 4;      // Stammbesetzung ist wieder dabei; bei bestehenden Marken schon in der Rechnung
             if (a.Src == 1) x.Strength = Math.Max(a.Strength * 0.8, a.Part > 1 ? a.Strength * 0.55 + hit * 0.42 - 1 : hit * 0.95 - 11);
             else if (a.Src == 2) x.Strength = Math.Max(a.Strength * 0.8, a.Strength * 0.55 + hit * 0.42 - 3);
             return x;

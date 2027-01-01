@@ -24,6 +24,7 @@ namespace Realwirtschaft.UI
                 case "brand": return Loc.T("Stärke der Spielmarke", "Strength of the game brand");
                 case "prop": return Loc.T("Art der Vorlage", "Type of source");
                 case "sequel": return Loc.T("Fortsetzung", "Sequel");
+                case "reboot": return Loc.T("Neustart der Marke", "Reboot of the brand");
                 case "script": return aud ? Loc.T("Drehbuch: Publikumsnähe", "Script: audience appeal") : Loc.T("Drehbuch: Qualität", "Script: quality");
                 case "genre": return Loc.T("Genre", "Genre");
                 case "dir": return Loc.T("Regie", "Director");

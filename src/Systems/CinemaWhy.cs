@@ -203,8 +203,8 @@ namespace Realwirtschaft
 
         static List<string> Praised(List<Part> q, List<Part> au)
         {
-            string[] seen = { "dir", "writer", "script", "cast", "chem", "music", "dept", "loc", "fid", "tone", "sequel", "return", "genre" };
-            return q.Concat(au.Where(x => x.Key == "return" || x.Key == "fid" || x.Key == "tone")).Where(x => seen.Contains(x.Key)).GroupBy(x => x.Key).Select(g => new Part { Key = g.Key, V = g.Sum(x => x.V) })
+            string[] seen = { "dir", "writer", "script", "cast", "chem", "music", "dept", "loc", "fid", "tone", "sequel", "return", "reboot", "genre" };
+            return q.Concat(au.Where(x => x.Key == "return" || x.Key == "reboot" || x.Key == "fid" || x.Key == "tone")).Where(x => seen.Contains(x.Key)).GroupBy(x => x.Key).Select(g => new Part { Key = g.Key, V = g.Sum(x => x.V) })
                 .Where(x => x.V >= 1).OrderByDescending(x => x.V).Take(3).Select(x => x.Key).ToList();
         }
 

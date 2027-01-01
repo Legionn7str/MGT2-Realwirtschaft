@@ -241,10 +241,11 @@ namespace Realwirtschaft.UI
 
         // ================================================================== Neuer Film
         static readonly int[] Srcs = { 1, 2, 3, 0 };
-        static string SrcName(int s) => s == 0 ? Loc.T("Spielmarke verfilmen", "Adapt a game brand") : s == 1 ? Loc.T("Drehbuch (neue Idee)", "Script (new idea)") : s == 2 ? Loc.T("Gekaufte Filmrechte & Klassiker", "Bought film rights & classics") : Loc.T("Eigene Filmmarke (Fortsetzung, Teamfilm)", "Own film brand (sequel, team film)");
+        static string SrcName(int s) => s == 0 ? Loc.T("Spielmarke verfilmen", "Adapt a game brand") : s == 1 ? Loc.T("Drehbuch (neue Idee)", "Script (new idea)") : s == 2 ? Loc.T("Gekaufte Filmrechte & Klassiker", "Bought film rights & classics") : Loc.T("Eigene Filmmarke (Fortsetzung, Neustart, Teamfilm)", "Own film brand (sequel, reboot, team film)");
 
         /// <param name="prev">Fortsetzung genau dieses Films; sonst zählt der letzte Teil der Marke.</param>
-        void SetSource(int src, int id = -1, string key = "", Adaptation prev = null)
+        /// <param name="reboot">Neustart: Die alte Besetzung bleibt draußen.</param>
+        void SetSource(int src, int id = -1, string key = "", Adaptation prev = null, bool reboot = false)
         {
             var o = _p.PrevId >= 0 && _before != null ? _before : _p;
             _p = new FilmPackage { Src = src, Level = o.Level, Mkt = o.Mkt, Format = src == 0 && G.Year < Adaptations.FormatFrom[o.Format] ? 0 : o.Format, Style = o.Style, Loc = o.Loc, China = o.China, Dub = o.Dub, Director = o.Director, Writer = o.Writer, Composer = o.Composer, Producer = o.Producer, Cast = o.Cast, Parts = o.Parts, Dates = o.Dates };
@@ -254,13 +255,18 @@ namespace Realwirtschaft.UI
             _p.Genre = Cinema.DefaultGenre(_p); _p.Tone = Cinema.Gen(_p.Genre).Tone; _p.Title = Cinema.DefaultTitle(_p);
             _p.Fidelity = src == 2 ? 2 : 1;
             if (_p.Parts > 1) Cinema.SuggestSubs(_p);
+            if (reboot && Cinema.CanReboot(_p))
+            {
+                if (o.PrevId >= 0) { _p.Cast = new List<CastSlot>(); _p.Director = _p.Writer = _p.Composer = _p.Producer = -1; }   // vom Vorgänger geerbt
+                Cinema.StartOver(_p); return;
+            }
             prev = prev ?? Cinema.LastOf(_p);
             if (prev == null) return;
             _before = o; Cinema.TakeOver(_p, prev); _p.Title = Cinema.DefaultTitle(_p);
         }
 
         /// <summary>Direkt mit einem Stoff in die Planung springen.</summary>
-        void Plan(int src, int id = -1, string key = "", Adaptation prev = null) { SetSource(src, id, key, prev); _proj = -1; Tab = 1; SetPref("tab", 1); _pick = ""; Rebuild(); }
+        void Plan(int src, int id = -1, string key = "", Adaptation prev = null, bool reboot = false) { SetSource(src, id, key, prev, reboot); _proj = -1; Tab = 1; SetPref("tab", 1); _pick = ""; Rebuild(); }
 
         bool SourceRows(Transform c)
         {
@@ -273,6 +279,7 @@ namespace Realwirtschaft.UI
                     if (ips.Count == 0) { UiKit.Para(c, Tbl.Gray(Loc.T("Keine Marke verfügbar – eigene Spiele veröffentlichen oder Filmrechte kaufen.", "No brand available – release own games or buy film rights.")), 13); return false; }
                     if (!ips.Any(x => x.myID == _p.IpId)) SetSource(0, ips[0].myID);
                     DropRow(c, Loc.T("Marke", "Brand"), ips.Select(x => $"{x.GetIpName()} ({Adaptations.IpScore(x):0})" + (x.ownerID != G.PlayerId ? Loc.T(" · Filmrechte", " · film rights") : "")).ToList(), ips.FindIndex(x => x.myID == _p.IpId), v => { SetSource(0, ips[v].myID); Rebuild(); }, 170, 440);
+                    LineRows(c);
                     break;
                 }
                 case 1:
@@ -299,9 +306,10 @@ namespace Realwirtschaft.UI
                     if (l.Count == 0) { UiKit.Para(c, Tbl.Gray(Loc.T("Noch keine eigene Filmmarke. Jeder Film nach Drehbuch oder Filmrechten begründet eine.", "No own film brand yet. Every film based on a script or film rights creates one.")), 13); return false; }
                     if (!l.Any(x => x.Id == _p.BrandId)) SetSource(3, l[0].Id);
                     DropRow(c, Loc.T("Filmmarke", "Film brand"), l.Select(b => b.Name + Tbl.Gray(Loc.T($"  Zugkraft {Cinema.BrandPull(b):0} · {b.Entries} Film(e)", $"  pull {Cinema.BrandPull(b):0} · {b.Entries} film(s)"))).ToList(), l.FindIndex(x => x.Id == _p.BrandId), v => { SetSource(3, l[v].Id); Rebuild(); }, 170, 440);
+                    LineRows(c); if (_p.Reboot) break;
                     var br = Cinema.Brand(_p.BrandId);
                     if (br != null && br.Fatigue > 15) UiKit.Para(c, Tbl.Red(Loc.T($"Ermüdung {br.Fatigue:0}: Eine längere Pause täte der Reihe gut.", $"Fatigue {br.Fatigue:0}: a longer break would help the series.")), 12);
-                    if (br != null && Cinema.Wear(br) >= 5) UiKit.Para(c, Tbl.Red(Loc.T($"Die Reihe nutzt sich ab (−{Cinema.Wear(br):0} Zugkraft). Erst nach ein paar Jahren Pause zündet ein Neustart.", $"The series is wearing out (−{Cinema.Wear(br):0} pull). A reboot only works after a few years off.")), 12);
+                    if (br != null && Cinema.Wear(br) >= 5) UiKit.Para(c, Tbl.Red(Loc.T($"Die Reihe nutzt sich ab (−{Cinema.Wear(br):0} Zugkraft). Eine lange Pause hilft, ein Neustart fängt wieder bei null an.", $"The series is wearing out (−{Cinema.Wear(br):0} pull). A long break helps, a reboot starts from zero again.")), 12);
                     if (br != null && br.Stars.Count > 0) UiKit.Para(c, Tbl.Gray(Loc.T("Stammbesetzung: ", "Regular cast: ") + string.Join(", ", br.Stars.Select(Film.TalName)) + Loc.T(" – Umbesetzungen ärgern Fans.", " – recasting annoys fans.")), 12);
                     break;
                 }
@@ -359,7 +367,7 @@ namespace Realwirtschaft.UI
             if (_p.Format <= 1) PartRows(c);
             if (_p.Src != 1) DropRow(c, Loc.T("Genre", "Genre"), Enumerable.Range(0, Cinema.Genres.Length).Select(g => Cinema.GenreName(g) + PopText(g)).ToList(), _p.Genre, v => { _p.Genre = v; _p.Tone = Cinema.Gen(v).Tone; Rebuild(); }, 170, 440);
             else UiKit.KV(c, Loc.T("Genre", "Genre"), Cinema.GenreName(_p.Genre) + PopText(_p.Genre), 170);
-            var lv = new FilmPackage { Src = _p.Src, IpId = _p.IpId, Ip2 = _p.Ip2, ScriptId = _p.ScriptId, BrandId = _p.BrandId, PropKey = _p.PropKey, TeamUp = _p.TeamUp, Genre = _p.Genre, Format = _p.Format, Loc = _p.Loc, Style = _p.Style, Premium = _p.Premium, Dub = _p.Dub, Parts = _p.Parts, Dates = _p.Dates };
+            var lv = new FilmPackage { Src = _p.Src, IpId = _p.IpId, Ip2 = _p.Ip2, ScriptId = _p.ScriptId, BrandId = _p.BrandId, PropKey = _p.PropKey, TeamUp = _p.TeamUp, Genre = _p.Genre, Format = _p.Format, Loc = _p.Loc, Style = _p.Style, Premium = _p.Premium, Dub = _p.Dub, Parts = _p.Parts, Dates = _p.Dates, PrevId = _p.PrevId, Reboot = _p.Reboot };
             DropRow(c, Loc.T("Größe", "Size"), Enumerable.Range(0, 5).Select(i => { lv.Level = i; return Adaptations.LevelName(i) + Tbl.Gray("  " + G.MoneyShort(Cinema.Budget(lv)) + (_p.Parts > 1 ? Loc.T(" je Film", " per film") : "")); }).ToList(), _p.Level, v => { _p.Level = v; Rebuild(); }, 170, 440);
             StartRows(c);
             if (Cinema.Animated(_p))

@@ -65,7 +65,7 @@ namespace Realwirtschaft.UI
             foreach (var a in done.Take(40))
             {
                 var r = UiKit.Row(c, 40, null, false, DueTip(a));
-                string tags = (a.Cult ? Tbl.Green(Loc.T(" · Kult", " · cult")) : "") + (a.FestWin ? Tbl.Green(Loc.T(" · Festivalsieger", " · festival winner")) : "") + (a.TeamUp.Count > 0 ? Tbl.Gray(Loc.T(" · Teamfilm", " · team film")) : "");
+                string tags = (a.Cult ? Tbl.Green(Loc.T(" · Kult", " · cult")) : "") + (a.FestWin ? Tbl.Green(Loc.T(" · Festivalsieger", " · festival winner")) : "") + (a.TeamUp.Count > 0 ? Tbl.Gray(Loc.T(" · Teamfilm", " · team film")) : "") + (a.Reboot ? Tbl.Gray(Loc.T(" · Neustart", " · reboot")) : "");
                 string sub = Cinema.CanCampaign(a) ? Tbl.Green(Loc.T("Preiskampagne möglich", "awards push possible")) : Tbl.Gray((a.Genre >= 0 ? Cinema.GenreName(a.Genre) + " · " : "") + Adaptations.FormatName(a.Format));
                 Tbl.Cell(r, "<b>" + a.Title + "</b>" + (a.Season > 1 ? Loc.T($" (St. {a.Season})", $" (S{a.Season})") : "") + tags + "\n" + sub, 270);
                 Tbl.Cell(r, G.MonthYear(a.ReleaseWeek), 80);
@@ -110,6 +110,7 @@ namespace Realwirtschaft.UI
                 Tbl.Cell(r, Loc.T($"Stärke {b?.Strength ?? p.Strength:0} · {b?.Entries ?? 0} Film(e)", $"strength {b?.Strength ?? p.Strength:0} · {b?.Entries ?? 0} film(s)"), 160);
                 Tbl.Cell(r, Tbl.Gray(Loc.T($"{bl.Count} echte entfallen", $"{bl.Count} real ones blocked")), 120);
                 UiKit.SetInteractable(UiKit.Button(r, Loc.T("Film drehen", "Make a film"), () => { if (b != null && b.Entries > 0) Plan(3, b.Id); else Plan(2, -1, p.Key); }, 110, 26), Cinema.CanFilm(p.Key, 1));
+                if (b != null && b.Entries > 0) UiKit.SetInteractable(UiKit.Button(r, Loc.T("Neustart", "Reboot"), () => Plan(3, b.Id, reboot: true), 90, 26, RebootTip()), Cinema.CanFilm(p.Key, 1)); else Tbl.Cell(r, "", 90);
                 if (!rt.Forever) Confirm(r, "ever" + p.Key, Loc.T($"Für immer ({G.MoneyShort(Cinema.ForeverPrice(p) - rt.Paid * 0.5)})", $"For good ({G.MoneyShort(Cinema.ForeverPrice(p) - rt.Paid * 0.5)})"), () => Result(Cinema.BuyProp(p, true), Loc.T("Die Marke gehört dir.", "The brand is yours.")), 170);
                 else Confirm(r, "sell" + p.Key, Loc.T($"Verkaufen ({G.MoneyShort(Cinema.PropSale(p.Key))})", $"Sell ({G.MoneyShort(Cinema.PropSale(p.Key))})"), () => Result(Cinema.SellProp(p.Key), Loc.T("Rechte verkauft.", "Rights sold.")), 170);
             }
@@ -203,6 +204,7 @@ namespace Realwirtschaft.UI
                 Tbl.Cell(r, Loc.T($"{b.Entries} Film(e) · {G.MoneyShort(b.Gross)}", $"{b.Entries} film(s) · {G.MoneyShort(b.Gross)}"), 150);
                 Tbl.Cell(r, b.Fatigue > 15 ? Tbl.Red(Loc.T($"Ermüdung {b.Fatigue:0}", $"fatigue {b.Fatigue:0}")) : Tbl.Gray(u?.Name ?? ""), 150);
                 UiKit.Button(r, b.Entries > 0 ? Loc.T("Fortsetzung", "Sequel") : Loc.T("Film drehen", "Make a film"), () => { if (b.Entries > 0) Plan(3, b.Id); else Plan(2, -1, b.PropKey); }, 110, 26);
+                if (b.Entries > 0) UiKit.Button(r, Loc.T("Neustart", "Reboot"), () => Plan(3, b.Id, reboot: true), 90, 26, RebootTip()); else Tbl.Cell(r, "", 90);
                 GameLink(r, b, games);
             }
 

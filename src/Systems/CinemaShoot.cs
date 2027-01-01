@@ -272,7 +272,7 @@ namespace Realwirtschaft
         {
             var js = Newtonsoft.Json.JsonConvert.SerializeObject(a);
             var b = Newtonsoft.Json.JsonConvert.DeserializeObject<Adaptation>(js, new Newtonsoft.Json.JsonSerializerSettings { ObjectCreationHandling = Newtonsoft.Json.ObjectCreationHandling.Replace });
-            b.Id = M.NextId++; b.PartOf = a.Id; b.Title = a.Title + Loc.T(" – Teil 2", " – Part Two"); b.ReleaseWeek = a.ReleaseWeek + 48; b.PlanWeek = b.TightWeek = -1; b.Slack = b.Usual = 0; b.Pace = 1; b.Rolled = false; b.Spent = b.Income = 0; b.Budget *= 0.6; b.Halfway = true; b.TieInGameId = -1; b.Fest = ""; b.Screens = new List<TestScreen>(); b.Tweaks = new List<string>(); b.Fixes = new List<string>(); b.Softened = false;
+            b.Id = M.NextId++; b.Reboot = false; b.PartOf = a.Id; b.Title = a.Title + Loc.T(" – Teil 2", " – Part Two"); b.ReleaseWeek = a.ReleaseWeek + 48; b.PlanWeek = b.TightWeek = -1; b.Slack = b.Usual = 0; b.Pace = 1; b.Rolled = false; b.Spent = b.Income = 0; b.Budget *= 0.6; b.Halfway = true; b.TieInGameId = -1; b.Fest = ""; b.Screens = new List<TestScreen>(); b.Tweaks = new List<string>(); b.Fixes = new List<string>(); b.Softened = false;
             b.EventWeeks = new List<int> { -1 }; b.ShootEnd = G.Now; b.Part = 2; b.Parts = 2; b.SetName = a.Title; b.Log = new List<string> { G.MonthYear(G.Now) + ": " + Loc.T($"Aus dem Rohschnitt von „{a.Title}“ entstanden", $"born from the rough cut of \"{a.Title}\"") };
             a.Part = 1; a.Parts = 2; a.SetName = a.Title; a.Title += Loc.T(" – Teil 1", " – Part One"); a.AAdj -= 1; a.Hype += 4;
             M.Adaptations.Add(b);
